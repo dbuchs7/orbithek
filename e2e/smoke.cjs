@@ -7402,6 +7402,37 @@ function webSource() {
       check(await page.inputValue(".label-add input[name=label]") === "", "the field that was sent is empty again");
     }
 
+    step("whiteboard: a process is placed on a live whiteboard through the dialogs around it (ADR-0142, ADR-0169)");
+    {
+      await page.goto(base + "/");
+      const modelled = await page.evaluate(async () => {
+        const r = await fetch("/api/items", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ space: "PLAT", type: "task", title: "A process on the whiteboard", properties: { priority: "low" } }) });
+        return (await r.json()).item.key;
+      });
+      await page.goto(base + "/#/item/" + modelled);
+      await page.click("#new-whiteboard");
+      await page.waitForSelector("#whiteboard-frame");
+      const modelledFile = page.url().split("/").pop();
+      const live = page.frameLocator("#whiteboard-frame");
+      await live.locator("body[data-live=on][data-state=open][data-keeper=true] .excalidraw canvas").first().waitFor();
+      await live.locator("select.process:visible").selectOption("edit");
+      await page.waitForSelector("#whiteboard-status:has-text('Select one process in the drawing first.')"); // nothing to edit yet
+      await live.locator("select.process:visible").selectOption("new");
+      await page.waitForSelector("dialog.bpmn-modeler[open] .djs-element[data-element-id^=StartEvent]");
+      await page.click("dialog.bpmn-modeler button:has-text('Save diagram')");
+      await page.waitForSelector("dialog.bpmn-modeler", { state: "detached" });
+      await live.locator("body[data-elements='1']").waitFor(); // the model is a picture on the whiteboard
+      let placed = 0;
+      for (let i = 0; i < 50 && !placed; i++) {
+        placed = (await (await page.request.get(base + `/api/items/${modelled}/whiteboards/${modelledFile}`)).json()).elements?.length || 0;
+        if (!placed) await page.waitForTimeout(100);
+      }
+      check(placed === 1, "the picture of the process reaches the server, for everyone on the whiteboard: " + placed);
+      await page.goto(base + "/#/item/" + modelled);
+      await page.waitForSelector("#item-title, .item-layout");
+    }
+
     check(problems.length === 0, problems.join("; "));
     console.log("ok");
   } catch (err) {

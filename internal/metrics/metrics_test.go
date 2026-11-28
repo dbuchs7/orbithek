@@ -20,10 +20,11 @@ func scrape(t *testing.T, m *Metrics) string {
 
 func TestMetricsCountRequestsBySourceAndRoute(t *testing.T) {
 	m := New(Sources{
-		Build:   "test build",
-		Items:   func() map[string]int { return map[string]int{"live": 3, "trashed": 1} },
-		Live:    func() (int, int) { return 2, 5 },
-		Storage: func() map[string]int64 { return map[string]int64{"events.wal": 4096} },
+		Build:       "test build",
+		Items:       func() map[string]int { return map[string]int{"live": 3, "trashed": 1} },
+		Live:        func() (int, int) { return 2, 5 },
+		Whiteboards: func() (int, int) { return 1, 4 },
+		Storage:     func() map[string]int64 { return map[string]int64{"events.wal": 4096} },
 	})
 	teapot := m.Instrument("/api/items/{ref}", false, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusTeapot)
@@ -50,6 +51,8 @@ func TestMetricsCountRequestsBySourceAndRoute(t *testing.T) {
 		`ot_items{presence="trashed"} 1`,
 		`ot_live_sessions 2`,
 		`ot_live_clients 5`,
+		`ot_whiteboard_sessions 1`,
+		`ot_whiteboard_clients 4`,
 		`ot_storage_bytes{file="events.wal"} 4096`,
 		`ot_build_info{version="test build"} 1`,
 		`go_goroutines`,

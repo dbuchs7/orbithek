@@ -28,6 +28,8 @@ func TestMetricsAreForAdministratorsAndScrapers(t *testing.T) {
 		`ot_search_duration_seconds_count 1`,
 		`ot_storage_bytes{file="events.wal"}`,
 		`ot_live_sessions 0`,
+		`ot_whiteboard_sessions 0`,
+		`ot_whiteboard_clients 0`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
