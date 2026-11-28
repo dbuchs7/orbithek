@@ -152,6 +152,17 @@ func (h taskLinkHandlers) set(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 			}
+			if rule.HolderField != "" {
+				owned = append(owned, rule.HolderField)
+				if f, ok := fieldOf(s.Type(rule.Type), rule.HolderField); ok && f.Kind != item.KindUser {
+					reach = fmt.Errorf("who holds the task goes into %q, which is no user field", rule.HolderField)
+					return
+				}
+				if rule.HolderField == rule.DueField {
+					reach = fmt.Errorf("rule %s: the due date and who holds the task go into the same field %q", rule.ID, rule.HolderField)
+					return
+				}
+			}
 			if err := s.TaskReach(rule.Space, rule.Type, rule.Completed, rule.Cancelled, owned); err != nil {
 				reach = fmt.Errorf("rule %s: %w", rule.ID, err)
 				return

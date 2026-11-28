@@ -2161,6 +2161,8 @@ export default {
   "tasklinks.type": "Typ",
   "tasklinks.dueField": "Die Fälligkeit kommt in",
   "tasklinks.dueNone": "kein Feld",
+  "tasklinks.holderField": "Wer den Task hält, kommt in",
+  "tasklinks.holderHelp": "Das hiesige Konto, das mit der Engine als die Person verbunden ist, die den Task dort hält; leer bei einem Task, den niemand hält oder jemand, der hier nicht verbunden ist.",
   "tasklinks.completed": "Zustand einer abgeschlossenen Aufgabe",
   "tasklinks.cancelled": "Zustand einer abgebrochenen Aufgabe",
   "tasklinks.labels": "Labels; {process}, {element} und {group} stehen für die des Tasks",

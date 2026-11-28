@@ -5,7 +5,7 @@
 import { h, when } from "./dom.js";
 import { get, put, post } from "./api.js";
 import { t } from "./i18n.js";
-import { dateFields, endStates, linkTypes, nextRuleID, ruleOf } from "./taskparts.js";
+import { dateFields, endStates, linkTypes, nextRuleID, ruleOf, userFields } from "./taskparts.js";
 
 const errorBox = (err) => h("p", { class: "error", role: "alert", text: err instanceof Error ? err.message : String(err) });
 const field = (label, input) => h("label", { class: "field" }, h("span", { text: label }), input);
@@ -47,6 +47,9 @@ function ruleBox(rule, spaces, types, remove) {
     typed.replaceChildren(
       field(t("tasklinks.dueField"), h("select", { name: "dueField" }, h("option", { value: "", text: t("tasklinks.dueNone") }),
         dateFields(ty).map((f) => h("option", { value: f, text: f, selected: f === rule.dueField })))),
+      field(t("tasklinks.holderField"), h("select", { name: "holderField" }, h("option", { value: "", text: t("tasklinks.dueNone") }),
+        userFields(ty).map((f) => h("option", { value: f, text: f, selected: f === rule.holderField })))),
+      h("p", { class: "muted", text: t("tasklinks.holderHelp") }),
       field(t("tasklinks.completed"), pick("completed", rule.completed, ends[0])),
       field(t("tasklinks.cancelled"), pick("cancelled", rule.cancelled, ends[ends.length - 1])));
   };

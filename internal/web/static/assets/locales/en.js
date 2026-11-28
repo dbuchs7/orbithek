@@ -2163,6 +2163,8 @@ export default {
   "tasklinks.type": "Type",
   "tasklinks.dueField": "The due date goes into",
   "tasklinks.dueNone": "no field",
+  "tasklinks.holderField": "Who holds the task goes into",
+  "tasklinks.holderHelp": "The account here that is connected to the engine as the person who holds the task there; empty for a task nobody holds or somebody not connected here.",
   "tasklinks.completed": "State of a completed task",
   "tasklinks.cancelled": "State of a cancelled task",
   "tasklinks.labels": "Labels; {process}, {element} and {group} stand for the task's",
