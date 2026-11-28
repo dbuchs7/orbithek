@@ -4669,7 +4669,9 @@ function webSource() {
     await page.waitForSelector("#design .notice");
     await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === "#d40000");
     // The title follows once the design is fetched again, which may be after the stylesheet.
-    await page.waitForFunction(() => document.title === "ACME"); // the instance's name, nothing else (ADR-0097)
+    // The view's heading and the instance's name (ADR-0097, ADR-draft-the-tab-names-the-view).
+    await page.waitForFunction(() => document.title.endsWith(" – ACME") && document.title.length > " – ACME".length);
+    check(await page.title() === (await page.evaluate(() => document.querySelector("#app h1").firstChild.textContent.trim())) + " – ACME", "the tab names the view, then the instance: " + await page.title());
     check(await page.locator("#design-contrast li").count() === 0, "a readable design brings no contrast warning");
     // In the dark scheme the corporate red is lightened until it reads on the
     // dark cards, and its buttons carry dark text (ADR-0052).
