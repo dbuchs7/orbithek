@@ -166,6 +166,8 @@ var classified = map[string]string{
 	"internal/extcal.maxLine":                          "part of reading iCalendar (ADR-0174): the longest unfolded line, within an answer maxBody bounds",
 	"internal/extcal.maxPeriods":                       "a guard of the walk through a repeating entry's periods (ADR-0174), not a choice: daily since 1970 ends far below it",
 	"internal/extcal.maxOccurrences":                   "a guard of what a window shows of one repeating entry of another service (ADR-0174), not a choice",
+	"internal/extcal.maxWork":                          "a guard of one reading of another service's calendar (ADR-0174), not a choice: the steps of all its repeating entries together, where maxPeriods bounds one",
+	"internal/markdown.maxNesting":                     "a guard of reading a Markdown file, not a choice: the depth of its quotes and lists, with whose square the reading costs; a text nests a few levels",
 	"internal/extcal.maxBody":                          "a guard of reading another service's answer (ADR-0174): one calendar, read at most four at once, every 15 minutes",
 	"internal/extcal/reader.go:maxBody + 1":            "the same bound, where the answer is read",
 	"internal/engine/shop.go:64 << 10": "the start of an engine's refusal of a person's shop request, quoted in its words and handed on when it names problems (ADR-0251); " +
