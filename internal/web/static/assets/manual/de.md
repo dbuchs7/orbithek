@@ -697,7 +697,7 @@ Ist der Shop noch nicht eingerichtet, sagt die Seite das; die Administration sie
 
 Unter **Kataloge** öffnet **Auswählen** ein Produkt mit dem, was dazugehört, seinen Optionen, seiner Ausführung und seinem Bestellformular.
 **In den Warenkorb** legt es in den **Warenkorb**; **Bestellen** gibt pro Katalog eine Bestellung auf.
-Unter **Meine Bestellungen** verfolgt man jede Position, **Bestellung zurückziehen** hält an, was noch nicht geschehen ist, und **Zurückgeben** gibt eine gelieferte Position zurück.
+Unter **Meine Bestellungen** verfolgt man jede Position, **Bestellung zurückziehen** hält an, was noch nicht geschehen ist, und **Zurückgeben** gibt eine gelieferte Position zurück. Unter einer Position steht, worauf sie wartet: eine offene Aufgabe und auf wen diese wartet. **Position zurückziehen** hält eine einzelne Position einer Bestellung an, während die anderen weiterlaufen.
 Unter **Genehmigungen** entscheidet man die Genehmigungen, die man hält, mit **Genehmigen** oder **Ablehnen**; eine Ablehnung braucht eine Begründung, welche die bestellende Person liest.
 
 ### Einen Shop-Katalog pflegen {#shop-catalogue}

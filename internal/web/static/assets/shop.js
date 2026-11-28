@@ -12,7 +12,7 @@ import { t, language } from "./i18n.js";
 import { helpLink } from "./help.js";
 import { loadForm } from "./engineviews.js";
 import { engineOnly } from "./taskparts.js";
-import { textOf, offered, partsOf, answers, orders as basketOrders, settled, listOf, statuses } from "./shopparts.js";
+import { textOf, offered, partsOf, answers, orders as basketOrders, settled, listOf, statuses, lineKey, tasksByLine, tasksOf } from "./shopparts.js";
 import { askConfirm, askText } from "./dialogs.js";
 
 const errorBox = (err) => h("p", { class: "error", role: "alert", text: err instanceof Error ? err.message : String(err) });
@@ -194,7 +194,7 @@ async function cataloguesTab(ctx) {
   }
   ctx.body.replaceChildren(status, basketBox, ...all.map(({ catalog, release }) =>
     h("section", { class: "shop-catalogue", "data-catalogue": catalog.id },
-      h("h2", { text: textOf(catalog.texts, ctx.lang) || catalog.id }),
+      h("h2", {}, catalogueLogo(ctx, catalog), textOf(catalog.texts, ctx.lang) || catalog.id),
       h("div", { class: "shop-tiles" }, offered(release).map((it) => productTile(ctx, release, it, (line) => {
         basket.push(line);
         drawBasket();
@@ -207,6 +207,14 @@ function problemsOf(err) {
   const problems = err?.body?.engine?.problems || err?.body?.problems;
   if (!Array.isArray(problems) || !problems.length) return "";
   return h("ul", { class: "error-list" }, problems.map((p) => h("li", { text: [p.subject || p.item || p.catalog || "", p.problem || p.message || ""].filter(Boolean).join(": ") })));
+}
+
+// catalogueLogo is a catalogue's mark beside its name. The engine answers
+// 404 for a catalogue without one, and the picture then takes no place.
+function catalogueLogo(ctx, catalog) {
+  const img = h("img", { class: "shop-logo", alt: "", loading: "lazy", src: base(ctx.engine) + "/catalogs/" + enc(catalog.id) + "/logo" });
+  img.addEventListener("error", () => img.remove());
+  return img;
 }
 
 // picture is a product's picture, left out when it has none.
@@ -291,6 +299,18 @@ async function ordersTab(ctx) {
     for (const { release } of await releases(ctx)) for (const it of release.items || []) names.set(it.id, textOf(it.texts, ctx.lang));
   } catch { /* names fall back to the product IDs */ }
   if (!list.length) return ctx.body.replaceChildren(h("p", { class: "muted", id: "shop-no-orders", text: t("shop.noOrders") }));
+  // What a position waits for: the open tasks of one's orders, as the
+  // engine tells them — where a task is and whom it waits for. Without
+  // them the orders are shown as before.
+  let waiting = new Map();
+  try {
+    waiting = tasksByLine((await get(base(ctx.engine) + "/tasks"))?.tasks);
+  } catch { /* the orders are shown without their tasks */ }
+  const waits = (task) => {
+    const who = task.holder?.name || "";
+    if (task.approval) return who ? t("shop.waitsApprovalBy", { who }) : t("shop.waitsApproval");
+    return who ? t("shop.waitsFor", { task: task.name, who }) : t("shop.waits", { task: task.name });
+  };
   const status = h("div", { class: "status", role: "status" });
   // ok names the button that goes on, as the button that asked is named.
   const act = (question, ok, fn, done) => async (ev) => {
@@ -319,7 +339,13 @@ async function ordersTab(ctx) {
         l.reason ? h("span", { class: "muted", text: " " + l.reason }) : "", " ",
         l.status === "done" ? h("button", { type: "button", class: "link", text: t("shop.return"), onclick: act(t("shop.returnConfirm", { name: names.get(l.itemId) || l.itemId }), { ok: t("shop.return") }, async () => {
           await post(base(ctx.engine) + "/orders/" + enc(o.id) + "/lines/" + enc(l.itemId) + "/return", {});
-        }, reload) }) : ""))),
+        }, reload) }) : "",
+        // One position is withdrawn while the others go on; the engine
+        // says when it has gone too far to be stopped.
+        !settled(l.status) && (o.lines || []).length > 1 ? h("button", { type: "button", class: "link danger", "data-cancel-line": lineKey(l), text: t("shop.cancelLine"), onclick: act(t("shop.cancelLineConfirm", { name: names.get(l.itemId) || l.itemId }), { ok: t("shop.cancelLine"), danger: true }, async () => {
+          await post(base(ctx.engine) + "/orders/" + enc(o.id) + "/lines/" + enc(lineKey(l)) + "/cancel", {});
+        }, reload) }) : "",
+        tasksOf(waiting, o, l).map((task) => h("div", { class: "muted shop-waits", "data-task": String(task.key), text: waits(task) }))))),
       open ? h("p", {}, h("button", { type: "button", class: "link danger", text: t("shop.cancel"), onclick: act(t("shop.cancelConfirm"), { ok: t("shop.cancel"), danger: true }, async () => {
         await post(base(ctx.engine) + "/orders/" + enc(o.id) + "/cancel", {});
       }, reload) })) : "");

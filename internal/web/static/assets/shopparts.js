@@ -70,6 +70,27 @@ export const statuses = ["pending", "blocked", "running", "done", "skipped", "fa
 
 // settled reports whether a position is over: nothing will happen to it
 // any more unless it is given back.
+// lineKey is how the engine names a position of an order: its product, and
+// its variant where the product was ordered in one.
+export const lineKey = (line) => (line?.variantId ? `${line.itemId}#${line.variantId}` : String(line?.itemId || ""));
+
+// tasksByLine sorts the open tasks of one's orders by the position they
+// belong to: a map from order and position to its tasks, in the engine's
+// order. What is no task of a position is left out.
+export function tasksByLine(tasks) {
+  const out = new Map();
+  for (const task of Array.isArray(tasks) ? tasks : []) {
+    if (!task || !task.orderId || !task.positionId) continue;
+    const key = task.orderId + "\u0000" + task.positionId;
+    if (!out.has(key)) out.set(key, []);
+    out.get(key).push(task);
+  }
+  return out;
+}
+
+// tasksOf are the open tasks of one position of an order.
+export const tasksOf = (byLine, order, line) => byLine.get(String(order?.id || "") + "\u0000" + lineKey(line)) || [];
+
 export const settled = (status) => ["done", "skipped", "rejected", "cancelled", "returned", "abandoned"].includes(status);
 
 // listOf reads a list the engine answered either as it is or as a page.
