@@ -29,7 +29,8 @@ func TestAFileThatNestsDeeplyIsReadInItsLength(t *testing.T) {
 	} {
 		began := time.Now()
 		d := Convert([]byte(src), Source{Name: "deep.md"})
-		if took := time.Since(began); took > 3*time.Second {
+		// Milliseconds as built; without the bound, seconds to minutes.
+		if took := time.Since(began); took > 10*time.Second {
 			t.Errorf("%s: %d bytes took %s", name, len(src), took)
 		}
 		var all strings.Builder

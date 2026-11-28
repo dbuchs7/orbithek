@@ -41,7 +41,9 @@ func TestACalendarOfManyOldRepeatingEntriesIsReadWithinItsWork(t *testing.T) {
 	if len(events) < 7*(walked-2) || len(events) > 7*(walked+2) {
 		t.Errorf("%d occurrences in the window, want those of about %d entries", len(events), walked)
 	}
-	if took > 5*time.Second {
+	// Well under a second as built; the race detector makes it several
+	// times slower. Without the budget it is minutes.
+	if took > 30*time.Second {
 		t.Errorf("reading took %s", took)
 	}
 
