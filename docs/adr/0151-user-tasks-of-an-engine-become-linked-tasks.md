@@ -185,7 +185,7 @@ Step 7: a table of tasks by a query.
 - `internal/web`: *Insert → Task list…* takes a label or a query, which the server checks before the list goes into the text; the table keeps the query's order until a reader sorts by a column, and adds when a task is due and who holds it, wherever a task's type has such fields — for linked tasks the due date the rule maps.
 - `internal/export`: a list by a query is exported as a list by a label is, the query its heading, selected as the exporting reader may read.
 
-Not built yet: the person who holds a task, into a user field of its item (the decision names it as optional): the engine names its assignee by its own username, which a connection could map to the account here.
+Built since: the person who holds a task, into a user field of its item (`TaskRule.HolderField`). The engine names its assignee by its own username; the account here that is connected to the engine under that username stands in the field, and nobody when the task is held by no one, by someone not connected here, or by a username two accounts are connected under. A comparison sets it, and with the feed the facts `assigned` and `unassigned` do, the task read again.
 
 ### Consequences
 

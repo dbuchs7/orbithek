@@ -681,7 +681,7 @@ If your administrator has connected a process engine, a text can show its proces
 
 Administrators find **This server's signing key** on an engine's page: the document this server names itself by at engines, and **Replace the signing key**, for a key that may have come into other hands. The key is one for all engines; each engine must read the document again before it accepts this server's requests.
 
-Tasks of an engine can appear as linked tasks in a room. Under **Account and password → Connected engines** you connect your account to an engine; then you take a task on, give it back and complete it with its form directly in Orbithek (**Take on**, **Give back**, **Complete…**). A linked task's title and fields belong to the engine; it ends when the engine ends it.
+Tasks of an engine can appear as linked tasks in a room. Under **Account and password → Connected engines** you connect your account to an engine; then you take a task on, give it back and complete it with its form directly in Orbithek (**Take on**, **Give back**, **Complete…**). A linked task's title and fields belong to the engine; it ends when the engine ends it. Where an administrator's rule says so (**Who holds the task goes into**), a field of the task names who holds it: the account connected to the engine as that person.
 
 ### The shop of an engine {#shop}
 

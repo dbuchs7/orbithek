@@ -681,7 +681,7 @@ Hat die Administration eine Prozess-Engine angebunden, kann ein Text deren Proze
 
 Administratoren finden auf der Seite einer Engine **Signaturschlüssel dieses Servers**: das Dokument, mit dem sich dieser Server bei Engines ausweist, und **Signaturschlüssel ersetzen** für einen Schlüssel, der in andere Hände gelangt sein könnte. Der Schlüssel gilt für alle Engines; jede Engine muss das Dokument neu lesen, bevor sie Anfragen dieses Servers annimmt.
 
-Tasks einer Engine können als verknüpfte Aufgaben in einem Raum erscheinen. Unter **Konto und Passwort → Verbundene Engines** verbindet man das eigene Konto mit einer Engine; danach übernimmt man einen Task, gibt ihn zurück und schliesst ihn mit seinem Formular direkt in Orbithek ab (**Übernehmen**, **Zurückgeben**, **Abschliessen…**). Titel und Felder einer verknüpften Aufgabe gehören der Engine; sie endet, wenn die Engine sie beendet.
+Tasks einer Engine können als verknüpfte Aufgaben in einem Raum erscheinen. Unter **Konto und Passwort → Verbundene Engines** verbindet man das eigene Konto mit einer Engine; danach übernimmt man einen Task, gibt ihn zurück und schliesst ihn mit seinem Formular direkt in Orbithek ab (**Übernehmen**, **Zurückgeben**, **Abschliessen…**). Titel und Felder einer verknüpften Aufgabe gehören der Engine; sie endet, wenn die Engine sie beendet. Wo eine Regel der Administration es vorsieht (**Wer den Task hält, kommt in**), nennt ein Feld der Aufgabe, wer sie hält: das Konto, das als diese Person mit der Engine verbunden ist.
 
 ### Der Shop einer Engine {#shop}
 

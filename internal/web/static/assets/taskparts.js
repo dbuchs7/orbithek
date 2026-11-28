@@ -32,6 +32,12 @@ export function dateFields(type) {
   return (type?.fields || []).filter((f) => f.kind === "date").map((f) => f.name);
 }
 
+// userFields are the names of a type's user fields, which the person who
+// holds a task may go into (ADR-0151).
+export function userFields(type) {
+  return (type?.fields || []).filter((f) => f.kind === "user").map((f) => f.name);
+}
+
 // listOf splits what an administrator typed into a list of values: at
 // commas and line breaks, trimmed, empty ones and repeats left out.
 export function listOf(text) {
@@ -58,6 +64,8 @@ export function ruleOf(v) {
   };
   const due = String(v.dueField || "").trim();
   if (due) rule.dueField = due;
+  const holder = String(v.holderField || "").trim();
+  if (holder) rule.holderField = holder;
   return rule;
 }
 

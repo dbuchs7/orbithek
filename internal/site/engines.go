@@ -131,6 +131,10 @@ type TaskRule struct {
 	Labels []string `json:"labels,omitempty"`
 	// DueField is the date field the task's due date goes into, if any.
 	DueField string `json:"dueField,omitempty"`
+	// HolderField is the user field the person who holds the task goes
+	// into, if any: the account here that is connected to the engine as
+	// the task's assignee there (ADR-0151).
+	HolderField string `json:"holderField,omitempty"`
 	// Completed and Cancelled are the finished states an ended task's item
 	// moves to.
 	Completed string `json:"completed"`
@@ -148,6 +152,7 @@ func (l TaskLinks) Normalize() TaskLinks {
 	for _, r := range l.Rules {
 		r.ID, r.Space, r.Type = strings.TrimSpace(r.ID), strings.TrimSpace(r.Space), strings.TrimSpace(r.Type)
 		r.DueField, r.Completed, r.Cancelled = strings.TrimSpace(r.DueField), strings.TrimSpace(r.Completed), strings.TrimSpace(r.Cancelled)
+		r.HolderField = strings.TrimSpace(r.HolderField)
 		r.Processes, r.Elements, r.Groups, r.Labels = tidyList(r.Processes), tidyList(r.Elements), tidyList(r.Groups), tidyList(r.Labels)
 		rules = append(rules, r)
 	}

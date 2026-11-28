@@ -634,3 +634,87 @@ func TestTheFeedTellsACancelledTaskFromACompletedOne(t *testing.T) {
 		t.Errorf("the saved cursors still name it: %v", c)
 	}
 }
+
+// TestWhoHoldsATaskGoesIntoItsItem (ADR-0151): where a rule names a user
+// field, the account connected to the engine as the task's assignee stands
+// in it — by a comparison and by the feed's facts — and nobody when the
+// task is held by no one, by someone not connected here, or by a username
+// two accounts are connected under.
+func TestWhoHoldsATaskGoesIntoItsItem(t *testing.T) {
+	f := setup(t)
+	now := time.Date(2026, 10, 29, 8, 0, 0, 0, time.UTC)
+	f.r.now = func() time.Time { return now }
+	if err := f.db.Write(func(s *item.Store) error {
+		return s.DefineType("admin", item.TypeDef{
+			Name: "engine-task", Body: true,
+			Fields: []item.FieldDef{{Name: "due", Kind: item.KindDate}, {Name: "holder", Kind: item.KindUser}},
+			Workflow: &item.Workflow{
+				Initial: "open",
+				States:  []string{"open", "done", "cancelled"},
+				Transitions: []item.Transition{
+					{Name: "finish", From: []string{"open"}, To: "done"},
+					{Name: "cancel", From: []string{"open"}, To: "cancelled"},
+				},
+			},
+		})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Site.SetTaskLinks("admin", site.TaskLinks{Engine: "atlas-prod", Enabled: true, Rules: []site.TaskRule{
+		{ID: "holidays", Processes: []string{"urlaub"}, Space: "HR", Type: "engine-task", DueField: "due", HolderField: "holder",
+			Completed: "done", Cancelled: "cancelled"},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	// vera is connected as v.muster; dora and emil both as shared.
+	for user, name := range map[string]string{"vera": "v.muster", "dora": "shared", "emil": "shared"} {
+		if _, err := f.db.Connections.Connect(user, "atlas-prod", engineconn.Profile{Subject: "x-" + user, Username: name}, "refresh-"+user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	task := func(key uint64, assignee string) engine.Task {
+		tk := holidayTask(key)
+		tk.Assignee = assignee
+		return tk
+	}
+	holders := func() map[string]any {
+		out := map[string]any{}
+		for _, it := range f.linked(t) {
+			out[it.Origin.ExternalID] = it.Properties["holder"]
+		}
+		return out
+	}
+
+	f.l.tasks = []engine.Task{task(1, "v.muster"), task(2, ""), task(3, "stranger"), task(4, "shared")}
+	if rep, err := f.r.Run(context.Background(), "atlas-prod", false); err != nil || rep.Linked != 4 {
+		t.Fatalf("the first round = %+v %v", rep, err)
+	}
+	got := holders()
+	if got["task/1"] != "vera" || got["task/2"] != nil || got["task/3"] != nil || got["task/4"] != nil {
+		t.Fatalf("after a comparison: %v, want vera for task 1 and nobody for the others", got)
+	}
+
+	// With the feed: task 2 is taken on by vera, task 1 given back.
+	f.l.events = true
+	if _, err := f.r.Run(context.Background(), "atlas-prod", false); err != nil {
+		t.Fatal(err)
+	}
+	fact := func(kind string, key uint64) engine.TaskFact {
+		return engine.TaskFact{Kind: kind, Key: key, Process: "urlaub", Element: "genehmigen", Groups: []string{"hr"}}
+	}
+	f.l.tasks = []engine.Task{task(1, ""), task(2, "v.muster"), task(3, "stranger"), task(4, "shared")}
+	f.l.feed = append(f.l.feed, fact(engine.FactUnassigned, 1), fact(engine.FactAssigned, 2))
+	rep, err := f.r.Run(context.Background(), "atlas-prod", false)
+	if err != nil || rep.Compared || rep.Facts != 2 || len(rep.Problems) != 0 {
+		t.Fatalf("the round that follows the feed = %+v %v", rep, err)
+	}
+	got = holders()
+	if got["task/1"] != nil || got["task/2"] != "vera" {
+		t.Fatalf("after the facts: %v, want nobody for task 1 and vera for task 2", got)
+	}
+
+	// A rule without the field leaves the items' fields alone.
+	if out := linked(site.Engine{ID: "atlas-prod"}, site.TaskRule{Space: "HR", Type: "engine-task"}, task(9, "v.muster"), map[string]string{"v.muster": "vera"}, &Report{}); out.Fields != nil {
+		t.Errorf("a rule without fields owns %v", out.Fields)
+	}
+}
