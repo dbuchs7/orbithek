@@ -109,7 +109,7 @@ Jede Kachel trägt das Symbol ihres Moduls, dasselbe wie hinter den neun Punkten
 
 ### Eine Seite oder einen Eintrag erstellen
 
-Man wählt **+ Neu** in der oberen Leiste oder **Neue Seite** in einem Raum. Die Erstellungsansicht fragt nach Raum, Typ und Titel und legt den neuen Eintrag unterhalb der Seite an, von der man kam. Auf einer Seite erstellt **Neue Unterseite** eine Seite darunter. Hat ein Typ einen Starttext, beginnt ein neuer Eintrag damit; nummeriert der Typ Überschriften, beginnt der neue Eintrag mit nummerierten Überschriften. Im Starttext steht eine Zeile `[toc]` für ein Inhaltsverzeichnis und `[toc:2]` für eines bis zu Überschriften der Ebene 2; eine Zeile `[children]` steht für eine Unterseiten-Liste; `[children:3]` oder `[children:all]` legt deren Tiefe fest, und `[children:all without task, decision]` blendet zusätzlich Typen aus. Die eigenen Typen eines Raums werden nur angeboten, wenn dieser Raum gewählt ist.
+Man wählt **+ Neu** in der oberen Leiste oder **Neue Seite** in einem Raum. Die Erstellungsansicht fragt nach Raum, Typ und Titel und legt den neuen Eintrag unterhalb der Seite an, von der man kam. Hat diese Seite einen Text, zeigt **und in dessen Text angezeigt, am Ende** den neuen Eintrag im selben Schritt auch dort an. Auf einer Seite erstellt **Neue Unterseite** eine Seite darunter. Hat ein Typ einen Starttext, beginnt ein neuer Eintrag damit; nummeriert der Typ Überschriften, beginnt der neue Eintrag mit nummerierten Überschriften. Im Starttext steht eine Zeile `[toc]` für ein Inhaltsverzeichnis und `[toc:2]` für eines bis zu Überschriften der Ebene 2; eine Zeile `[children]` steht für eine Unterseiten-Liste; `[children:3]` oder `[children:all]` legt deren Tiefe fest, und `[children:all without task, decision]` blendet zusätzlich Typen aus. Die eigenen Typen eines Raums werden nur angeboten, wenn dieser Raum gewählt ist.
 
 ### Einen Eintrag lesen
 
@@ -678,6 +678,8 @@ Hat die Administration eine Prozess-Engine angebunden, kann ein Text deren Proze
 ![Eine Engine: ihre ID, ihr Name und ihre Adresse](img/de/engine-form.png)
 
 ![Diesen Server mit der Engine verbinden](img/de/engine-connect.png)
+
+Administratoren finden auf der Seite einer Engine **Signaturschlüssel dieses Servers**: das Dokument, mit dem sich dieser Server bei Engines ausweist, und **Signaturschlüssel ersetzen** für einen Schlüssel, der in andere Hände gelangt sein könnte. Der Schlüssel gilt für alle Engines; jede Engine muss das Dokument neu lesen, bevor sie Anfragen dieses Servers annimmt.
 
 Tasks einer Engine können als verknüpfte Aufgaben in einem Raum erscheinen. Unter **Konto und Passwort → Verbundene Engines** verbindet man das eigene Konto mit einer Engine; danach übernimmt man einen Task, gibt ihn zurück und schliesst ihn mit seinem Formular direkt in Orbithek ab (**Übernehmen**, **Zurückgeben**, **Abschliessen…**). Titel und Felder einer verknüpften Aufgabe gehören der Engine; sie endet, wenn die Engine sie beendet.
 

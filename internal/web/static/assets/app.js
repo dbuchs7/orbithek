@@ -5005,6 +5005,17 @@ function newItemForm({ space, spaces = null, types, parent = null, heading = t("
     spaceSelect.addEventListener("change", () => {
       under.disabled = spaceSelect.value !== parent.space;
       if (under.disabled) under.checked = false;
+      under.dispatchEvent(new Event("change"));
+    });
+  }
+  // An item created below a page with a text may be shown in that text at
+  // once: one step makes the item and the embed at the text's end
+  // (ADR-0020). Only what lies below the page can be created so.
+  const shown = under && types.find((ty) => ty.name === parent.type)?.body ? h("input", { type: "checkbox", name: "embed" }) : null;
+  if (shown) {
+    under.addEventListener("change", () => {
+      shown.disabled = !under.checked || under.disabled;
+      if (shown.disabled) shown.checked = false;
     });
   }
   const fields = h("div");
@@ -5028,6 +5039,7 @@ function newItemForm({ space, spaces = null, types, parent = null, heading = t("
     h("h2", { text: heading }),
     spaceSelect ? field(t("col.space"), spaceSelect) : null,
     under ? h("label", { class: "check" }, under, " ", t("new.under", { title: parent.title || parent.key })) : null,
+    shown ? h("label", { class: "check" }, shown, " ", t("new.embed", { title: parent.title || parent.key })) : null,
     field(t("col.type"), typeSelect),
     field(t("col.title"), h("input", { name: "title", required: true })),
     fields,
@@ -5042,7 +5054,8 @@ function newItemForm({ space, spaces = null, types, parent = null, heading = t("
     }
     const target = spaceSelect ? spaceSelect.value : space;
     const below = under && under.checked && !under.disabled ? parent.id : "";
-    const { item } = await post("/api/items", { space: target, type: ty.name, parent: below, title: f.querySelector("[name=title]").value, properties });
+    const made = { space: target, type: ty.name, parent: below, title: f.querySelector("[name=title]").value, properties };
+    const { item } = below && shown?.checked ? await post(`/api/items/${below}/embedded`, { ...made, parent: "" }) : await post("/api/items", made);
     // A new item with a body opens for writing (ADR-0051).
     location.hash = "#/item/" + encodeURIComponent(item.key) + (ty.body ? "?edit" : "");
   });
@@ -7360,7 +7373,8 @@ function systemInfo(e, reopen) {
     return h("div", { id: "engine-system" },
       h("p", { class: "muted", text: t("engine.systemNote") }),
       h("p", {}, h("button", { type: "button", class: "primary", id: "engine-system-connect", text: t("engine.systemConnect"),
-        onclick: () => location.assign(path + "/connect") })));
+        onclick: () => location.assign(path + "/connect") })),
+      clientKey());
   }
   const caps = (s.capabilities || []).map((c) => c.projects?.length ? c.scope + " (" + c.projects.join(", ") + ")" : c.scope).join(", ");
   const status = h("div", { class: "status" });
@@ -7378,6 +7392,29 @@ function systemInfo(e, reopen) {
           status.replaceChildren(errorBox(err));
         }
       } })),
+    status,
+    clientKey());
+}
+
+// clientKey shows the document this server names itself by at process
+// engines, and replaces the key it signs with (ADR-0152): the one key of
+// this server, whichever engine's page it is replaced on. Engines learn
+// the new key when they next read the document.
+function clientKey() {
+  const status = h("div", { class: "status" });
+  return h("details", { id: "engine-client-key" },
+    h("summary", { text: t("engine.keyTitle") }),
+    h("p", { class: "muted" }, t("engine.keyNote"), " ",
+      h("a", { href: "/api/engines/client-metadata", target: "_blank", rel: "noopener", text: t("engine.keyDocument") })),
+    h("p", {}, h("button", { type: "button", class: "link danger", id: "engine-key-replace", text: t("engine.keyReplace"), onclick: async () => {
+      if (!(await askConfirm(t("engine.keyReplaceConfirm"), { ok: t("engine.keyReplace"), danger: true }))) return;
+      try {
+        await post("/api/engines/client-key");
+        status.replaceChildren(h("p", { class: "notice success", text: t("engine.keyReplaced") }));
+      } catch (err) {
+        status.replaceChildren(errorBox(err));
+      }
+    } })),
     status);
 }
 
