@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/dbuchs7/orbithek/internal/audit"
@@ -118,7 +120,8 @@ func (h authHandlers) runAutoBackup(w http.ResponseWriter, r *http.Request) {
 const checkTimeout = 30 * time.Second
 
 func (h authHandlers) checkBackupDestination(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.adminOnly(w, r); !ok {
+	actor, ok := h.adminOnly(w, r)
+	if !ok {
 		return
 	}
 	var req struct {
@@ -131,8 +134,18 @@ func (h authHandlers) checkBackupDestination(w http.ResponseWriter, r *http.Requ
 	ctx, cancel := context.WithTimeout(r.Context(), checkTimeout)
 	defer cancel()
 	out := map[string]any{"ok": true}
-	if err := h.d.Backups.Check(ctx, req.Destination); err != nil {
+	err := h.d.Backups.Check(ctx, req.Destination)
+	if err != nil {
 		out = map[string]any{"ok": false, "error": err.Error()}
 	}
+	// A check signs in at the destination with the credentials the
+	// operator set for backups: it is in the audit trail, by its scheme
+	// and host — the rest of an address may hold what is not for the trail.
+	where := ""
+	if u, perr := url.Parse(strings.TrimSpace(req.Destination)); perr == nil && u.Host != "" {
+		where = u.Scheme + "://" + u.Host
+	}
+	h.record(audit.Entry{Event: audit.BackupDestinationChecked, Actor: actor, Addr: clientAddr(r),
+		Detail: map[string]string{"destination": where, "ok": strconv.FormatBool(err == nil)}})
 	writeJSON(w, http.StatusOK, out)
 }

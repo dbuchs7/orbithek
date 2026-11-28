@@ -541,7 +541,7 @@ func TestRunsThatCannotWork(t *testing.T) {
 	if err != nil || res.Entries != 0 || len(res.Problems) != 1 || !strings.Contains(res.Problems[0], "API (2)") {
 		t.Errorf("no matching format: %+v %v", res, err)
 	}
-	formats, err := f.r.SourceFormats(ctx, id, cfg.CKAN.BaseURL, nil)
+	formats, err := f.r.SourceFormats(ctx, id, cfg.CKAN.BaseURL, nil, true)
 	if err != nil || len(formats) != 5 || formats[0] != (FormatCount{"API", 2}) {
 		t.Errorf("source formats %v %v", formats, err)
 	}
@@ -751,7 +751,7 @@ func TestUnknownPublishersAreReported(t *testing.T) {
 		!strings.Contains(res.Problems[0], "no organization schweizerische, eidgenossenschaft") {
 		t.Fatalf("all unknown: %+v %v %q", res, err, queries)
 	}
-	if _, err := f.r.SourceFormats(ctx, id, cfg.CKAN.BaseURL, cfg.CKAN.Organizations); !errors.Is(err, ErrUnknownOrganization) {
+	if _, err := f.r.SourceFormats(ctx, id, cfg.CKAN.BaseURL, cfg.CKAN.Organizations, true); !errors.Is(err, ErrUnknownOrganization) {
 		t.Errorf("formats of unknown publishers: %v", err)
 	}
 	cfg.CKAN.Organizations = []string{"meteoschweiz", "bfs"}

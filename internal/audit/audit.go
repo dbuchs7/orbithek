@@ -108,6 +108,13 @@ const (
 	// fills a catalog and changes to its settings (ADR-0075, ADR-0077).
 	CatalogSynced      = "catalog.sync"
 	CatalogSyncChanged = "catalog.sync.change"
+	// ConnectorLookedAt is an address the server read for an
+	// administrator who sets a connector up: its host, and whether the
+	// connector's credential went with the request (ADR-0127).
+	ConnectorLookedAt = "connector.look"
+	// BackupDestinationChecked is a destination tried for an
+	// administrator, with the operator's credentials for it (ADR-0073).
+	BackupDestinationChecked = "backup.check"
 	// AlbumRetentionChanged and AlbumCleaned are changes to the album's
 	// default rule for older versions and the clean-ups that removed
 	// versions by it, automatic or started by an administrator (ADR-0104).

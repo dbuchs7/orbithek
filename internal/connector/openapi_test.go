@@ -190,22 +190,28 @@ func TestADescriptionIsFetchedAsASource(t *testing.T) {
 	defer srv.Close()
 	f := setup(t)
 	ctx := context.Background()
-	d, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/openapi.json")
+	d, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/openapi.json", true)
 	if err != nil || len(d.Lists) != 2 || !strings.HasPrefix(d.Lists[0].Source.URL, srv.URL+"/v1/") {
 		t.Fatalf("%+v %v", d, err)
 	}
 	f.r.getenv = allowPrivate(func(k string) string { return map[string]string{TokenVar("feed"): "spec-token"}[k] })
-	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/openapi.json"); err != nil || auth != "Bearer spec-token" {
+	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/openapi.json", true); err != nil || auth != "Bearer spec-token" {
 		t.Errorf("the credential %q: %v", auth, err)
 	}
-	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/huge"); err == nil || !strings.Contains(err.Error(), "larger") {
+	// An address that is not the connector's saved source gets no
+	// credential: it is the operator's, for that source (ADR-0127).
+	auth = "unset"
+	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/openapi.json", false); err != nil || auth != "" {
+		t.Fatalf("a description read without the credential: %v, sent %q", err, auth)
+	}
+	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/huge", true); err == nil || !strings.Contains(err.Error(), "larger") {
 		t.Errorf("a huge description: %v", err)
 	}
-	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/nope"); err == nil {
+	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/nope", true); err == nil {
 		t.Error("a missing description")
 	}
 	f.r.getenv = func(string) string { return "" }
-	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/openapi.json"); !errors.Is(err, ErrPrivateAddress) {
+	if _, err := f.r.DescribeOpenAPI(ctx, "feed", srv.URL+"/openapi.json", true); !errors.Is(err, ErrPrivateAddress) {
 		t.Errorf("a description in the server's own network: %v", err)
 	}
 }

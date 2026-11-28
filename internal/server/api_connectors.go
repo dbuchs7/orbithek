@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -281,8 +282,32 @@ const formatsTimeout = 30 * time.Second
 
 // connectorOpenAPI reads an API description for an administrator to pick
 // a list from (ADR-0130); the connector need not be saved yet.
+// sameHost reports whether two addresses name the same scheme, host and
+// port: whether what is sent to the one would have gone to the other.
+func sameHost(a, b string) bool {
+	ua, errA := url.Parse(strings.TrimSpace(a))
+	ub, errB := url.Parse(strings.TrimSpace(b))
+	return errA == nil && errB == nil && ua.Host != "" && strings.EqualFold(ua.Scheme, ub.Scheme) && strings.EqualFold(ua.Host, ub.Host)
+}
+
+// lookedAt records that an administrator had the server read an address
+// for a connector that is being set up, and whether the connector's
+// credential went with the request. The credential is the operator's, set
+// in the environment for the connector's source (ADR-0127): it goes only
+// to the host of the source as it is saved, never to an address just
+// typed, and each such read is in the audit trail.
+func (h authHandlers) lookedAt(r *http.Request, actor, id, addr string, credential bool) {
+	host := ""
+	if u, err := url.Parse(addr); err == nil {
+		host = u.Host
+	}
+	h.record(audit.Entry{Event: audit.ConnectorLookedAt, Actor: actor, Addr: clientAddr(r), Subject: id,
+		Detail: map[string]string{"host": host, "credential": strconv.FormatBool(credential)}})
+}
+
 func (h authHandlers) connectorOpenAPI(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.adminOnly(w, r); !ok {
+	actor, ok := h.adminOnly(w, r)
+	if !ok {
 		return
 	}
 	addr := strings.TrimSpace(r.URL.Query().Get("url"))
@@ -292,9 +317,12 @@ func (h authHandlers) connectorOpenAPI(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "the description's address: "+err.Error())
 		return
 	}
+	saved, exists := h.d.DB.Site.Connector(c.ID)
+	credential := exists && saved.JSON != nil && (sameHost(addr, saved.JSON.URL) || sameHost(addr, saved.JSON.Spec))
+	h.lookedAt(r, actor, c.ID, addr, credential)
 	ctx, cancel := context.WithTimeout(r.Context(), formatsTimeout)
 	defer cancel()
-	d, err := h.d.Connectors.DescribeOpenAPI(ctx, c.ID, addr)
+	d, err := h.d.Connectors.DescribeOpenAPI(ctx, c.ID, addr, credential)
 	if err != nil {
 		writeError(w, http.StatusBadGateway, err.Error())
 		return
@@ -303,7 +331,8 @@ func (h authHandlers) connectorOpenAPI(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h authHandlers) connectorFormats(w http.ResponseWriter, r *http.Request) {
-	if _, ok := h.adminOnly(w, r); !ok {
+	actor, ok := h.adminOnly(w, r)
+	if !ok {
 		return
 	}
 	// The source and organizations as typed, so they can be chosen before
@@ -319,6 +348,10 @@ func (h authHandlers) connectorFormats(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "the connector does not read a CKAN source")
 		return
 	}
+	savedBase := ""
+	if exists {
+		savedBase = c.CKAN.BaseURL
+	}
 	q := r.URL.Query()
 	if q.Has("baseURL") {
 		c.CKAN.BaseURL = q.Get("baseURL")
@@ -331,9 +364,11 @@ func (h authHandlers) connectorFormats(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	credential := sameHost(c.CKAN.BaseURL, savedBase)
+	h.lookedAt(r, actor, c.ID, c.CKAN.BaseURL, credential)
 	ctx, cancel := context.WithTimeout(r.Context(), formatsTimeout)
 	defer cancel()
-	formats, err := h.d.Connectors.SourceFormats(ctx, c.ID, c.CKAN.BaseURL, c.CKAN.Organizations)
+	formats, err := h.d.Connectors.SourceFormats(ctx, c.ID, c.CKAN.BaseURL, c.CKAN.Organizations, credential)
 	if errors.Is(err, connector.ErrUnknownOrganization) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return

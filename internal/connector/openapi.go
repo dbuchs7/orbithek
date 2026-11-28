@@ -55,8 +55,14 @@ var ErrNoDescription = errors.New("connector: not an OpenAPI description")
 // DescribeOpenAPI reads the API description at addr, in JSON or YAML,
 // sending the credential of the connector id as a bearer token if one
 // is set; the request is guarded as every connector's (ADR-0127).
-func (r *Runner) DescribeOpenAPI(ctx context.Context, id, addr string) (Description, error) {
-	data, err := fetch(ctx, r.env(id), addr, "application/json, application/yaml;q=0.9, */*;q=0.5", maxSpec)
+func (r *Runner) DescribeOpenAPI(ctx context.Context, id, addr string, credential bool) (Description, error) {
+	env := r.env(id)
+	if !credential {
+		// The connector's credential is the operator's, for its source:
+		// an address typed to be looked at does not get it.
+		env.Token, env.Email = "", ""
+	}
+	data, err := fetch(ctx, env, addr, "application/json, application/yaml;q=0.9, */*;q=0.5", maxSpec)
 	if err != nil {
 		return Description{}, err
 	}
