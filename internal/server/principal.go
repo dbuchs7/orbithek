@@ -7,6 +7,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/dbuchs7/orbithek/internal/auth"
@@ -52,9 +53,43 @@ func resolve(a *auth.Accounts, r *http.Request) (auth.Principal, bool) {
 		return a.TokenPrincipal(secret)
 	}
 	if c, err := r.Cookie(SessionCookie); err == nil {
+		// A session's cookie is a credential the browser sends by itself,
+		// so a change it carries must come from this site's own pages.
+		if !fromOwnPages(r) {
+			return auth.Principal{}, false
+		}
 		return a.Session(c.Value)
 	}
 	return auth.Principal{}, false
+}
+
+// fromOwnPages reports whether a request that changes something was made
+// by a page of this server, as far as the browser says. The session cookie
+// is SameSite=Strict, which keeps it from other sites — but not from
+// another host of the same site, a sibling subdomain, and a request
+// without a JSON body has no media type for a preflight to stop
+// (ADR-0027). So the browser's own word is taken as well: Sec-Fetch-Site
+// must say same-origin (or none, an address typed or a bookmark), and
+// where a browser sends only Origin, it must name this host. A request
+// that carries neither header comes from no browser page — a script, a
+// test — and is not what this guards against. Reading is left alone.
+func fromOwnPages(r *http.Request) bool {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	if site := r.Header.Get("Sec-Fetch-Site"); site != "" {
+		return site == "same-origin" || site == "none"
+	}
+	from := r.Header.Get("Origin")
+	if from == "" {
+		return true
+	}
+	if from == origin(r) {
+		return true
+	}
+	u, err := url.Parse(from)
+	return err == nil && u.Host != "" && u.Host == r.Host
 }
 
 // oauthPrincipal resolves an OAuth access token (ADR-0068). It acts as its

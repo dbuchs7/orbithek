@@ -330,3 +330,64 @@ func TestAWrongCurrentPasswordIsThrottledThroughTheAPI(t *testing.T) {
 		t.Errorf("%d failures audited, want every one and the refusal", failed)
 	}
 }
+
+// TestAChangeWithASessionComesFromTheServersOwnPages (ADR-0027): the
+// session cookie is sent by the browser itself. A change it carries is
+// taken only when the browser says the request was made by a page of this
+// server; a request from another site — or from another host of the same
+// site, which SameSite=Strict lets through — is answered as one without a
+// session. Reading, a token, and a client that is no browser are left alone.
+func TestAChangeWithASessionComesFromTheServersOwnPages(t *testing.T) {
+	w := newWorld(t)
+	w.bert.expect("POST", "/api/items", `{"space":"PLAT","type":"task","title":"Kept","properties":{"priority":"low"}}`, http.StatusCreated)
+	send := func(method, path string, headers map[string]string) int {
+		req := httptest.NewRequest(method, path, nil)
+		req.AddCookie(w.bert.cookie)
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		w.bert.h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	trash := "/api/items/PLAT-1/trash"
+	for name, h := range map[string]map[string]string{
+		"another site":                  {"Sec-Fetch-Site": "cross-site"},
+		"another host of the same site": {"Sec-Fetch-Site": "same-site"},
+		"another origin, by Origin":     {"Origin": "https://elsewhere.example"},
+		"an opaque origin":              {"Origin": "null"},
+	} {
+		if code := send("POST", trash, h); code != http.StatusUnauthorized {
+			t.Errorf("a change from %s: %d, want it answered as without a session", name, code)
+		}
+	}
+	if got := w.bert.expect("GET", "/api/items/PLAT-1", "", http.StatusOK); field(got, "item", "presence") != "live" {
+		t.Fatalf("the item was changed: %v", got)
+	}
+	// Reading from elsewhere is as before: the cookie's own rule covers it.
+	if code := send("GET", "/api/items/PLAT-1", map[string]string{"Sec-Fetch-Site": "cross-site"}); code != http.StatusOK {
+		t.Errorf("reading: %d", code)
+	}
+	// The server's own pages, an address typed, and a client that is no browser.
+	for name, h := range map[string]map[string]string{
+		"the same origin": {"Sec-Fetch-Site": "same-origin", "Origin": "https://elsewhere.example"},
+		"its own host":    {"Origin": "http://example.com"},
+		"no browser":      {},
+	} {
+		code := send("POST", trash, h)
+		if code != http.StatusOK && code != http.StatusNoContent {
+			t.Errorf("a change from %s: %d", name, code)
+		}
+		w.bert.expect("POST", "/api/items/PLAT-1/restore", "", http.StatusOK)
+	}
+	// A token is no cookie: it is not sent by the browser on its own.
+	secret := w.bert.expect("POST", "/api/tokens", `{"name":"script","scope":"full","days":1}`, http.StatusCreated)["secret"].(string)
+	req := httptest.NewRequest("POST", trash, nil)
+	req.Header.Set("Authorization", "Bearer "+secret)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec := httptest.NewRecorder()
+	w.bert.h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK && rec.Code != http.StatusNoContent {
+		t.Errorf("a token from elsewhere: %d", rec.Code)
+	}
+}
