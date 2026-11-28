@@ -697,7 +697,7 @@ If the shop is not set up yet, the page says so; administrators see there what t
 
 Under **Catalogues**, **Choose** opens a product with what comes with it, its options, its version and its order form.
 **Add to basket** puts it in the **Basket**; **Place order** places one order per catalogue.
-Under **My orders** you follow each position, **Withdraw order** stops what has not happened yet, and **Give back** returns a delivered position.
+Under **My orders** you follow each position, **Withdraw order** stops what has not happened yet, and **Give back** returns a delivered position. Below a position stands what it waits for: an open task, and whom that task waits for. **Withdraw position** stops one position of an order while the others go on.
 Under **Approvals** you decide the approvals you hold with **Approve** or **Refuse**; a refusal needs a reason, which the person who ordered reads.
 
 ### Maintaining a shop catalogue {#shop-catalogue}

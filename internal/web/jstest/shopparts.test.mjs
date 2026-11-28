@@ -7,7 +7,7 @@
 //   node --test "internal/web/jstest/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { textOf, offered, partsOf, answers, orders, settled, listOf, statuses, engineChoices } from "../static/assets/shopparts.js";
+import { textOf, offered, partsOf, answers, orders, settled, listOf, statuses, engineChoices, lineKey, tasksByLine, tasksOf } from "../static/assets/shopparts.js";
 
 test("a text is shown in the language wanted, else in the first one held", () => {
   assert.equal(textOf({ de: "Laptop", fr: "Portable" }, "fr"), "Portable");
@@ -72,4 +72,23 @@ test("a field naming an engine chooses among the engines set up here", () => {
   assert.equal(gone.filter((c) => c.selected).length, 1);
   // Before the list is read, the value held stays chosen.
   assert.deepEqual(engineChoices([], "atlas").map((c) => [c.value, c.selected]), [["", false], ["atlas", true]]);
+});
+
+test("the open tasks of one's orders are found by order and position", () => {
+  assert.equal(lineKey({ itemId: "vpn" }), "vpn");
+  assert.equal(lineKey({ itemId: "laptop", variantId: "pro" }), "laptop#pro");
+  assert.equal(lineKey(undefined), "");
+  const byLine = tasksByLine([
+    { key: 1, orderId: "ord_a", positionId: "vpn", name: "Approve" },
+    { key: 2, orderId: "ord_a", positionId: "laptop#pro", name: "Hand over" },
+    { key: 3, orderId: "ord_a", positionId: "vpn", name: "Set up" },
+    { key: 4, orderId: "ord_b", positionId: "vpn", name: "Approve" },
+    { key: 5, name: "no position" }, null,
+  ]);
+  assert.deepEqual(tasksOf(byLine, { id: "ord_a" }, { itemId: "vpn" }).map((x) => x.key), [1, 3]);
+  assert.deepEqual(tasksOf(byLine, { id: "ord_a" }, { itemId: "laptop", variantId: "pro" }).map((x) => x.key), [2]);
+  assert.deepEqual(tasksOf(byLine, { id: "ord_a" }, { itemId: "laptop" }), []);
+  assert.deepEqual(tasksOf(byLine, { id: "ord_c" }, { itemId: "vpn" }), []);
+  assert.equal(tasksByLine(undefined).size, 0);
+  assert.equal(tasksByLine({ tasks: [] }).size, 0);
 });
