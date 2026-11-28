@@ -1,9 +1,9 @@
 # ADR-0258: The start warns when no administrator has an account, and repairs only for the account the operator names
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-11-26
-- **Deciders:** Project initiators. Request of 2026-11-26: carry out the follow-up ADR-0257 names, the start that creates the first administrator. Asked how the start should react when admin is held only by IDs without an account, the requester chose: warn, repair nothing by itself, and give the role only when the operator names an account with `OT_ADMIN_USERNAME`.
+- **Deciders:** Project initiators. Request of 2026-11-26: carry out the follow-up ADR-0257 names, the start that creates the first administrator. Asked how the start should react when admin is held only by IDs without an account, the requester chose: warn, repair nothing by itself, and give the role only when the operator names an account with `OT_ADMIN_USERNAME`. Accepted by the maintainer on 2026-11-28, after a review of release v0.21.6 found the decision built and tested; the record had no open question.
 
 ## Context and problem statement
 

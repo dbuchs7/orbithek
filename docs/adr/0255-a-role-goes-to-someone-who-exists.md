@@ -1,9 +1,9 @@
 # ADR-0255: A role goes to someone who exists, and a grant that reaches nobody is shown as such
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-11-26
-- **Deciders:** Project initiators. Request of 2026-11-26: a room's *Members and roles* listed `%40MitarbeiterBIT` for a group; the requester asked that the server refuse such grants and that the page mark grants that reach nobody.
+- **Deciders:** Project initiators. Request of 2026-11-26: a room's *Members and roles* listed `%40MitarbeiterBIT` for a group; the requester asked that the server refuse such grants and that the page mark grants that reach nobody. Accepted by the maintainer on 2026-11-28, after a review of release v0.21.6 found the decision built and tested; the record had no open question.
 
 ## Context and problem statement
 

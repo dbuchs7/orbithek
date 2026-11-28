@@ -1,7 +1,7 @@
 # ADR-0007: ADR numbers are assigned at merge, not on a branch
 
 - **Status:** Accepted
-- **Implementation:** Partial
+- **Implementation:** Landed
 - **Date:** 2026-10-16
 - **Deciders:** Project initiators; accepted by the maintainer 2026-10-17
 

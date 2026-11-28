@@ -1,9 +1,9 @@
 # ADR-0249: Planning and My journal are reached at #/planning and #/journal; the old addresses send on
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-11-19
-- **Deciders:** Project initiators (the maintainer had the module *Tasks* renamed *Planning* and *My day* renamed *My journal* in #380, and asked for their addresses to follow, with old addresses sent on, 2026-11-19)
+- **Deciders:** Project initiators (the maintainer had the module *Tasks* renamed *Planning* and *My day* renamed *My journal* in #380, and asked for their addresses to follow, with old addresses sent on, 2026-11-19) Accepted by the maintainer on 2026-11-28, after a review of release v0.21.6 found the decision built and tested; the record had no open question.
 
 ## Context and problem statement
 
