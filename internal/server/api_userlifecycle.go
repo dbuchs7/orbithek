@@ -111,6 +111,7 @@ func (h authHandlers) setSuspended(w http.ResponseWriter, r *http.Request) {
 	event := audit.UserReactivated
 	if *req.Suspended {
 		event = audit.UserSuspended
+		h.endStreams()
 	}
 	h.record(audit.Entry{Event: event, Actor: string(p.User), Addr: clientAddr(r), Subject: string(target)})
 	w.WriteHeader(http.StatusNoContent)
@@ -156,7 +157,20 @@ func (h authHandlers) deleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	h.record(audit.Entry{Event: audit.UserDeleted, Actor: string(p.User), Addr: clientAddr(r), Subject: string(target),
 		Detail: map[string]string{"username": username}})
+	h.endStreams()
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// endStreams has the live sessions look again at who may follow them, so
+// that the open streams of an account just suspended or deleted end now
+// and not when something else next changes (ADR-0262).
+func (h authHandlers) endStreams() {
+	if h.d.Collab != nil {
+		h.d.Collab.Revalidate()
+	}
+	if h.d.Whiteboards != nil {
+		h.d.Whiteboards.Revalidate()
+	}
 }
 
 // endOutsideTheAccounts ends what a deleted account keeps outside the

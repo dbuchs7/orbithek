@@ -146,6 +146,14 @@ func (a *Accounts) Reactivate(id UserID) error {
 	return a.record(event{Kind: accountReactivated, User: id})
 }
 
+// Active reports whether an account exists and is not suspended: whether
+// anything may still be done or read in its name.
+func (a *Accounts) Active(id UserID) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.active(id)
+}
+
 // Suspended reports whether an account is suspended.
 func (a *Accounts) Suspended(id UserID) bool {
 	a.mu.Lock()
