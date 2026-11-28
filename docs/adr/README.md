@@ -278,3 +278,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0263](0263-search-and-starmap-find-items-by-their-creator.md) | Search and starmap find items by their creator; a dropped node stays until released | Accepted | Landed |
 | [0264](0264-a-search-field-in-a-text.md) | A search field in a text, narrowed to a room or to a page and the pages below it | Accepted | Landed |
 | [0265](0265-search-folds-diacritics.md) | Search compares a letter with a diacritic as the letter without it | Proposed | Partial |
+| [0266](0266-the-tab-names-the-view.md) | The browser's tab names the view and the instance | Proposed | Partial |

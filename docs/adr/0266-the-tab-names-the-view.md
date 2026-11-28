@@ -1,4 +1,4 @@
-# ADR-DRAFT: The browser's tab names the view and the instance
+# ADR-0266: The browser's tab names the view and the instance
 
 - **Status:** Proposed
 - **Implementation:** Partial

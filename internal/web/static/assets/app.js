@@ -1869,7 +1869,7 @@ let drawnAt = null;
 // siteName is the instance's name, and retitle names the browser's tab:
 // the view's heading and the instance, "Heading – Instance", so that
 // several tabs of one instance are told apart as several instances are
-// (ADR-0097, ADR-draft-the-tab-names-the-view). A view without a heading,
+// (ADR-0097, ADR-0266). A view without a heading,
 // or one whose heading is the instance's name, is named by the instance
 // alone. Only the heading's words count: not the help link, a button or
 // an icon beside them.
@@ -2051,7 +2051,7 @@ async function applyBranding(reload = false) {
   document.getElementById("theme-toggle")?.toggleAttribute("hidden", !darkOffered);
   applyTheme();
   // The browser's tab names the view and the instance (ADR-0097,
-  // ADR-draft-the-tab-names-the-view).
+  // ADR-0266).
   siteName = b.name || "Orbithek";
   retitle();
   if (reload) {

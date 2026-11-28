@@ -4669,7 +4669,7 @@ function webSource() {
     await page.waitForSelector("#design .notice");
     await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === "#d40000");
     // The title follows once the design is fetched again, which may be after the stylesheet.
-    // The view's heading and the instance's name (ADR-0097, ADR-draft-the-tab-names-the-view).
+    // The view's heading and the instance's name (ADR-0097, ADR-0266).
     await page.waitForFunction(() => document.title.endsWith(" – ACME") && document.title.length > " – ACME".length);
     check(await page.title() === (await page.evaluate(() => document.querySelector("#app h1").firstChild.textContent.trim())) + " – ACME", "the tab names the view, then the instance: " + await page.title());
     check(await page.locator("#design-contrast li").count() === 0, "a readable design brings no contrast warning");
