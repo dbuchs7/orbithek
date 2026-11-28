@@ -82,7 +82,7 @@ func TestMCPToolsActAsTheCaller(t *testing.T) {
 
 func TestMCPWithAReadToken(t *testing.T) {
 	w := newWorld(t)
-	tok := w.bert.expect("POST", "/api/tokens", `{"name":"agent","scope":"read","days":1}`, http.StatusCreated)
+	tok := w.bert.expect("POST", "/api/tokens", `{"password":"bert's password","name":"agent","scope":"read","days":1}`, http.StatusCreated)
 	agent := &client{t: t, h: w.bert.h, bearer: tok["secret"].(string)}
 	if text, isErr := agent.tool("list_spaces", `{}`); isErr || !strings.Contains(text, "PLAT") {
 		t.Fatalf("a read token reads through MCP: %v %s", isErr, text)
@@ -102,7 +102,7 @@ func TestMCPIsAuthenticatedAndBounded(t *testing.T) {
 	if rec := anon.do("POST", MCPPath, `{"jsonrpc":"2.0","id":1,"method":"ping"}`); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("anonymous: %d", rec.Code)
 	}
-	tok := w.admin.expect("POST", "/api/tokens", `{"name":"scraper","scope":"metrics","days":1}`, http.StatusCreated)
+	tok := w.admin.expect("POST", "/api/tokens", `{"password":"`+adminPassword+`","name":"scraper","scope":"metrics","days":1}`, http.StatusCreated)
 	scraper := &client{t: t, h: w.bert.h, bearer: tok["secret"].(string)}
 	if rec := scraper.do("POST", MCPPath, `{"jsonrpc":"2.0","id":1,"method":"ping"}`); rec.Code != http.StatusForbidden {
 		t.Fatalf("metrics token: %d", rec.Code)

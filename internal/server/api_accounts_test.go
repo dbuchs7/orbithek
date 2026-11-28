@@ -82,7 +82,7 @@ func TestContactsThroughTheAPI(t *testing.T) {
 		t.Fatalf("no channels at first: %v", got)
 	}
 	w.bert.expect("PUT", "/api/me/contacts", `{"slack":"https://example.org/x"}`, http.StatusBadRequest)
-	got := w.bert.expect("PUT", "/api/me/contacts", `{"email":"bert@example.org","teams":"https://example.webhook.office.com/webhookb2/x"}`, http.StatusOK)
+	got := w.bert.expect("PUT", "/api/me/contacts", `{"password":"bert's password","email":"bert@example.org","teams":"https://example.webhook.office.com/webhookb2/x"}`, http.StatusOK)
 	if got["email"] != "bert@example.org" || got["slack"] != nil {
 		t.Fatalf("contacts %v", got)
 	}

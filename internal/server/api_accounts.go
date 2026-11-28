@@ -197,10 +197,29 @@ func (h authHandlers) myContacts(w http.ResponseWriter, r *http.Request) {
 func (h authHandlers) setMyContacts(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
 	actor := string(p.User)
-	var c auth.Contacts
-	if err := readJSON(w, r, &c); err != nil {
+	var req struct {
+		auth.Contacts
+		// Password is the account's password, given again when the mail
+		// address changes (ADR-0229).
+		Password string `json:"password"`
+	}
+	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return
+	}
+	c := req.Contacts
+	// A password reset is sent to the account's mail address: whoever
+	// may change the address may take the account. So a change of it is
+	// asked of the person, as a change of how the account is reached.
+	if strings.TrimSpace(c.Email) != h.d.DB.Accounts.Contacts(p.User).Email {
+		if p.Via != "session" {
+			writeError(w, http.StatusForbidden, "changing the mail address needs a signed-in browser, not a token")
+			return
+		}
+		if reason := confirmAgain(w, r, h.d.DB.Accounts, p, req.Password); reason != "" {
+			h.record(audit.Entry{Event: audit.ContactsRefused, Actor: actor, Addr: clientAddr(r), Subject: actor, Detail: map[string]string{"reason": reason}})
+			return
+		}
 	}
 	switch err := h.d.DB.Accounts.SetContacts(p.User, c); {
 	case errors.Is(err, auth.ErrInvalid):

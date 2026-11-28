@@ -6208,13 +6208,36 @@ async function accountView() {
         field(t("account.days"), h("input", { name: "days", type: "number", min: 1, max: 366, value: 30 })),
         h("button", { type: "submit", text: t("account.createToken") }),
       ], async (data) => {
-        const res = await post("/api/tokens", { name: data.get("name"), scope: data.get("scope"), days: Number(data.get("days")) });
+        const password = await passwordAgain(t("account.createToken"));
+        if (password === null) return;
+        const res = await asked(() => post("/api/tokens", { name: data.get("name"), scope: data.get("scope"), days: Number(data.get("days")), password }));
         secret.replaceChildren(h("p", { class: "notice success" }, t("account.copy"), h("code", { text: res.secret })));
       }),
       secret,
       h("p", { class: "muted" }, t("account.mcpHint"), " ", link("#/mcp", t("nav.mcp"))),
     ),
   );
+}
+
+// passwordAgain asks for one's password before a change that would let
+// someone else keep the account — a token, another mail address
+// (ADR-0229). It answers null when the person cancels, and "" for an
+// account without a password, which the server asks for a recent sign-in
+// instead. ok names the button that goes on.
+async function passwordAgain(ok) {
+  if (me.password === false) return "";
+  return askText(t("account.passwordAgain"), { password: true, ok });
+}
+
+// asked runs a change that asked for the password again, and words the
+// server's refusal of it in the reader's language.
+async function asked(change) {
+  try {
+    return await change();
+  } catch (err) {
+    const text = { password: t("identities.wrongPassword"), reauth: t("account.reauth"), throttled: t("identities.throttled") }[err?.code];
+    throw text ? new Error(text) : err;
+  }
 }
 
 // avatarCard sets or removes one's profile picture (ADR-0050). The browser
@@ -6298,7 +6321,15 @@ function contactsCard(contacts) {
     h("p", { class: "actions-row" }, h("button", { type: "submit", text: t("common.save") }), test),
     outcome,
   ], async (data, st) => {
-    const saved = await put("/api/me/contacts", { email: data.get("email"), slack: data.get("slack"), teams: data.get("teams"), webhook: data.get("webhook") });
+    const next = { email: data.get("email"), slack: data.get("slack"), teams: data.get("teams"), webhook: data.get("webhook") };
+    // A password reset goes to the mail address: changing it asks for
+    // the password again (ADR-0229).
+    if (String(next.email || "").trim() !== (contacts.email || "")) {
+      next.password = await passwordAgain(t("common.save"));
+      if (next.password === null) return;
+    }
+    const saved = await asked(() => put("/api/me/contacts", next));
+    contacts.email = saved.email || "";
     summary(saved);
     st.replaceChildren(h("p", { class: "notice success", text: t("contacts.saved") }));
   });
@@ -6474,7 +6505,9 @@ async function mcpView() {
       field(t("account.days"), h("input", { name: "days", type: "number", min: 1, max: 366, value: 30 })),
       h("button", { type: "submit", class: "primary", text: t("account.createToken") }),
     ], async (data, status) => {
-      const res = await post("/api/tokens", { name: data.get("name"), scope: data.get("scope"), days: Number(data.get("days")) });
+      const password = await passwordAgain(t("account.createToken"));
+      if (password === null) return;
+      const res = await asked(() => post("/api/tokens", { name: data.get("name"), scope: data.get("scope"), days: Number(data.get("days")), password }));
       fill(res.secret);
       status.replaceChildren(h("p", { class: "notice success", text: t("mcp.tokenMade") }));
     }),
