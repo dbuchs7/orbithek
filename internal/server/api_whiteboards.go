@@ -33,6 +33,9 @@ type whiteboardBackend struct {
 }
 
 func (b whiteboardBackend) Access(k whiteboard.Key, principal string) (read, edit bool) {
+	if !accountActive(b.db, principal) {
+		return false, false
+	}
 	b.db.Read(func(s *item.Store) {
 		x := s.As(principal)
 		if _, err := x.Drawing(k.Item, k.First); err != nil {

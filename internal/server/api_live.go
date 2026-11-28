@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/dbuchs7/orbithek/internal/auth"
 	"github.com/dbuchs7/orbithek/internal/collab"
 	"github.com/dbuchs7/orbithek/internal/diskspace"
 	"github.com/dbuchs7/orbithek/internal/item"
@@ -20,7 +21,18 @@ import (
 // it with its own lock held, so nothing here may call the hub.
 type storeBackend struct{ db *storage.DB }
 
+// accountActive reports whether principal is an account that may still
+// act: it exists and is not suspended.
+func accountActive(db *storage.DB, principal string) bool {
+	return db.Accounts == nil || db.Accounts.Active(auth.UserID(principal))
+}
+
 func (b storeBackend) Access(id item.ID, principal string) (read, edit bool) {
+	// A suspended or deleted account follows nothing any more: its stream
+	// ends at the next look (ADR-0262).
+	if !accountActive(b.db, principal) {
+		return false, false
+	}
 	b.db.Read(func(s *item.Store) {
 		x := s.As(principal)
 		it, err := x.Get(id)
