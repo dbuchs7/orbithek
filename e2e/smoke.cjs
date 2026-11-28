@@ -7433,6 +7433,58 @@ function webSource() {
       await page.waitForSelector("#item-title, .item-layout");
     }
 
+    step("create: an item made below a page is shown in its text in the same step (ADR-0020)");
+    {
+      await page.goto(base + "/");
+      const host = await page.evaluate(async () => {
+        const r = await fetch("/api/items", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ space: "PLAT", type: "page", title: "Meeting notes with a task" }) });
+        return (await r.json()).item;
+      });
+      await page.goto(base + `/#/new?space=PLAT&parent=${host.key}`);
+      await page.waitForSelector("#new-item [name=under]:checked");
+      check(!(await page.isChecked("#new-item [name=embed]")), "showing it in the text is offered, not chosen beforehand");
+      await page.uncheck("#new-item [name=under]");
+      check(await page.isDisabled("#new-item [name=embed]"), "only what lies below the page can be shown in its text this way");
+      await page.check("#new-item [name=under]");
+      await page.check("#new-item [name=embed]");
+      await page.fill("#new-item [name=title]", "Shown where it was made");
+      await page.click("#new-item button[type=submit]");
+      await page.waitForFunction(() => location.hash.startsWith("#/item/") && !location.hash.includes("new"));
+      const hosted = await page.evaluate(async (id) => {
+        const it = (await (await fetch("/api/items/" + id)).json()).item;
+        const kids = (await (await fetch(`/api/spaces/PLAT/tree?parent=${id}`)).json()).items;
+        return { embeds: it.body.filter((b) => b.kind === "embed").map((b) => b.ref), kids: kids.map((k) => k.id), titles: kids.map((k) => k.title) };
+      }, host.id);
+      check(hosted.titles.includes("Shown where it was made") && hosted.embeds.length === 1 && hosted.kids.includes(hosted.embeds[0]),
+        "the new item lies below the page and its text embeds it: " + JSON.stringify(hosted));
+      if (await page.locator("#edit-done").count()) await page.click("#edit-done");
+    }
+
+    step("engines: an administrator replaces the server's signing key on an engine's page (ADR-0152)");
+    {
+      const keyOf = async () => (await (await page.request.get(base + "/api/engines/client-metadata")).json()).jwks.keys[0].x;
+      const before = await keyOf();
+      await page.goto(base + "/#/admin");
+      await page.click("#engine-new");
+      await page.fill("#engine-settings [name=id]", "keyed");
+      await page.fill("#engine-settings [name=name]", "Atlas with a new key");
+      await page.fill("#engine-settings [name=baseURL]", "https://atlas.invalid");
+      await page.click("#engine-settings button[type=submit]");
+      await page.waitForSelector("#engine-client-key");
+      await page.click("#engine-client-key summary");
+      check(await page.getAttribute("#engine-client-key a", "href") === "/api/engines/client-metadata", "the page links the document the server names itself by");
+      answer = false;
+      await page.click("#engine-key-replace");
+      await page.waitForTimeout(300);
+      check(await keyOf() === before, "a question declined replaces nothing");
+      answer = true;
+      await page.click("#engine-key-replace");
+      await page.waitForSelector("#engine-client-key .notice.success");
+      check(await keyOf() !== before, "the document names a new key");
+      answer = null;
+    }
+
     check(problems.length === 0, problems.join("; "));
     console.log("ok");
   } catch (err) {

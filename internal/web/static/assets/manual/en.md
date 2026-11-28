@@ -109,7 +109,7 @@ Each tile wears the symbol of its module, the same as behind the nine dots:
 
 ### Creating a page or item
 
-Choose **+ New** in the top bar or **New page** in a room. The creation view asks for the room, the type and the title, and places the new item below the page you came from. On a page, **New child page** creates a page below it. If a type has a start text, a new item begins with it; if the type numbers headings, the new item begins with its headings numbered. In a start text, a line `[toc]` stands for a table of contents and `[toc:2]` for one down to headings of level 2; a line `[children]` stands for a list of child pages; `[children:3]` or `[children:all]` sets its depth, and `[children:all without task, decision]` also leaves types out. A room's own types are offered only when that room is chosen.
+Choose **+ New** in the top bar or **New page** in a room. The creation view asks for the room, the type and the title, and places the new item below the page you came from. Where that page has a text, **and shown in its text, at the end** also shows the new item there, in the same step. On a page, **New child page** creates a page below it. If a type has a start text, a new item begins with it; if the type numbers headings, the new item begins with its headings numbered. In a start text, a line `[toc]` stands for a table of contents and `[toc:2]` for one down to headings of level 2; a line `[children]` stands for a list of child pages; `[children:3]` or `[children:all]` sets its depth, and `[children:all without task, decision]` also leaves types out. A room's own types are offered only when that room is chosen.
 
 ### Reading an item
 
@@ -678,6 +678,8 @@ If your administrator has connected a process engine, a text can show its proces
 ![An engine: its ID, name and address](img/en/engine-form.png)
 
 ![Connecting this server to the engine](img/en/engine-connect.png)
+
+Administrators find **This server's signing key** on an engine's page: the document this server names itself by at engines, and **Replace the signing key**, for a key that may have come into other hands. The key is one for all engines; each engine must read the document again before it accepts this server's requests.
 
 Tasks of an engine can appear as linked tasks in a room. Under **Account and password → Connected engines** you connect your account to an engine; then you take a task on, give it back and complete it with its form directly in Orbithek (**Take on**, **Give back**, **Complete…**). A linked task's title and fields belong to the engine; it ends when the engine ends it.
 
