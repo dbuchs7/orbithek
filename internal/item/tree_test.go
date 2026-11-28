@@ -105,9 +105,17 @@ func TestTreeShowsOnlyWhatOneMayRead(t *testing.T) {
 	if got := nodeTitles(annas); !slices.Equal(got, []string{"Last", "Open", "Secret"}) {
 		t.Fatalf("after placing %v", got)
 	}
-	// An outsider learns nothing, and one cannot place before an unreadable item.
-	if nodes, err := carl.Tree("PLAT", ""); err != nil || len(nodes) != 0 {
-		t.Fatalf("outsider %+v, %v", nodes, err)
+	// An outsider learns nothing, not even that the room is there: it is
+	// answered as a room nobody has (D10). One cannot place before an
+	// unreadable item.
+	_, foreign := carl.Tree("PLAT", "")
+	_, missing := carl.Tree("NOPE", "")
+	if !errors.Is(foreign, ErrNotFound) || !errors.Is(missing, ErrNotFound) ||
+		strings.ReplaceAll(foreign.Error(), "PLAT", "X") != strings.ReplaceAll(missing.Error(), "NOPE", "X") {
+		t.Fatalf("outsider: %v; a room nobody has: %v", foreign, missing)
+	}
+	if _, _, err := carl.ChildPages("PLAT", "", 1, 10, nil); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("outsider's child pages: %v", err)
 	}
 	if _, err := carl.Tree("PLAT", home.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("outsider below home: %v", err)

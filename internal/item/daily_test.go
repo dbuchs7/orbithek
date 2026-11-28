@@ -3,6 +3,7 @@ package item
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -126,11 +127,13 @@ func TestADailyNoteNeedsARoomToCreateIn(t *testing.T) {
 	if _, _, err := s.As("vic").OpenDailyNote("PLAT", onDay(2026, 11, 12), ""); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("a viewer makes a note: %v", err)
 	}
-	if _, _, err := s.As("anna").OpenDailyNote("OPS", onDay(2026, 11, 12), ""); !errors.Is(err, ErrForbidden) {
-		t.Fatalf("a note in a room without a role: %v", err)
-	}
-	if _, _, err := s.As("anna").OpenDailyNote("NOPE", onDay(2026, 11, 12), ""); err == nil {
-		t.Fatal("a note in no room")
+	// A room one holds no role in is answered as a room that is not
+	// there, word for word but its key (D10).
+	_, _, foreign := s.As("anna").OpenDailyNote("OPS", onDay(2026, 11, 12), "")
+	_, _, missing := s.As("anna").OpenDailyNote("NOPE", onDay(2026, 11, 12), "")
+	if !errors.Is(foreign, ErrNotFound) || !errors.Is(missing, ErrNotFound) ||
+		strings.ReplaceAll(foreign.Error(), "OPS", "X") != strings.ReplaceAll(missing.Error(), "NOPE", "X") {
+		t.Fatalf("a note in a room without a role: %v; in no room: %v", foreign, missing)
 	}
 	if _, _, err := s.As("anna").OpenDailyNote("", onDay(2026, 11, 12), ""); !errors.Is(err, ErrValidation) {
 		t.Fatalf("no room: %v", err)

@@ -55,8 +55,17 @@ func TestPageTreeThroughTheAPI(t *testing.T) {
 	if len(page["items"].([]any)) != 1 || page["next"] == nil {
 		t.Fatalf("page %v", page)
 	}
-	if got := w.carla.expect("GET", "/api/spaces/PLAT/tree", "", http.StatusOK)["items"].([]any); len(got) != 0 {
-		t.Fatalf("outsider sees %v", got)
+	// A room one holds no role in is answered as a room nobody has (D10).
+	foreign := w.carla.expect("GET", "/api/spaces/PLAT/tree", "", http.StatusNotFound)["error"].(string)
+	missing := w.carla.expect("GET", "/api/spaces/NOPE/tree", "", http.StatusNotFound)["error"].(string)
+	if strings.ReplaceAll(foreign, "PLAT", "X") != strings.ReplaceAll(missing, "NOPE", "X") {
+		t.Fatalf("an outsider is told a room apart from none: %q and %q", foreign, missing)
+	}
+	// So is a key one may not read: no ID, the words of a key nobody has.
+	unreadable := w.carla.expect("GET", "/api/items/"+home, "", http.StatusNotFound)["error"].(string)
+	nokey := w.carla.expect("GET", "/api/items/PLAT-9999", "", http.StatusNotFound)["error"].(string)
+	if strings.Contains(unreadable, homeID) || strings.ReplaceAll(unreadable, home, "K") != strings.ReplaceAll(nokey, "PLAT-9999", "K") {
+		t.Fatalf("an outsider is told a key apart from none: %q and %q", unreadable, nokey)
 	}
 	w.carla.expect("GET", "/api/spaces/PLAT/tree?parent="+home, "", http.StatusNotFound)
 	w.vera.expect("GET", "/api/spaces/NOPE/tree", "", http.StatusNotFound)

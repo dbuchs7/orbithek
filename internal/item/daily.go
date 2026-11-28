@@ -167,7 +167,7 @@ func (x *Session) openDailyNote(space string, day time.Time, title string, body 
 	if strings.TrimSpace(space) == "" {
 		return Item{}, false, invalid("choose the room your daily notes go to")
 	}
-	if !x.s.HasSpace(space) {
+	if !x.knows(space) {
 		return Item{}, false, notFound("space %q", space)
 	}
 	if err := x.canCreateIn(space, ""); err != nil {
