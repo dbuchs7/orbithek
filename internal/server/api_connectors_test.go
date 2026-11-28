@@ -4,9 +4,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dbuchs7/orbithek/internal/audit"
+	"github.com/dbuchs7/orbithek/internal/connector"
 )
 
 func TestConnectorsThroughTheAPI(t *testing.T) {
@@ -180,5 +184,81 @@ func TestConnectorsThroughTheAPI(t *testing.T) {
 	}
 	if found := w.bert.expect("GET", "/api/items?space=PLAT&type=page", "", http.StatusOK); len(found["items"].([]any)) != 1 {
 		t.Errorf("the entries went with the connector %s", jsonOf(found))
+	}
+}
+
+// TestAConnectorsCredentialGoesOnlyToItsSavedSource (ADR-0127): the
+// credential of a connector is the operator's, set in the environment for
+// the connector's source. While a connector is set up, the server reads an
+// address the administrator types — an API description, a CKAN source's
+// formats. Such an address gets the credential only when it is the host of
+// the source as it is saved; and every such read is in the audit trail,
+// with its host and whether the credential went along.
+func TestAConnectorsCredentialGoesOnlyToItsSavedSource(t *testing.T) {
+	t.Setenv("OT_CONNECTOR_ALLOW_PRIVATE", "on") // the fake sources are on the loopback address
+	t.Setenv(connector.TokenVar("feed"), "the-operators-token")
+	t.Setenv(connector.TokenVar("new"), "another-token")
+	var got []string
+	source := func() *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			got = append(got, r.Header.Get("Authorization"))
+			fmt.Fprint(w, "openapi: 3.0.0\ninfo: {title: Registry}\npaths: {}\n")
+		}))
+	}
+	saved, typed := source(), source()
+	defer saved.Close()
+	defer typed.Close()
+	w := newWorld(t)
+	w.admin.expect("POST", "/api/connectors", `{"id":"feed","name":"Feed","kind":"json","space":"PLAT","intervalHours":24,"type":"","fields":{},`+
+		`"json":{"url":"`+saved.URL+`/entries","items":"entries","id":"id","title":"title"}}`, http.StatusCreated)
+
+	sent := func(path string) string {
+		t.Helper()
+		got = nil
+		w.admin.expect("GET", path, "", http.StatusOK)
+		if len(got) != 1 {
+			t.Fatalf("%s made %d requests", path, len(got))
+		}
+		return got[0]
+	}
+	if a := sent("/api/connectors/feed/openapi?url=" + saved.URL + "/openapi.yaml"); a != "Bearer the-operators-token" {
+		t.Errorf("the saved source's host got %q", a)
+	}
+	if a := sent("/api/connectors/feed/openapi?url=" + typed.URL + "/openapi.yaml"); a != "" {
+		t.Errorf("an address just typed got the connector's credential: %q", a)
+	}
+	// A connector not saved yet has no source of its own, whatever
+	// credential the environment holds under the ID it may take.
+	if a := sent("/api/connectors/new/openapi?url=" + typed.URL + "/openapi.yaml"); a != "" {
+		t.Errorf("an unsaved connector sent %q", a)
+	}
+
+	looks := []string{}
+	for _, e := range w.db.Audit.List(0, 1000) {
+		if e.Event == audit.ConnectorLookedAt {
+			looks = append(looks, e.Subject+" "+e.Detail["credential"])
+			if e.Detail["host"] == "" || strings.Contains(e.Detail["host"], "/") {
+				t.Errorf("the audited host is %q", e.Detail["host"])
+			}
+		}
+	}
+	slices.Sort(looks)
+	if strings.Join(looks, ",") != "feed false,feed true,new false" {
+		t.Errorf("audited looks: %v", looks)
+	}
+
+	// Trying a backup destination is in the trail as well, by its host.
+	w.admin.expect("POST", "/api/backups/check", `{"destination":"s3://key:secret@backups.example/bucket"}`, http.StatusOK)
+	checks := 0
+	for _, e := range w.db.Audit.List(0, 1000) {
+		if e.Event == audit.BackupDestinationChecked {
+			checks++
+			if strings.Contains(e.Detail["destination"], "secret") || strings.Contains(e.Detail["destination"], "bucket") {
+				t.Errorf("the audited destination is %q", e.Detail["destination"])
+			}
+		}
+	}
+	if checks != 1 {
+		t.Errorf("%d destination checks audited", checks)
 	}
 }
