@@ -1,7 +1,7 @@
 # ADR-0009: A single binary with an embedded web UI
 
 - **Status:** Accepted
-- **Implementation:** Partial
+- **Implementation:** Landed
 - **Date:** 2026-10-16
 - **Deciders:** Project initiators; accepted by the maintainer 2026-10-17
 

@@ -19,15 +19,15 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0004](0004-go-without-cgo.md) | Go as implementation language, without CGO | Accepted | Landed |
 | [0005](0005-test-driven-development.md) | Test-driven development as the default workflow | Accepted | Landed |
 | [0006](0006-decision-record-states-and-open-questions.md) | A decision record has two states, and its open questions expire | Accepted | Landed |
-| [0007](0007-adr-numbers-assigned-at-merge.md) | ADR numbers are assigned at merge, not on a branch | Accepted | Partial |
+| [0007](0007-adr-numbers-assigned-at-merge.md) | ADR numbers are assigned at merge, not on a branch | Accepted | Landed |
 | [0008](0008-event-sourced-persistence.md) | Event-sourced persistence in an embedded store, with a single writer | Accepted | Partial |
-| [0009](0009-single-binary-with-embedded-web-ui.md) | A single binary with an embedded web UI | Accepted | Partial |
+| [0009](0009-single-binary-with-embedded-web-ui.md) | A single binary with an embedded web UI | Accepted | Landed |
 | [0010](0010-real-time-collaboration-with-block-locks.md) | Real-time collaboration starts with block-level locks, not a CRDT | Accepted | Partial |
 | [0011](0011-http-api-route-table-and-access-classes.md) | The HTTP API is one route table, described by OpenAPI, and every route declares its access class | Accepted | Partial |
 | [0012](0012-mcp-adapter-over-http-api.md) | An MCP server as an adapter over the HTTP API, acting as its caller | Accepted | Partial |
 | [0013](0013-authentication-and-security-boundary.md) | Authentication is required by default, behind one principal boundary | Accepted | Partial |
 | [0014](0014-closed-renderer-for-user-content.md) | User content is rendered by one closed renderer, never as raw HTML | Accepted | Partial |
-| [0015](0015-resource-budgets-and-paged-listings.md) | One place names every resource budget, and a capped listing answers with a page | Accepted | Partial |
+| [0015](0015-resource-budgets-and-paged-listings.md) | One place names every resource budget, and a capped listing answers with a page | Accepted | Landed |
 | [0016](0016-metrics-and-backup.md) | Operational metrics behind authentication, and an allowlisted backup | Accepted | Landed |
 | [0017](0017-internationalisation-via-message-catalogue.md) | The UI is translated through a message catalogue, with English as source | Accepted | Partial |
 | [0018](0018-pull-request-level-dco-sign-off.md) | The DCO sign-off may be given once per pull request | Accepted | Partial |
@@ -41,7 +41,7 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0026](0026-crypto-shredding-of-item-content.md) | Item content is encrypted with a key per item; purge and redaction destroy the key | Accepted | Partial |
 | [0027](0027-local-accounts-sessions-and-api-tokens.md) | Local accounts with PBKDF2, in-memory sessions and scoped API tokens | Accepted | Partial |
 | [0028](0028-item-api.md) | The item API exposes one command per request, through the permission model and one writer | Accepted | Partial |
-| [0029](0029-persisted-security-audit-trail.md) | The security audit trail is its own append-only journal | Accepted | Partial |
+| [0029](0029-persisted-security-audit-trail.md) | The security audit trail is its own append-only journal | Accepted | Landed |
 | [0030](0030-openid-connect-single-sign-on.md) | Single sign-on through OpenID Connect, with go-oidc and just-in-time accounts without roles | Accepted | Partial |
 | [0031](0031-web-ui-shell.md) | The first web UI is a buildless shell over the item API, tested in a real browser | Accepted | Partial |
 | [0032](0032-prosemirror-rich-text-editor.md) | The rich-text editor is ProseMirror, vendored as one pre-built bundle | Accepted | Partial |
@@ -261,16 +261,16 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0246](0246-a-display-name-each-person-chooses.md) | A display name each person chooses | Accepted | Landed |
 | [0247](0247-a-page-tree-that-widens-by-dragging.md) | A page tree that widens by dragging | Accepted | Landed |
 | [0248](0248-the-provider-names-a-first-display-name.md) | The sign-in provider names a first display name | Accepted | Landed |
-| [0249](0249-module-addresses-follow-their-names.md) | Planning and My journal are reached at #/planning and #/journal; the old addresses send on | Proposed | Partial |
+| [0249](0249-module-addresses-follow-their-names.md) | Planning and My journal are reached at #/planning and #/journal; the old addresses send on | Accepted | Landed |
 | [0250](0250-starmap-items-show-the-page-trees-symbols.md) | Items on the starmap show the page tree's symbols, finished tasks in green | Proposed | Partial |
 | [0251](0251-a-shop-and-catalogues-from-an-engine.md) | A process engine's shop in the wiki, and its catalogues maintained as items | Proposed | Partial |
 | [0252](0252-a-starmap-in-a-text.md) | A starmap in a text, narrowed at first, a click opening the item | Proposed | Partial |
 | [0253](0253-pictures-and-help-links-in-the-manual.md) | Pictures of the UI in the manual, and help links that open its chapters | Proposed | Partial |
 | [0254](0254-the-manuals-pictures-kept-current.md) | The manual's pictures are kept current by a check, as its text is | Accepted | Landed |
-| [0255](0255-a-role-goes-to-someone-who-exists.md) | A role goes to someone who exists, and a grant that reaches nobody is shown as such | Proposed | Partial |
-| [0256](0256-readers-and-members-exist.md) | Readers of protected passages, members of groups and holders of system roles exist | Proposed | Partial |
-| [0257](0257-the-administration-marks-principals-without-an-account.md) | The administration marks group members and system role holders without an account | Proposed | Partial |
-| [0258](0258-the-start-repairs-only-what-the-operator-names.md) | The start warns when no administrator has an account, and repairs only for the account the operator names | Proposed | Partial |
+| [0255](0255-a-role-goes-to-someone-who-exists.md) | A role goes to someone who exists, and a grant that reaches nobody is shown as such | Accepted | Landed |
+| [0256](0256-readers-and-members-exist.md) | Readers of protected passages, members of groups and holders of system roles exist | Accepted | Landed |
+| [0257](0257-the-administration-marks-principals-without-an-account.md) | The administration marks group members and system role holders without an account | Accepted | Landed |
+| [0258](0258-the-start-repairs-only-what-the-operator-names.md) | The start warns when no administrator has an account, and repairs only for the account the operator names | Accepted | Landed |
 | [0259](0259-a-folder-is-shown-in-the-order-of-its-slides.md) | A folder or collection is shown in the order of its slides by default | Accepted | Landed |
 | [0260](0260-a-slide-deck-in-a-text.md) | A slide deck in a text, kept as it was saved and presented from the text | Proposed | Partial |
 | [0261](0261-a-query-field-for-who-made-or-changed-an-item.md) | A query field for who made or changed an item | Accepted | Landed |

@@ -1,7 +1,7 @@
 # ADR-0029: The security audit trail is its own append-only journal
 
 - **Status:** Accepted
-- **Implementation:** Partial
+- **Implementation:** Landed
 - **Date:** 2026-10-17
 - **Deciders:** Project initiators (maintainer request 2026-10-17); accepted by the maintainer 2026-10-17
 

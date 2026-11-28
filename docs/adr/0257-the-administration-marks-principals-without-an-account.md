@@ -1,9 +1,9 @@
 # ADR-0257: The administration marks group members and system role holders without an account
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-11-26
-- **Deciders:** Project initiators. Request of 2026-11-26: carry out the follow-up ADR-0256 names, marking members and holders without an account in the administration's lists.
+- **Deciders:** Project initiators. Request of 2026-11-26: carry out the follow-up ADR-0256 names, marking members and holders without an account in the administration's lists. Accepted by the maintainer on 2026-11-28, after a review of release v0.21.6 found the decision built and tested; the record had no open question.
 
 ## Context and problem statement
 
