@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dbuchs7/orbithek/internal/audit"
 	"github.com/dbuchs7/orbithek/internal/auth"
 	"github.com/dbuchs7/orbithek/internal/budget"
 )
@@ -305,4 +306,27 @@ func TestUserNamesForAnyoneSignedIn(t *testing.T) {
 	}
 	many := strings.Repeat("&id=x", budget.Get().PageItems+1)
 	w.carla.expect("GET", "/api/users/names?"+many[1:], "", http.StatusBadRequest)
+}
+
+// TestAWrongCurrentPasswordIsThrottledThroughTheAPI: the change of one's
+// own password counts wrong current passwords as a login counts wrong
+// ones, and answers 429 with how long to wait.
+func TestAWrongCurrentPasswordIsThrottledThroughTheAPI(t *testing.T) {
+	w := newWorld(t)
+	for range auth.MaxFailures {
+		w.vera.expect("PUT", "/api/me/password", `{"current":"wrong password!","new":"a new password!"}`, http.StatusForbidden)
+	}
+	rec := w.vera.do("PUT", "/api/me/password", `{"current":"wrong password!","new":"a new password!"}`)
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
+		t.Fatalf("after %d wrong passwords: %d, Retry-After %q", auth.MaxFailures, rec.Code, rec.Header().Get("Retry-After"))
+	}
+	failed := 0
+	for _, e := range w.db.Audit.List(0, 1000) {
+		if e.Event == audit.PasswordFailed {
+			failed++
+		}
+	}
+	if failed != auth.MaxFailures+1 {
+		t.Errorf("%d failures audited, want every one and the refusal", failed)
+	}
 }

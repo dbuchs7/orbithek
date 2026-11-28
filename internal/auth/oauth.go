@@ -449,15 +449,15 @@ func (a *Accounts) Refresh(clientID, secret, refresh string) (OAuthTokens, error
 func (a *Accounts) ThrottleOAuth(addr string, run func() (OAuthTokens, error)) (OAuthTokens, error) {
 	now, key := a.now(), "oauth:"+addr
 	a.mu.Lock()
-	wait := a.throttle.blocked(now, key)
+	wait := a.throttle.charge(now, key) // counted first: requests that arrive together count like requests in a row
 	a.mu.Unlock()
 	if wait > 0 {
 		return OAuthTokens{}, &ThrottledError{Wait: wait}
 	}
 	t, err := run()
-	if errors.Is(err, ErrInvalidClient) || errors.Is(err, ErrInvalidGrant) {
+	if !errors.Is(err, ErrInvalidClient) && !errors.Is(err, ErrInvalidGrant) {
 		a.mu.Lock()
-		a.throttle.fail(now, key)
+		a.throttle.refund(now, key)
 		a.mu.Unlock()
 	}
 	return t, err

@@ -593,23 +593,34 @@ func (a *Accounts) Language(id UserID) string {
 }
 
 // SetPassword replaces a user's password after checking the current one.
-func (a *Accounts) SetPassword(id UserID, current, next string) error {
+func (a *Accounts) SetPassword(id UserID, current, next, addr string) error {
 	if err := validPassword(next); err != nil {
 		return err
 	}
+	now := a.now()
 	a.mu.Lock()
 	u, ok := a.users[id]
-	var old string
-	if ok {
-		old = u.hash
-	}
-	a.mu.Unlock()
 	if !ok {
+		a.mu.Unlock()
 		return ErrNotFound
 	}
-	if !checkPassword(old, current) {
-		return ErrUnauthorized
+	old := u.hash
+	// A wrong current password counts as a failed login does, per client
+	// address and per username: a session in other hands must not be a way
+	// to try passwords without limit.
+	name := "user:" + fold(u.Username)
+	if wait := a.throttle.charge(now, "addr:"+addr, name); wait > 0 {
+		a.mu.Unlock()
+		return &ThrottledError{Wait: wait}
 	}
+	a.mu.Unlock()
+	if !checkPassword(old, current) {
+		return ErrUnauthorized // the attempt stays charged
+	}
+	a.mu.Lock()
+	a.throttle.refund(now, "addr:"+addr)
+	a.throttle.reset(name)
+	a.mu.Unlock()
 	hash, err := hashPassword(next, a.iter, a.random)
 	if err != nil {
 		return err
@@ -663,12 +674,13 @@ func (a *Accounts) Users() []User {
 
 // Login checks a username and password from a client address and returns a
 // new session secret. Failures are throttled per address and per username,
-// and charged before the account is looked up, so the answer and its timing
-// do not reveal which usernames exist.
+// and charged before the account is looked up and the password checked, so
+// the answer and its timing do not reveal which usernames exist, and
+// attempts that arrive together count like attempts in a row.
 func (a *Accounts) Login(username, password, addr string) (secret string, p Principal, err error) {
 	now := a.now()
 	a.mu.Lock()
-	if wait := a.throttle.blocked(now, "addr:"+addr, "user:"+fold(username)); wait > 0 {
+	if wait := a.throttle.charge(now, "addr:"+addr, "user:"+fold(username)); wait > 0 {
 		a.mu.Unlock()
 		return "", Principal{}, &ThrottledError{Wait: wait}
 	}
@@ -686,9 +698,9 @@ func (a *Accounts) Login(username, password, addr string) (secret string, p Prin
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if !good {
-		a.throttle.fail(now, "addr:"+addr, "user:"+fold(username))
-		return "", Principal{}, ErrUnauthorized
+		return "", Principal{}, ErrUnauthorized // the attempt stays charged
 	}
+	a.throttle.refund(now, "addr:"+addr)
 	a.throttle.reset("user:" + fold(username))
 	if !a.active(id) {
 		return "", Principal{}, ErrSuspended

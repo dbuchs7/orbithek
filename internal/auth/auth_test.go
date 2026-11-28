@@ -3,6 +3,8 @@ package auth
 import (
 	"errors"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -108,6 +110,80 @@ func TestLoginThrottle(t *testing.T) {
 	}
 }
 
+// TestAttemptsThatArriveTogetherCountLikeAttemptsInARow: a password is
+// slow to check on purpose, so an attempt must be counted before its check,
+// or everything sent at once would pass the limit together. The right
+// password among them is not what is counted: the wrong ones are.
+func TestAttemptsThatArriveTogetherCountLikeAttemptsInARow(t *testing.T) {
+	a, _, _ := newAccounts(t)
+	_, err := a.CreateUser("anna", pw)
+	noErr(t, err)
+	const tries = 4 * MaxFailures
+	var wg sync.WaitGroup
+	var checked, refused atomic.Int32
+	for range tries {
+		wg.Go(func() {
+			switch _, _, err := a.Login("anna", "wrong password!", "1.1.1.1"); {
+			case errors.Is(err, ErrThrottled):
+				refused.Add(1)
+			case errors.Is(err, ErrUnauthorized):
+				checked.Add(1)
+			default:
+				t.Errorf("a wrong password: %v", err)
+			}
+		})
+	}
+	wg.Wait()
+	if checked.Load() != MaxFailures || refused.Load() != tries-MaxFailures {
+		t.Fatalf("%d attempts at once: %d checked, %d refused; want %d checked", tries, checked.Load(), refused.Load(), MaxFailures)
+	}
+}
+
+// TestARightPasswordIsNotCountedAgainstItsAddress: what is charged before
+// the check is taken back when the password was right, so signing in does
+// not use up the address's attempts.
+func TestARightPasswordIsNotCountedAgainstItsAddress(t *testing.T) {
+	a, _, _ := newAccounts(t)
+	_, err := a.CreateUser("anna", pw)
+	noErr(t, err)
+	for range 3 * MaxFailures {
+		if _, _, err := a.Login("anna", pw, "1.1.1.1"); err != nil {
+			t.Fatalf("a right password: %v", err)
+		}
+	}
+	if len(a.throttle.failures) != 0 {
+		t.Fatalf("after only right passwords the throttle holds %v", a.throttle.failures)
+	}
+}
+
+// TestAWrongCurrentPasswordIsThrottledLikeAFailedLogin: changing one's
+// password asks for the current one, and a session in other hands must not
+// be a way to try passwords without limit.
+func TestAWrongCurrentPasswordIsThrottledLikeAFailedLogin(t *testing.T) {
+	a, _, c := newAccounts(t)
+	u, err := a.CreateUser("anna", pw)
+	noErr(t, err)
+	for range MaxFailures {
+		if err := a.SetPassword(u.ID, "wrong password!", "a new password!", "1.1.1.1"); !errors.Is(err, ErrUnauthorized) {
+			t.Fatalf("a wrong current password: %v", err)
+		}
+	}
+	// Even the right one is refused now, from this address and any other,
+	// and so is a login under the name.
+	var throttled *ThrottledError
+	if err := a.SetPassword(u.ID, pw, "a new password!", "2.2.2.2"); !errors.As(err, &throttled) || throttled.Wait <= 0 {
+		t.Fatalf("after %d wrong ones: %v, want a wait", MaxFailures, err)
+	}
+	if _, _, err := a.Login("anna", pw, "3.3.3.3"); !errors.Is(err, ErrThrottled) {
+		t.Fatalf("a login meanwhile: %v", err)
+	}
+	c.t = c.t.Add(FailureWindow)
+	noErr(t, a.SetPassword(u.ID, pw, "a new password!", "1.1.1.1"))
+	if len(a.throttle.failures) != 0 {
+		t.Fatalf("after the change the throttle holds %v", a.throttle.failures)
+	}
+}
+
 func TestThrottleMemoryIsBounded(t *testing.T) {
 	var th throttle
 	th.init()
@@ -200,16 +276,16 @@ func TestUsersAndPasswords(t *testing.T) {
 	}
 	secret, _, err := a.Login("anna", pw, "x")
 	noErr(t, err)
-	if err := a.SetPassword(u.ID, "wrong password!", "a new password!"); !errors.Is(err, ErrUnauthorized) {
+	if err := a.SetPassword(u.ID, "wrong password!", "a new password!", "10.0.0.1"); !errors.Is(err, ErrUnauthorized) {
 		t.Fatalf("wrong current password: %v", err)
 	}
-	if err := a.SetPassword(u.ID, pw, "short"); !errors.Is(err, ErrInvalid) {
+	if err := a.SetPassword(u.ID, pw, "short", "10.0.0.1"); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("short new password: %v", err)
 	}
-	if err := a.SetPassword("ghost", pw, "a new password!"); !errors.Is(err, ErrNotFound) {
+	if err := a.SetPassword("ghost", pw, "a new password!", "10.0.0.1"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("unknown user: %v", err)
 	}
-	noErr(t, a.SetPassword(u.ID, pw, "a new password!"))
+	noErr(t, a.SetPassword(u.ID, pw, "a new password!", "10.0.0.1"))
 	if _, ok := a.Session(secret); ok {
 		t.Fatal("a session survived the password change")
 	}
