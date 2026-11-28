@@ -58,7 +58,7 @@ func (x *Session) selected(base Query, text string, env QueryEnv) ([]*Item, erro
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrValidation, err)
 	}
-	c := &compiler{x: x, env: env, fields: x.s.fieldDefs()}
+	c := &compiler{x: x, env: env, fields: x.fieldDefs()}
 	match, err := c.expr(q.Where)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrValidation, err)
@@ -102,11 +102,24 @@ func (x *Session) selected(base Query, text string, env QueryEnv) ([]*Item, erro
 	return out, nil
 }
 
+// seesType reports whether a type exists for the principal: the
+// installation's types do, and a room's own types for who holds a role in
+// that room (ADR-0201). What a query says about a name must not tell a
+// type or a field of a room one holds no role in from one nobody has (D10).
+func (x *Session) seesType(name string) bool {
+	td, ok := x.s.latest(name)
+	return ok && (td.Space == "" || x.s.spaceRole(x.who, td.Space) >= Viewer)
+}
+
 // fieldDefs returns every definition of every property, by name, from
-// every version of every type: an item keeps the version it was made with.
-func (s *Store) fieldDefs() map[string][]FieldDef {
+// every version of every type the principal sees: an item keeps the
+// version it was made with.
+func (x *Session) fieldDefs() map[string][]FieldDef {
 	out := map[string][]FieldDef{}
-	for _, versions := range s.types {
+	for name, versions := range x.s.types {
+		if !x.seesType(name) {
+			continue
+		}
 		for _, td := range versions {
 			for _, f := range td.Fields {
 				out[f.Name] = append(out[f.Name], f)
@@ -287,7 +300,9 @@ func (c *compiler) clause(cl *query.Clause, op query.Op) (pred, error) {
 	case "type":
 		names := map[string]bool{}
 		for name := range s.types {
-			names[fold(name)] = true
+			if c.x.seesType(name) {
+				names[fold(name)] = true
+			}
 		}
 		return c.set(cl, op, func(it *Item) []string { return []string{it.Type} }, func(v query.Value) (string, bool) { return v.Text, !v.Func },
 			func(v query.Value) error {

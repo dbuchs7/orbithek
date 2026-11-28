@@ -368,11 +368,24 @@ func (x *Session) Get(id ID) (Item, error) {
 
 // ByKey resolves a current or former key to a readable item.
 func (x *Session) ByKey(key string) (Item, error) {
+	// A key of an item the principal may not read is answered as a key
+	// nobody has: in the same words, and without the item's ID (D10).
 	id, ok := x.s.keys[key]
 	if !ok {
 		return Item{}, notFound("key %q", key)
 	}
-	return x.Get(id)
+	it, err := x.Get(id)
+	if err != nil {
+		return Item{}, notFound("key %q", key)
+	}
+	return it, nil
+}
+
+// knows reports whether a space exists for the principal: it is there and
+// the principal holds a role in it. A space one holds no role in is
+// answered as a space that is not there (D10).
+func (x *Session) knows(space string) bool {
+	return x.s.HasSpace(space) && x.s.spaceRole(x.who, space) >= Viewer
 }
 
 // Role is the principal's role in a space: Viewer, Editor, SpaceAdmin, or
@@ -888,7 +901,7 @@ type TreeNode struct {
 // the top of a space when parent is empty, in sibling order, each with
 // whether it has readable children itself (ADR-0041).
 func (x *Session) Tree(space string, parent ID) ([]TreeNode, error) {
-	if !x.s.HasSpace(space) {
+	if !x.knows(space) {
 		return nil, notFound("space %q", space)
 	}
 	if parent != "" {
@@ -949,7 +962,7 @@ func (x *Session) ChildPages(space string, parent ID, depth, max int, hide []str
 	if depth == 0 {
 		depth = 1
 	}
-	if !x.s.HasSpace(space) {
+	if !x.knows(space) {
 		return nil, false, notFound("space %q", space)
 	}
 	if parent != "" {
