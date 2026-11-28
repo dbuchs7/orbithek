@@ -62,17 +62,17 @@ func itemRoutes(d Deps) []Route {
 		{Method: get, Pattern: "/api/starmap", Summary: "The starmap of every space one reads: their readable items with containment, relations and shared labels; label narrows it to the items that carry it. Beyond the budget StarmapNodes, a node per space and type (group, count its items) and edges counting the links between them (grouped) (ADR-0191)", Handler: http.HandlerFunc(h.starmapAll)},
 		{Method: get, Pattern: "/api/spaces/{space}/starmap", Summary: "The starmap of a space: its readable items, pictures and shared labels with their containment, relations, origins and labels, and related items of other spaces; truncated beyond the budget StarmapNodes", Handler: http.HandlerFunc(h.starmap)},
 		{Method: get, Pattern: "/api/search", Summary: "Full-text search over readable items (q; space, type, state, label; within, a page, with scope page, tree or below), best first, paged", Handler: http.HandlerFunc(h.searchItems)},
-		{Method: post, Pattern: "/api/items", Summary: "Create an item", Handler: http.HandlerFunc(h.createItem)},
+		{Method: post, Pattern: "/api/items", Summary: "Create an item", Handler: http.HandlerFunc(h.createItem), Request: newItemJSON{}, Response: itemAnswer{}},
 		{Method: get, Pattern: "/api/items/{ref}", Summary: "Get an item by ID or key", Handler: http.HandlerFunc(h.getItem)},
-		{Method: put, Pattern: "/api/items/{ref}/title", Summary: "Set the title", Handler: http.HandlerFunc(h.setTitle)},
-		{Method: put, Pattern: "/api/items/{ref}/labels", Summary: "Replace the labels", Handler: http.HandlerFunc(h.setLabels)},
+		{Method: put, Pattern: "/api/items/{ref}/title", Summary: "Set the title", Handler: http.HandlerFunc(h.setTitle), Request: titleRequest{}, Response: itemAnswer{}},
+		{Method: put, Pattern: "/api/items/{ref}/labels", Summary: "Replace the labels", Handler: http.HandlerFunc(h.setLabels), Request: labelsRequest{}, Response: itemAnswer{}},
 		{Method: get, Pattern: "/api/people", Summary: "The people who made readable items, by username, with how many readable items each made (q: holding it), most items first; only makers of items the caller reads are named (ADR-0263)", Handler: http.HandlerFunc(h.listPeople)},
 		{Method: get, Pattern: "/api/labels", Summary: "The labels of readable items with how many carry each (space; q: holding it; tasks: count only items whose type has a workflow), most used first; pairs adds how many carry two of them at once", Handler: http.HandlerFunc(h.listLabels)},
-		{Method: put, Pattern: "/api/items/{ref}/properties/{field}", Summary: "Set a property; null unsets it", Handler: http.HandlerFunc(h.setProperty)},
-		{Method: post, Pattern: "/api/items/{ref}/transitions", Summary: "Perform a workflow transition", Handler: http.HandlerFunc(h.transition)},
+		{Method: put, Pattern: "/api/items/{ref}/properties/{field}", Summary: "Set a property; null unsets it", Handler: http.HandlerFunc(h.setProperty), Request: propertyRequest{}, Response: itemAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/transitions", Summary: "Perform a workflow transition", Handler: http.HandlerFunc(h.transition), Request: transitionRequest{}, Response: itemAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/body", Summary: "Commit a new version of the body", Handler: http.HandlerFunc(h.commitBody)},
-		{Method: post, Pattern: "/api/items/{ref}/move", Summary: "Move the item and its subtree; with before, also place it among its new siblings", Handler: http.HandlerFunc(h.move)},
-		{Method: post, Pattern: "/api/items/{ref}/embedded", Summary: "Create an item embedded at the end of this item's body", Handler: http.HandlerFunc(h.createEmbedded)},
+		{Method: post, Pattern: "/api/items/{ref}/move", Summary: "Move the item and its subtree; with before, also place it among its new siblings", Handler: http.HandlerFunc(h.move), Request: moveRequest{}, Response: itemAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/embedded", Summary: "Create an item embedded at the end of this item's body", Handler: http.HandlerFunc(h.createEmbedded), Request: newItemJSON{}, Response: itemAnswer{}},
 		{Method: get, Pattern: "/api/items/{ref}/embeds", Summary: "How the body's embeds render", Handler: http.HandlerFunc(h.embeds)},
 		{Method: get, Pattern: "/api/items/{ref}/history", Summary: "The item's history", Handler: http.HandlerFunc(h.history)},
 		{Method: get, Pattern: "/api/items/{ref}/versions/{seq}", Summary: "The body as a BodyCommitted event of the history left it", Handler: http.HandlerFunc(h.version)},
@@ -1085,7 +1085,7 @@ func (h itemHandlers) createItem(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		return map[string]itemJSON{"item": toItemJSON(it)}, nil
+		return itemAnswer{Item: toItemJSON(it)}, nil
 	})
 }
 
@@ -1112,6 +1112,35 @@ func (h itemHandlers) getItem(w http.ResponseWriter, r *http.Request) {
 
 // change runs a command on the item named in the path and answers the
 // item as it is afterwards.
+// The requests and the answer of the routes that change one item, named so
+// that the description of the API derives their schemas (ADR-0011).
+type (
+	titleRequest struct {
+		Title string `json:"title"`
+	}
+	labelsRequest struct {
+		Labels []string `json:"labels"`
+	}
+	propertyRequest struct {
+		// Value is the field's new value; null unsets it.
+		Value json.RawMessage `json:"value"`
+	}
+	transitionRequest struct {
+		Name string `json:"name"`
+	}
+	moveRequest struct {
+		Space  string  `json:"space"`
+		Parent item.ID `json:"parent"`
+		// Before places the item before this sibling (ID or key), or last
+		// when empty (ADR-0041); absent, the sibling order is kept.
+		Before *string `json:"before"`
+	}
+	// itemAnswer is the item as the caller reads it after the change.
+	itemAnswer struct {
+		Item itemJSON `json:"item"`
+	}
+)
+
 func (h itemHandlers) change(w http.ResponseWriter, r *http.Request, cmd func(x *item.Session, s *item.Store, it item.Item) error) {
 	h.write(w, r, http.StatusOK, func(x *item.Session, s *item.Store) (any, error) {
 		it, err := resolveItem(x, r.PathValue("ref"))
@@ -1127,23 +1156,19 @@ func (h itemHandlers) change(w http.ResponseWriter, r *http.Request, cmd func(x 
 		if err != nil {
 			return nil, err
 		}
-		return map[string]itemJSON{"item": h.unknownReaders(s, withSecrets(x, toItemJSON(after)))}, nil
+		return itemAnswer{Item: h.unknownReaders(s, withSecrets(x, toItemJSON(after)))}, nil
 	})
 }
 
 func (h itemHandlers) setTitle(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Title string `json:"title"`
-	}
+	var req titleRequest
 	if decode(w, r, &req) {
 		h.change(w, r, func(x *item.Session, _ *item.Store, it item.Item) error { return x.SetTitle(it.ID, req.Title) })
 	}
 }
 
 func (h itemHandlers) setProperty(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Value json.RawMessage `json:"value"`
-	}
+	var req propertyRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -1161,9 +1186,7 @@ func (h itemHandlers) setProperty(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) transition(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Name string `json:"name"`
-	}
+	var req transitionRequest
 	if decode(w, r, &req) {
 		h.change(w, r, func(x *item.Session, _ *item.Store, it item.Item) error { return x.Transition(it.ID, req.Name) })
 	}
@@ -1202,13 +1225,7 @@ func (h itemHandlers) commitBody(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) move(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Space  string  `json:"space"`
-		Parent item.ID `json:"parent"`
-		// Before places the item before this sibling (ID or key), or last
-		// when empty (ADR-0041); absent, the sibling order is kept.
-		Before *string `json:"before"`
-	}
+	var req moveRequest
 	if decode(w, r, &req) {
 		h.change(w, r, func(x *item.Session, s *item.Store, it item.Item) error {
 			// Nothing moves into or out of the folders of a file share, but
@@ -1236,9 +1253,7 @@ func (h itemHandlers) move(w http.ResponseWriter, r *http.Request) {
 
 // setLabels replaces an item's labels (ADR-0044).
 func (h itemHandlers) setLabels(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Labels []string `json:"labels"`
-	}
+	var req labelsRequest
 	if decode(w, r, &req) {
 		h.change(w, r, func(x *item.Session, _ *item.Store, it item.Item) error { return x.SetLabels(it.ID, req.Labels) })
 	}
@@ -1537,7 +1552,7 @@ func (h itemHandlers) createEmbedded(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		return map[string]itemJSON{"item": toItemJSON(it)}, nil
+		return itemAnswer{Item: toItemJSON(it)}, nil
 	})
 }
 

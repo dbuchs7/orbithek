@@ -71,6 +71,11 @@ type Route struct {
 	// other change stays refused to such a token.
 	ReadScope bool
 	Handler   http.Handler
+	// Request and Response are values of the Go types the handler decodes
+	// the request's JSON into and answers a success with; the description
+	// derives their schemas (ADR-0011). Nil where a route is not described
+	// yet, takes no body, or answers nothing.
+	Request, Response any
 }
 
 // Deps are what the routes serve from.
