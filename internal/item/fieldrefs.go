@@ -149,10 +149,34 @@ func (x *Session) DefineType(td TypeDef) (TypeDef, error) {
 		}
 		return TypeDef{}, forbidden("%s may not define the types of %s", x.who, td.Space)
 	}
+	// A name the server itself defines a type under, when a feature first
+	// needs it, is not a room's to take: the feature would then find a
+	// type it cannot use anywhere else. A room that has such a type
+	// already keeps it.
+	if _, has := x.s.latest(td.Name); !has && ReservedTypeName(td.Name) {
+		return TypeDef{}, invalid("the name %q is kept for a type of the whole installation; choose another", td.Name)
+	}
 	if err := x.s.DefineType(x.who, td); err != nil {
 		return TypeDef{}, err
 	}
 	return x.s.Type(td.Name), nil
+}
+
+// reservedTypeNames are the names of types the server defines itself
+// beside the ready-made ones (TypeTemplates): the album's folders and
+// collections, and the shop's catalogue and product (internal/shopcat).
+var reservedTypeNames = []string{FolderType, CollectionType, "shop-catalogue", "shop-product"}
+
+// ReservedTypeName reports whether a name is one the server defines a
+// type of the whole installation under when a feature first needs it: a
+// ready-made type (a page, a task, a label's page, a web link, a daily
+// note) or one of reservedTypeNames. Names are compared as types' names
+// are, without regard to case.
+func ReservedTypeName(name string) bool {
+	if slices.ContainsFunc(reservedTypeNames, func(n string) bool { return strings.EqualFold(n, name) }) {
+		return true
+	}
+	return slices.ContainsFunc(TypeTemplates(), func(td TypeDef) bool { return strings.EqualFold(td.Name, name) })
 }
 
 // RemoveType takes a room type out of use, for its space's administrators,
