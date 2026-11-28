@@ -44,7 +44,10 @@ const (
 	PasswordChanged = "password.change"
 	PasswordFailed  = "password.change.failed"
 	TokenCreated    = "token.create"
-	TokenRevoked    = "token.revoke"
+	// TokenRefused is a token not made because the account's holder did
+	// not show again that the account is theirs (ADR-0229).
+	TokenRefused = "token.create-refused"
+	TokenRevoked = "token.revoke"
 	// CalendarFeedCreated and CalendarFeedRevoked record a calendar feed's
 	// secret made or ended for a saved view (ADR-0168).
 	CalendarFeedCreated = "calendar-feed.create"
@@ -122,6 +125,9 @@ const (
 	// sign-in through single sign-on creates an account (ADR-0229).
 	SignInChanged   = "signin.change"
 	ContactsChanged = "contacts.change"
+	// ContactsRefused is a change of one's mail address refused for the
+	// same reason (ADR-0229).
+	ContactsRefused = "contacts.change-refused"
 	// IdentityLinked records an account linked to an identity at a
 	// sign-in provider by its holder, IdentityLinkRefused a link refused,
 	// and IdentityUnlinked a link removed by the holder or an

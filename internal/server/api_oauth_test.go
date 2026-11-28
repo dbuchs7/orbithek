@@ -118,7 +118,7 @@ func TestOAuthFlowOverHTTP(t *testing.T) {
 	}
 
 	// Only a signed-in person approves; an API token cannot.
-	tok := w.bert.expect("POST", "/api/tokens", `{"name":"t","scope":"full","days":1}`, http.StatusCreated)["secret"].(string)
+	tok := w.bert.expect("POST", "/api/tokens", `{"password":"bert's password","name":"t","scope":"full","days":1}`, http.StatusCreated)["secret"].(string)
 	(&client{t: t, h: h, bearer: tok}).expect("POST", "/api/oauth/approve", approveBody(t, params, false), http.StatusForbidden)
 	denied := w.bert.expect("POST", "/api/oauth/approve", approveBody(t, params, true), http.StatusOK)["redirect"].(string)
 	if !strings.Contains(denied, "error=access_denied") || !strings.Contains(denied, "state=st-1") {

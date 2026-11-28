@@ -247,6 +247,8 @@ export default {
   "account.change": "Change",
   "account.copy": "Copy this token now; it is not shown again: ",
   "account.createToken": "Create token",
+  "account.passwordAgain": "Your password, to confirm it is you",
+  "account.reauth": "Sign out and in again first: without a password, this needs a sign-in of the last ten minutes.",
   "account.current": "Current password",
   "account.days": "Days",
   "account.expires": "expires {when}",

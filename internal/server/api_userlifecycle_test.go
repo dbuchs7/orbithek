@@ -18,7 +18,7 @@ import (
 func TestAnAdministratorSuspendsAndReactivatesAnAccount(t *testing.T) {
 	w := newWorld(t)
 	bert := w.ids["bert"]
-	secret := w.bert.expect("POST", "/api/tokens", `{"name":"script","scope":"full","days":1}`, http.StatusCreated)["secret"].(string)
+	secret := w.bert.expect("POST", "/api/tokens", `{"password":"bert's password","name":"script","scope":"full","days":1}`, http.StatusCreated)["secret"].(string)
 	script := &client{t: t, h: w.admin.h, bearer: secret}
 	script.expect("GET", "/api/me", "", http.StatusOK)
 

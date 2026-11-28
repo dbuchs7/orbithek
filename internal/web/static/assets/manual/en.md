@@ -737,8 +737,8 @@ Moving, deleting, restrictions and administration are deliberately not available
 - the **Language** of the interface;
 - the **Look**: as the system, light, dark, or *Cockpit*;
 - **Change password**;
-- **API tokens** for scripts and tools, each with an expiry; a token is shown only once and can be revoked;
-- **Message channels**: a mail address and webhooks for notifications;
+- **API tokens** for scripts and tools, each with an expiry; a token is shown only once and can be revoked; making one asks for your password again;
+- **Message channels**: a mail address and webhooks for notifications; another mail address asks for your password again, because a password reset is sent there;
 - **Connected engines**.
 
 ## Governance

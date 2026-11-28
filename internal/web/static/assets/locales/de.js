@@ -245,6 +245,8 @@ export default {
   "account.change": "Ändern",
   "account.copy": "Kopieren Sie dieses Token jetzt; es wird nicht noch einmal angezeigt: ",
   "account.createToken": "Token erstellen",
+  "account.passwordAgain": "Ihr Passwort, zur Bestätigung, dass Sie es sind",
+  "account.reauth": "Zuerst ab- und wieder anmelden: Ohne Passwort braucht dies eine Anmeldung der letzten zehn Minuten.",
   "account.current": "Aktuelles Passwort",
   "account.days": "Tage",
   "account.expires": "läuft ab {when}",

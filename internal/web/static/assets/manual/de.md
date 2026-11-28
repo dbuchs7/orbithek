@@ -737,8 +737,8 @@ Verschieben, Löschen, Einschränkungen und Administration stehen Assistenten be
 - die **Sprache** der Oberfläche;
 - die **Darstellung**: wie das System, hell, dunkel oder *Cockpit*;
 - **Passwort ändern**;
-- **API-Token** für Skripte und Werkzeuge, jeweils mit Ablaufdatum; ein Token wird nur einmal angezeigt und lässt sich widerrufen;
-- **Nachrichtenkanäle**: eine E-Mail-Adresse und Webhooks für Benachrichtigungen;
+- **API-Token** für Skripte und Werkzeuge, jeweils mit Ablaufdatum; ein Token wird nur einmal angezeigt und lässt sich widerrufen; das Erstellen fragt erneut nach dem Passwort;
+- **Nachrichtenkanäle**: eine E-Mail-Adresse und Webhooks für Benachrichtigungen; eine andere E-Mail-Adresse fragt erneut nach dem Passwort, weil ein Zurücksetzen des Passworts dorthin geschickt wird;
 - **Verbundene Engines**.
 
 ## Governance

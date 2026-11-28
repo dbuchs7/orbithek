@@ -153,6 +153,9 @@ func (h authHandlers) me(w http.ResponseWriter, r *http.Request) {
 		"via":   p.Via,
 		"scope": p.Scope,
 		"admin": h.isAdmin(p),
+		// Whether the account has a password, which some changes ask
+		// for again (ADR-0229).
+		"password": h.d.DB.Accounts.HasPassword(p.User),
 		// Whether the caller may erase content for good (ADR-0026), so the
 		// UI offers redaction only to them.
 		"erasure": h.hasSystemRole(p, item.RoleErasure),
@@ -232,6 +235,8 @@ func (h authHandlers) createToken(w http.ResponseWriter, r *http.Request) {
 		Name  string     `json:"name"`
 		Scope auth.Scope `json:"scope"`
 		Days  int        `json:"days"`
+		// Password is the account's password, given again (ADR-0229).
+		Password string `json:"password"`
 	}
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
@@ -239,6 +244,17 @@ func (h authHandlers) createToken(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Scope == auth.ScopeMetrics && !h.isAdmin(p) {
 		writeError(w, http.StatusForbidden, "only administrators create metrics tokens")
+		return
+	}
+	// A token outlives the session that made it, and a change of the
+	// password: making one is asked of the person, not of whoever holds
+	// the session or another token.
+	if p.Via != "session" {
+		writeError(w, http.StatusForbidden, "making a token needs a signed-in browser, not a token")
+		return
+	}
+	if reason := confirmAgain(w, r, h.d.DB.Accounts, p, req.Password); reason != "" {
+		h.record(audit.Entry{Event: audit.TokenRefused, Actor: string(p.User), Addr: clientAddr(r), Detail: map[string]string{"reason": reason}})
 		return
 	}
 	secret, t, err := h.d.DB.Accounts.CreateToken(p.User, req.Name, req.Scope, time.Duration(req.Days)*24*time.Hour)

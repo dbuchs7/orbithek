@@ -4772,6 +4772,7 @@ function webSource() {
     await page.click("#aiaccess-grants button:has-text('Withdraw')");
     await page.waitForSelector("#aiaccess-grants p:has-text('not approved any application')");
     await page.click("#aiaccess-token summary");
+    answer = adminPassword; // a token asks for the password again (ADR-0229)
     await page.click("#mcp-token button[type=submit]");
     await page.waitForSelector("#mcp-setup pre:has-text('Bearer ot_')");
     const mcpToken = (await page.textContent("#mcp-setup pre")).match(/Bearer (ot_\S+?)"/)[1];
@@ -4797,6 +4798,16 @@ function webSource() {
     await page.click("#account-button");
     await page.click("#account-menu a[href='#/account']");
     await page.fill("#new-token [name=name]", "ci");
+    // A token asks for the password again; a wrong one makes none (ADR-0229).
+    const tokenCount = () => page.evaluate(async () => (await (await fetch("/api/tokens")).json()).tokens.length);
+    const tokensBefore = await tokenCount();
+    expectedConsole = /status of 403/; // the refusal of the wrong password
+    answer = "not the password";
+    await page.click("#new-token button[type=submit]");
+    await page.waitForSelector("#new-token :text('The password does not match.')");
+    check(await tokenCount() === tokensBefore, "a wrong password makes no token");
+    expectedConsole = null;
+    answer = adminPassword;
     await page.click("#new-token button[type=submit]");
     await page.waitForSelector("text=Copy this token now");
     check(/ot_[0-9a-f]{64}/.test(await page.textContent("code")), "the token secret is shown once");

@@ -145,7 +145,7 @@ func TestTestMessageAndDigest(t *testing.T) {
 func TestMessagesAroundAccountRequests(t *testing.T) {
 	w, box := messagingWorld(t)
 	anon := &client{t: t, h: w.admin.h}
-	w.admin.expect("PUT", "/api/me/contacts", `{"email":"admin@example.org"}`, http.StatusOK)
+	w.admin.expect("PUT", "/api/me/contacts", `{"password":"`+adminPassword+`","email":"admin@example.org"}`, http.StatusOK)
 	w.bert.expect("GET", "/api/settings/delivery", "", http.StatusForbidden)
 	st := w.admin.expect("GET", "/api/settings/delivery", "", http.StatusOK)
 	if st["status"].(map[string]any)["publicURL"] != "https://wiki.example.org" || st["digestMinutes"] != float64(0) {
