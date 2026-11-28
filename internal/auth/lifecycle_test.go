@@ -217,7 +217,7 @@ func TestSetPasswordOfAnAccountDeletedMeanwhileRecordsNothing(t *testing.T) {
 		noErr(t, a.Delete(u.ID))
 		return random(b)
 	}
-	if err := a.SetPassword(u.ID, pw, "another long password"); !errors.Is(err, ErrNotFound) {
+	if err := a.SetPassword(u.ID, pw, "another long password", "10.0.0.1"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("got %v, want ErrNotFound", err)
 	}
 	a.random = random
@@ -236,11 +236,11 @@ func TestSetPasswordChangedMeanwhileIsRefused(t *testing.T) {
 	a.random = func(b []byte) error {
 		if !inner {
 			inner = true
-			noErr(t, a.SetPassword(u.ID, pw, "the first new password"))
+			noErr(t, a.SetPassword(u.ID, pw, "the first new password", "10.0.0.1"))
 		}
 		return random(b)
 	}
-	if err := a.SetPassword(u.ID, pw, "the second new password"); !errors.Is(err, ErrUnauthorized) {
+	if err := a.SetPassword(u.ID, pw, "the second new password", "10.0.0.1"); !errors.Is(err, ErrUnauthorized) {
 		t.Fatalf("got %v, want ErrUnauthorized", err)
 	}
 }

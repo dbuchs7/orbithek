@@ -73,7 +73,7 @@ func (a *Accounts) ConfirmPassword(id UserID, password, addr string) error {
 		return ErrNotFound
 	}
 	name := "user:" + fold(u.Username)
-	if wait := a.throttle.blocked(now, "addr:"+addr, name); wait > 0 {
+	if wait := a.throttle.charge(now, "addr:"+addr, name); wait > 0 {
 		a.mu.Unlock()
 		return &ThrottledError{Wait: wait}
 	}
@@ -88,9 +88,9 @@ func (a *Accounts) ConfirmPassword(id UserID, password, addr string) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if !good {
-		a.throttle.fail(now, "addr:"+addr, name)
-		return ErrUnauthorized
+		return ErrUnauthorized // the attempt stays charged
 	}
+	a.throttle.refund(now, "addr:"+addr)
 	a.throttle.reset(name)
 	return nil
 }

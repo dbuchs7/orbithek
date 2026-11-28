@@ -197,7 +197,13 @@ func (h authHandlers) setPassword(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, err)
 		return
 	}
-	switch err := h.d.DB.Accounts.SetPassword(p.User, req.Current, req.New); {
+	addr := clientAddr(r)
+	var throttled *auth.ThrottledError
+	switch err := h.d.DB.Accounts.SetPassword(p.User, req.Current, req.New, addr); {
+	case errors.As(err, &throttled):
+		h.record(audit.Entry{Event: audit.PasswordFailed, Actor: string(p.User), Addr: addr, Detail: map[string]string{"throttled": "true"}})
+		w.Header().Set("Retry-After", strconv.Itoa(int(throttled.Wait.Seconds())+1))
+		writeError(w, http.StatusTooManyRequests, "too many failed attempts")
 	case errors.Is(err, auth.ErrInvalid):
 		writeError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, auth.ErrUnauthorized):
