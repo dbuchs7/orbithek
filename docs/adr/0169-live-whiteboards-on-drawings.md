@@ -80,10 +80,10 @@ The browser is the only renderer: the server can write a PNG's chunks, not draw 
 
 Built: `internal/whiteboard` (the session, element locks, cursors, checkpoints, the scene in the PNG, the server's stale save, agents' reading and changes, the workshop tools of ADR-0170), the routes in `internal/server/api_whiteboards.go`, the MCP tools, the drawing page's live mode (`assets/whiteboard.js`, its browser-free parts in `assets/whiteboard-parts.js`), the module *Whiteboards*, *Open as whiteboard* beside every drawing among a page's files and *New whiteboard* below them, and a step of the browser smoke test with two people and an agent.
 
+Built since: the process chooser of ADR-0142 on a live whiteboard (the page asks the UI around it as a drawing does; `whiteboardView` in `assets/app.js` answers with the same dialogs), and the operational metrics `ot_whiteboard_sessions` and `ot_whiteboard_clients` (ADR-0016).
+
 Not built yet:
 
-- the process chooser of ADR-0142 on a live whiteboard: its dialogs belong to the UI around the drawing page, which a live whiteboard does not talk to;
-- operational metrics of the live whiteboards (ADR-0016);
 - a measurement of Excalidraw with thousands of elements and twenty cursors.
 
 ## Pros and cons of the options

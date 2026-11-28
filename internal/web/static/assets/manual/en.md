@@ -606,6 +606,8 @@ Every drawing can be opened with **Open as whiteboard**: up to 20 people and AI 
 
 While people work on a whiteboard, the drawing cannot be edited alone; the page offers to join instead.
 
+**Process** places a BPMN model or a process of a process engine on a whiteboard as on a drawing; everyone on the whiteboard sees it at once.
+
 ## Maps of connections {#starmap}
 
 ### Starmap of a room

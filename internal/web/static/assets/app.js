@@ -3,6 +3,7 @@
 import { api, get, post, put, del, download, upload, ApiError, setNamer } from "./api.js";
 import { day, h, mount, when } from "./dom.js";
 import { createEditor, isSafeLink, setSecretClass, setVeiledContent } from "./editor.js";
+import { drawingProcesses } from "./bpmn.js";
 import { protectChoices } from "./protect.js";
 import { liveBody, watchLive } from "./live.js";
 import { pageTree, ancestors } from "./tree.js";
@@ -4498,9 +4499,29 @@ async function whiteboardView(ref, file) {
   const { item } = await get("/api/items/" + encodeURIComponent(ref));
   here.space = item.space;
   const frame = h("iframe", { src: "/draw", title: t("wb.frame", { title: item.title || item.key }), class: "whiteboard-frame", id: "whiteboard-frame" });
+  // A process placed on the whiteboard is chosen in this UI's dialogs, as
+  // for a drawing (ADR-0142): the page asks, and waits for a picture or
+  // for none. The item's files are asked for when a model is chosen.
+  let processes = null;
+  const processOf = async (want, current) => {
+    processes ??= drawingProcesses(filesOf(item, (await get(`/api/items/${item.id}/attachments`).catch(() => ({}))).attachments || []));
+    return processes(want, current);
+  };
+  const status = h("span", { class: "error", role: "status", id: "whiteboard-status" });
   const onMessage = (e) => {
-    if (e.origin !== location.origin || e.source !== frame.contentWindow || e.data?.type !== "ready") return;
-    frame.contentWindow.postMessage({ type: "live", lang: language(), item: item.id, file }, location.origin);
+    if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.type === "ready") {
+      frame.contentWindow.postMessage({ type: "live", lang: language(), item: item.id, file }, location.origin);
+    } else if (e.data.type === "process") {
+      const answer = (picture) => frame.contentWindow?.postMessage({ type: "process", picture }, location.origin);
+      status.replaceChildren();
+      processOf(e.data.want, e.data.current).then(answer, (err) => {
+        answer(null);
+        say(status, h("span", { text: err.message }));
+      });
+    } else if (e.data.type === "error") {
+      say(status, h("span", { text: String(e.data.message || "") }));
+    }
   };
   window.addEventListener("message", onMessage);
   document.body.classList.add("whiteboard-open");
@@ -4512,7 +4533,7 @@ async function whiteboardView(ref, file) {
   show(h("div", { class: "whiteboard-view" },
     h("div", { class: "whiteboard-head" },
       link("#/item/" + encodeURIComponent(item.key), "← " + (item.title || item.key), "", "whiteboard-back"),
-      h("span", { class: "muted", text: t("wb.heading") })),
+      h("span", { class: "muted", text: t("wb.heading") }), status),
     frame));
 }
 

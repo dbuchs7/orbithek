@@ -606,6 +606,8 @@ Jede Zeichnung lässt sich mit **Als Whiteboard öffnen** öffnen: Bis zu 20 Per
 
 Solange Personen an einem Whiteboard arbeiten, lässt sich die Zeichnung nicht allein bearbeiten; die Seite bietet stattdessen den Beitritt an.
 
+**Prozess** setzt ein BPMN-Modell oder einen Prozess einer Prozess-Engine auf ein Whiteboard wie auf eine Zeichnung; alle auf dem Whiteboard sehen es sofort.
+
 ## Karten der Zusammenhänge {#starmap}
 
 ### Sternenkarte eines Raums

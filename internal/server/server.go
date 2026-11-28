@@ -152,8 +152,8 @@ type Deps struct {
 const MetricsPath = "/metrics"
 
 // NewMetrics returns a metric registry that reads the data directory, the
-// live sessions and, with disk, the file system's free space.
-func NewMetrics(db *storage.DB, hub *collab.Hub, disk *DiskWatch, links *tasklink.Runner) *metrics.Metrics {
+// live sessions, the live whiteboards and, with disk, the file system's free space.
+func NewMetrics(db *storage.DB, hub *collab.Hub, boards *whiteboard.Hub, disk *DiskWatch, links *tasklink.Runner) *metrics.Metrics {
 	src := metrics.Sources{Build: buildinfo.Get().String()}
 	if db != nil && links != nil {
 		// The engines that ran a round, and those people are connected to.
@@ -193,6 +193,9 @@ func NewMetrics(db *storage.DB, hub *collab.Hub, disk *DiskWatch, links *tasklin
 	}
 	if hub != nil {
 		src.Live = hub.Stats
+	}
+	if boards != nil {
+		src.Whiteboards = boards.Stats
 	}
 	if disk != nil {
 		src.Disk = func() (uint64, uint64, int, int64) {
@@ -254,7 +257,7 @@ func Routes(d Deps) []Route {
 		d.TaskLinks = tasklink.New(d.DB, d.Engines, d.Log).WithGrants(d.Connect)
 	}
 	if d.Metrics == nil {
-		d.Metrics = NewMetrics(d.DB, d.Collab, d.Disk, d.TaskLinks)
+		d.Metrics = NewMetrics(d.DB, d.Collab, d.Whiteboards, d.Disk, d.TaskLinks)
 	}
 	if d.DB != nil {
 		// The tasks of access requests are worded in their readers'
