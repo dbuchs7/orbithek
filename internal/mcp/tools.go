@@ -469,7 +469,14 @@ func (t tool) request(raw json.RawMessage) (method, path string, body []byte, er
 		}
 		switch p.In {
 		case inPath:
-			path = strings.Replace(path, "{"+p.Name+"}", url.PathEscape(v.(string)), 1)
+			// A part of the path names one thing. "." and ".." are not
+			// names: the server would read them as steps in the path and
+			// answer for another route than the tool's.
+			part := v.(string)
+			if strings.Trim(part, ".") == "" {
+				return "", "", nil, fmt.Errorf("%s: %q names nothing", p.Name, part)
+			}
+			path = strings.Replace(path, "{"+p.Name+"}", url.PathEscape(part), 1)
 		case inQuery:
 			query.Set(p.Name, fmt.Sprint(v))
 		case inBody:

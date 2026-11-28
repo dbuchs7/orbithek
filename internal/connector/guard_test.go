@@ -121,3 +121,43 @@ func TestProxyAddrs(t *testing.T) {
 		t.Error("no proxy named, yet some found")
 	}
 }
+
+// TestAnAddressInAnotherSpellingIsNotLeftToTheProxy: a host such as 127.1
+// or 2130706433 is no address to this server and no name its resolver
+// knows, so with a proxy in the environment it was handed to the proxy —
+// which may well read it as the loopback address. Such a host is refused.
+func TestAnAddressInAnotherSpellingIsNotLeftToTheProxy(t *testing.T) {
+	asked := 0
+	next := roundTripFunc(func(*http.Request) (*http.Response, error) {
+		asked++
+		return nil, errors.New("not sent in this test")
+	})
+	nobody := func(context.Context, string) ([]netip.Addr, error) { return nil, errors.New("no such host") }
+	g := guard{next: next, lookup: nobody, proxy: func(*http.Request) bool { return true }}
+	for _, host := range []string{"127.1", "2130706433", "0x7f.0.0.1", "0x7f000001", "0177.0.0.1", "10.0.0.1.", "a.b.3232235777"} {
+		req := httptest.NewRequest(http.MethodGet, "http://"+host+"/", nil)
+		if _, err := g.RoundTrip(req); !errors.Is(err, ErrPrivateAddress) {
+			t.Errorf("%s: %v, want it refused", host, err)
+		}
+	}
+	if asked != 0 {
+		t.Errorf("%d requests were handed on", asked)
+	}
+	// A name only the proxy knows is still left to it.
+	for _, host := range []string{"intranet-source", "source.example", "v2.api.example", "x1.example.com"} {
+		before := asked
+		_, _ = g.RoundTrip(httptest.NewRequest(http.MethodGet, "http://"+host+"/", nil))
+		if asked != before+1 {
+			t.Errorf("%s was not left to the proxy", host)
+		}
+	}
+	for host, want := range map[string]bool{"127.1": true, "example.com": false, "example.com.": false, "0x": true, "1e3": false, "": false, "a.0xzz": false} {
+		if endsInNumber(host) != want {
+			t.Errorf("endsInNumber(%q) = %v", host, !want)
+		}
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

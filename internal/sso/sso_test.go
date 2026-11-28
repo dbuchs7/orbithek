@@ -124,17 +124,36 @@ func TestPendingLoginsAreBounded(t *testing.T) {
 	budget.Set(small)
 	t.Cleanup(func() { budget.Set(budget.Default()) })
 	p, _ := newProvider(t)
-	for range small.SSOPending {
+	// Each login is begun a moment after the one before.
+	at := time.Now()
+	p.now = func() time.Time { at = at.Add(time.Second); return at }
+	_, first, err := p.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range small.SSOPending - 1 {
 		if _, _, err := p.Begin(context.Background()); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, _, err := p.Begin(context.Background()); err == nil {
-		t.Fatal("no bound on unfinished logins")
+	// Anyone may begin a login. A full list does not keep the next person
+	// out: the oldest login gives way, and the list stays within its bound.
+	_, last, err := p.Begin(context.Background())
+	if err != nil {
+		t.Fatalf("a login beyond the bound is refused, which keeps everyone out: %v", err)
 	}
-	p.now = func() time.Time { return time.Now().Add(FlowLifetime) }
-	if _, _, err := p.Begin(context.Background()); err != nil {
-		t.Fatalf("expired logins were not cleared: %v", err)
+	if len(p.pending) != small.SSOPending {
+		t.Fatalf("%d logins in progress, bound %d", len(p.pending), small.SSOPending)
+	}
+	if _, gone := p.pending[first]; gone {
+		t.Error("the oldest login did not give way")
+	}
+	if _, kept := p.pending[last]; !kept {
+		t.Error("the newest login was not kept")
+	}
+	at = at.Add(FlowLifetime)
+	if _, _, err := p.Begin(context.Background()); err != nil || len(p.pending) != 1 {
+		t.Fatalf("expired logins were not cleared: %v, %d left", err, len(p.pending))
 	}
 }
 
