@@ -54,6 +54,8 @@ The bar at the top of every page holds, from left to right:
 - **Reading mode** (Ctrl+Shift+F, F11): the page fills the screen; Esc leaves it.
 - Your **profile picture** or initials: opens the account menu with *Account and password*, *AI access*, *Manual*, *Administration* (administrators only) and *Sign out*.
 
+The browser's tab names what it shows and then the instance, for example *Runbook – ACME*, so that several tabs of one instance are told apart.
+
 ### The start page {#start-page}
 
 The start page greets you by your display name (see *Your account*), shows counts of pages, tasks and pictures, and offers quick access to the starmap, the **Rooms** (the overview of your rooms, also reached from the module switcher), your tasks under **Planning**, notifications, the album, the whiteboards, the **Shop** with its shopping cart, AI access and, at the end, **My journal** (today's daily note, with today's date) and right beside it **My notes** (your personal notes).

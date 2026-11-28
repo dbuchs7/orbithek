@@ -1865,11 +1865,30 @@ const movedSections = { tasks: "planning", daily: "journal" };
 // yet sent: a comment half written is not lost because a label was added
 // beside it. A field the new view fills itself keeps its own value.
 let drawnAt = null;
+
+// siteName is the instance's name, and retitle names the browser's tab:
+// the view's heading and the instance, "Heading – Instance", so that
+// several tabs of one instance are told apart as several instances are
+// (ADR-0097, ADR-0266). A view without a heading,
+// or one whose heading is the instance's name, is named by the instance
+// alone. Only the heading's words count: not the help link, a button or
+// an icon beside them.
+let siteName = "Orbithek";
+function retitle() {
+  const heading = app.querySelector("h1")?.cloneNode(true);
+  heading?.querySelectorAll(".help-link, button, svg, input, select").forEach((el) => el.remove());
+  const view = (heading?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  document.title = view && view !== siteName ? `${view} – ${siteName}` : siteName;
+}
 async function route() {
   const again = location.hash === drawnAt;
   drawnAt = location.hash;
   const drafts = again ? typedDrafts(document.activeElement) : null;
-  await draw();
+  try {
+    await draw();
+  } finally {
+    retitle();
+  }
   if (!drafts?.size || location.hash !== drawnAt) return;
   for (const { key, el } of typed()) {
     if (drafts.has(key) && !el.value) el.value = drafts.get(key);
@@ -2031,8 +2050,10 @@ async function applyBranding(reload = false) {
   darkOffered = b.dark !== false;
   document.getElementById("theme-toggle")?.toggleAttribute("hidden", !darkOffered);
   applyTheme();
-  // The browser's tab names the instance (ADR-0097).
-  document.title = b.name || "Orbithek";
+  // The browser's tab names the view and the instance (ADR-0097,
+  // ADR-0266).
+  siteName = b.name || "Orbithek";
+  retitle();
   if (reload) {
     document.getElementById("branding-css").href = "/branding.css?v=" + Date.now();
     document.getElementById("dark-css").href = "/theme-dark.css?v=" + Date.now();
