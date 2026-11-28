@@ -49,6 +49,12 @@ func (g guard) RoundTrip(req *http.Request) (*http.Response, error) {
 	if a, err := netip.ParseAddr(host); err == nil {
 		addrs = append(addrs, a)
 	} else {
+		// A host that ends in a number is an address in another spelling
+		// — 127.1, 2130706433, 0x7f.0.0.1 — which this server does not
+		// read as one but a proxy may. It is not left to the proxy.
+		if endsInNumber(host) {
+			return nil, fmt.Errorf("%w: %s is an address in a spelling that is not taken; write it as four numbers, or as a name", ErrPrivateAddress, host)
+		}
 		found, err := g.lookup(req.Context(), host)
 		switch {
 		case err != nil && g.proxy(req):
@@ -64,6 +70,22 @@ func (g guard) RoundTrip(req *http.Request) (*http.Response, error) {
 		}
 	}
 	return g.next.RoundTrip(req)
+}
+
+// endsInNumber reports whether a host's last label is a number, decimal
+// or hexadecimal (0x…): what a URL parser of a browser, and the address
+// functions of many programs, read as an IPv4 address whatever stands
+// before it. A name's last label, a top-level domain, is never a number.
+func endsInNumber(host string) bool {
+	host = strings.TrimSuffix(host, ".")
+	last := host[strings.LastIndexByte(host, '.')+1:]
+	if last == "" {
+		return false
+	}
+	if rest, ok := strings.CutPrefix(strings.ToLower(last), "0x"); ok {
+		return strings.Trim(rest, "0123456789abcdef") == ""
+	}
+	return strings.Trim(last, "0123456789") == ""
 }
 
 // PublicOnly keeps next to public addresses as a connector's requests are

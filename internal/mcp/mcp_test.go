@@ -199,6 +199,9 @@ func TestBadArgumentsReachNoAPI(t *testing.T) {
 		`{"ref":""}`,               // empty
 		`{"ref":"x","extra":true}`, // unknown
 		`"PLAT-1"`,                 // not an object
+		`{"ref":".."}`,             // a step up the path, not a name
+		`{"ref":"."}`,              // the path itself
+		`{"ref":"..."}`,            // nothing but dots
 	} {
 		api := &fakeAPI{}
 		if code := errorCode(t, handle(t, api, toolCall("get_item", args))); code != codeInvalidParams {
@@ -223,8 +226,17 @@ func TestBadArgumentsReachNoAPI(t *testing.T) {
 	if code := errorCode(t, handle(t, api, toolCall("create_item", `{"space":"P","type":"t","title":"x","properties":[1]}`))); code != codeInvalidParams {
 		t.Errorf("properties must be an object, code %v", code)
 	}
+	// Every part of a path, not the first alone.
+	if code := errorCode(t, handle(t, api, toolCall("set_property", `{"ref":"PLAT-1","field":"..","value":1}`))); code != codeInvalidParams {
+		t.Errorf("a field named .., code %v", code)
+	}
 	if len(api.calls) != 0 {
 		t.Errorf("bad arguments reached the API: %+v", api.calls)
+	}
+	// A name that only holds dots is a name.
+	handle(t, api, toolCall("get_item", `{"ref":"v1.2..3"}`))
+	if len(api.calls) != 1 || api.calls[0].Path != "/api/items/v1.2..3" {
+		t.Errorf("a name with dots: %+v", api.calls)
 	}
 }
 
