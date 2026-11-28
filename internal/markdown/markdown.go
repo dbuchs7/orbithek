@@ -96,6 +96,7 @@ func Convert(src []byte, s Source) Doc {
 	}
 	src = bytes.ToValidUTF8(src, []byte("�"))
 	body, title := frontMatter(src)
+	body = shallow(body)
 	c := converter{src: body, s: s}
 	root := newParser().Parse(text.NewReader(body))
 	c.blocks(root, item.Paragraph, "")
@@ -112,6 +113,88 @@ func Convert(src []byte, s Source) Doc {
 	}
 	d.Title = oneLine(d.Title)
 	return d
+}
+
+// maxNesting is how deep a file's quotes and lists may nest. The blocks of
+// a text nest a few levels at most, and reading a file costs with the
+// square of its depth: some thousand levels, a few kilobytes, would keep
+// the server busy for seconds, a megabyte of them for minutes. What nests
+// deeper is read as nesting maxNesting deep.
+const maxNesting = 32
+
+// shallow keeps a file's nesting to maxNesting: in each line, the marks
+// that open a quote or a list item and the indentation that stand before
+// its text are cut down to what that depth takes. Marks beyond it are
+// left out and their text stays; a line of a code block indented deeper
+// loses the rest of its indentation. A file that nests no deeper is
+// returned as it is.
+func shallow(src []byte) []byte {
+	deep := false
+	for line := range bytes.Lines(src) {
+		if _, cut := prefix(nil, line); cut {
+			deep = true
+			break
+		}
+	}
+	if !deep {
+		return src
+	}
+	out := make([]byte, 0, len(src))
+	for line := range bytes.Lines(src) {
+		out, _ = prefix(out, line)
+	}
+	return out
+}
+
+// prefix appends a line to out with its nesting kept to maxNesting, and
+// reports whether anything was left out. Before a line's text stand, in
+// any order, white space, quote marks (>), and the marks of list items: a
+// bullet (-, + or *) or a number of up to nine digits with a . or ),
+// each followed by white space.
+func prefix(out, line []byte) ([]byte, bool) {
+	const widest = 4 * maxNesting // the columns maxNesting levels of a list take
+	marks, columns, cut := 0, 0, false
+	space := func(at int) bool { return at < len(line) && (line[at] == ' ' || line[at] == '\t') }
+	i := 0
+scan:
+	for i < len(line) {
+		n := 0 // the length of the mark at i, if one stands there
+		switch b := line[i]; {
+		case b == ' ' || b == '\t':
+			if b == '\t' {
+				columns += 3
+			}
+			if columns++; columns <= widest {
+				out = append(out, b)
+			} else {
+				cut = true
+			}
+			i++
+			continue
+		case b == '>':
+			n = 1
+		case (b == '-' || b == '+' || b == '*') && space(i+1):
+			n = 1
+		case b >= '0' && b <= '9':
+			k := i
+			for k < len(line) && k-i < 9 && line[k] >= '0' && line[k] <= '9' {
+				k++
+			}
+			if k < len(line) && (line[k] == '.' || line[k] == ')') && space(k+1) {
+				n = k + 1 - i
+			}
+		}
+		if n == 0 {
+			break scan
+		}
+		if marks++; marks <= maxNesting {
+			out = append(out, line[i:i+n]...)
+		} else {
+			cut = true
+		}
+		i += n
+	}
+	return append(out, line[i:]...), cut
 }
 
 // keepSafe keeps the link targets content may hold (ADR-0014).
