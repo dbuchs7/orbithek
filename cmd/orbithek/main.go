@@ -672,10 +672,7 @@ func emptyTrash(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-ch
 		case <-ctx.Done():
 			return
 		case now := <-tick:
-			if !db.Site.TrashRetention().Automatic {
-				continue
-			}
-			entries, items, err := server.EmptyTrash(db, item.TrashActor, now)
+			entries, items, err := server.EmptyTrash(db, item.TrashActor, now, false)
 			switch {
 			case err != nil:
 				log.Error("overdue items of the trash not removed", "err", err)

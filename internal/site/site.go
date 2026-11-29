@@ -139,6 +139,9 @@ type event struct {
 	// TrashRetention is set by TrashRetentionSet
 	// (ADR-0270).
 	TrashRetention *TrashRetention `json:"trashRetention,omitempty"`
+	// SpaceTrash is set by SpaceTrashSet
+	// (ADR-draft-a-rooms-trash-keeps-its-own-time).
+	SpaceTrash *SpaceTrash `json:"spaceTrash,omitempty"`
 	// DiskSpace is set by DiskSpaceSet (ADR-0150).
 	DiskSpace *diskspace.Thresholds `json:"diskSpace,omitempty"`
 	Type      string                `json:"type,omitempty"`
@@ -184,6 +187,7 @@ const (
 
 	albumRetentionSet = "AlbumRetentionSet"
 	trashRetentionSet = "TrashRetentionSet"
+	spaceTrashSet     = "SpaceTrashSet"
 
 	diskSpaceSet = "DiskSpaceSet"
 
@@ -229,6 +233,8 @@ type Settings struct {
 	// trashRetention is how long the trash keeps items
 	// (ADR-0270).
 	trashRetention TrashRetention
+	// spaceTrash holds the rooms whose trash does not follow the site.
+	spaceTrash map[string]SpaceTrash
 	// diskSpace are the thresholds of free space, nil for the defaults
 	// (ADR-0150).
 	diskSpace *diskspace.Thresholds
@@ -322,6 +328,18 @@ func (s *Settings) apply(e event) error {
 			return errors.New("a trash retention event without a period")
 		}
 		s.trashRetention = *e.TrashRetention
+	case spaceTrashSet:
+		if e.SpaceTrash == nil || e.SpaceTrash.Space == "" {
+			return errors.New("a room's trash event without a room")
+		}
+		if s.spaceTrash == nil {
+			s.spaceTrash = map[string]SpaceTrash{}
+		}
+		if e.SpaceTrash.Mode == TrashAsSite {
+			delete(s.spaceTrash, e.SpaceTrash.Space)
+		} else {
+			s.spaceTrash[e.SpaceTrash.Space] = *e.SpaceTrash
+		}
 	case diskSpaceSet:
 		if e.DiskSpace == nil {
 			return errors.New("a disk space event without thresholds")

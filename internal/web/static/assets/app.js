@@ -3025,12 +3025,14 @@ async function spaceView(key) {
     if (after) p.set("after", after);
     return "/api/items?" + p;
   };
-  const [{ types }, top, { labels }, { watches }, { spaces }] = await Promise.all([
+  const [{ types }, top, { labels }, { watches }, { spaces }, trashDue] = await Promise.all([
     get("/api/types"),
     get(`/api/spaces/${encodeURIComponent(key)}/tree?limit=1`),
     get(`/api/labels?space=${encodeURIComponent(key)}`),
     get("/api/me/watches"),
     get("/api/spaces"),
+    // What leaves the room's trash for good soon is said on its page.
+    get(`/api/spaces/${encodeURIComponent(key)}/trash/retention`).catch(() => ({})),
   ]);
   here.space = key;
   const sp = spaces.find((s) => s.key === key) || { key, name: key, role: "" };
@@ -3118,6 +3120,8 @@ async function spaceView(key) {
       sp.role === "space-admin" ? link(`#/members/${encodeURIComponent(key)}`, t("members.title")) : null,
       sp.role === "space-admin" ? link(`#/import/${encodeURIComponent(key)}`, t("notesImport.title"), null, "space-import") : null].filter(Boolean)),
     status,
+    trashDue.dueSoon ? h("p", { class: "notice warning", id: "space-trash-due" },
+      t("trashkeep.dueSoon", { n: trashDue.dueSoon, days: trashDue.warnDays }) + " ", link(`#/trash/${encodeURIComponent(key)}`, t("trash.title"))) : null,
     home,
     labels.length ? h("section", { id: "space-labels" }, h("h2", { text: t("label.title") }),
       h("div", { class: "labels" }, labels.map((l) => h("span", { class: "label-count" }, labelChip(l.label), " " + l.count)))) : null,
@@ -8398,19 +8402,50 @@ async function trashRetentionCard() {
     status);
 }
 
+// roomTrashForm lets a room's administrators say how long its trash keeps
+// items: as the site does, for a period of its own, or for good
+// (ADR-draft-a-rooms-trash-keeps-its-own-time).
+function roomTrashForm(path, keep, status) {
+  const mode = h("select", { id: "room-trash-mode" },
+    [["site", t("trashkeep.mode.site")], ["days", t("trashkeep.mode.days")], ["keep", t("trashkeep.mode.keep")]]
+      .map(([m, text]) => h("option", { value: m, text, selected: m === keep.mode })));
+  const days = h("input", { type: "number", id: "room-trash-days", min: String(keep.minDays), max: String(keep.maxDays), value: String(keep.days || 30) });
+  const daysField = h("label", { class: "field" }, h("span", { text: t("trashkeep.days", { min: keep.minDays }) }), days);
+  const sync = () => { daysField.hidden = mode.value !== "days"; };
+  mode.addEventListener("change", sync);
+  sync();
+  const form = h("form", { id: "room-trash", class: "card" },
+    h("h2", { text: t("trashkeep.room") }),
+    h("p", { class: "muted", text: t("trashkeep.roomNote") }),
+    h("label", { class: "field" }, h("span", { text: t("trashkeep.modeLabel") }), mode),
+    daysField,
+    h("p", { class: "actions" }, h("button", { class: "primary", id: "room-trash-save", text: t("common.save") })));
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const n = Number(days.value);
+    // A period of its own removes for good: ask once, when it begins or
+    // gets shorter than what counts now.
+    if (mode.value === "days" && (!keep.effective || n < keep.effective)
+      && !(await askConfirm(t("trashkeep.roomConfirm", { n }), { ok: t("common.save"), danger: true }))) return;
+    action(() => put(path, mode.value === "days" ? { mode: "days", days: n } : { mode: mode.value }), status);
+  });
+  return form;
+}
+
 async function trashView(key) {
   const show = screen();
   const base = `/api/spaces/${encodeURIComponent(key)}/trash`;
-  const [{ spaces }, first, keep] = await Promise.all([get("/api/spaces"), get(base), get("/api/trash/retention")]);
-  // While the trash removes overdue items by itself, every entry says
-  // until when it is kept (ADR-0270).
+  const [{ spaces }, first, keep] = await Promise.all([get("/api/spaces"), get(base), get(base + "/retention")]);
+  // While a period is in effect in the room, every entry says until when
+  // it is kept (ADR-0270), and in its last days that it goes soon
+  // (ADR-draft-a-rooms-trash-keeps-its-own-time).
   const until = (e) => {
-    if (!keep.settings.automatic) return "";
-    const at = new Date(e.at);
-    at.setDate(at.getDate() + keep.settings.days);
+    if (!e.until) return "";
     // The day alone, where the reader is: the run is at night.
+    const at = new Date(e.until);
     const two = (n) => String(n).padStart(2, "0");
-    return t("trashkeep.until", { date: day(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`) });
+    const text = t("trashkeep.until", { date: day(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`) });
+    return e.soon ? h("span", { class: "trash-soon", text: t("trashkeep.soon") + " · " + text }) : text;
   };
   here.space = key;
   const sp = spaces.find((s) => s.key === key) || { name: key };
@@ -8422,7 +8457,7 @@ async function trashView(key) {
     h("td", { class: "muted", text: e.type }),
     h("td", { class: "muted", text: e.below ? t("trash.below", { n: e.below }) : "" }),
     h("td", { class: "muted" }, person(e.by), ", " + when(e.at)),
-    h("td", { class: "muted trash-until", text: until(e) }),
+    h("td", { class: "muted trash-until" }, until(e)),
     h("td", {},
       e.may.restore ? h("button", { type: "button", class: "link", text: t("item.restore"), "aria-label": t("trash.restoreOf", { name: e.title }),
         onclick: () => action(() => post(`/api/items/${e.id}/restore`), status) }) : null, " ",
@@ -8441,8 +8476,10 @@ async function trashView(key) {
     h("p", {}, link("#/spaces", t("nav.spaces")), " / ", link("#/space/" + encodeURIComponent(key), key), " / " + t("trash.title")),
     h("h1", { text: t("trash.of", { name: sp.name }) }),
     h("p", { class: "muted", text: t("trash.note") }),
-    h("p", { class: keep.settings.automatic ? "notice" : "muted", id: "trash-keeps", text: keep.settings.automatic ? t("trashkeep.inTrash", { n: keep.settings.days }) : t("trashkeep.forever") }),
+    h("p", { class: keep.effective ? "notice" : "muted", id: "trash-keeps", text: keep.effective ? t("trashkeep.inTrash", { n: keep.effective }) : t("trashkeep.forever") }),
+    keep.dueSoon ? h("p", { class: "notice warning", id: "trash-due-soon", text: t("trashkeep.dueSoon", { n: keep.dueSoon, days: keep.warnDays }) }) : null,
     status,
+    keep.may.set ? roomTrashForm(base + "/retention", keep, status) : null,
     first.items.length ? h("table", { id: "trash" }, rows) : empty(t("trash.none"), "trash-none"),
     more);
 }

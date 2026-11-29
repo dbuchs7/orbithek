@@ -7453,6 +7453,32 @@ function webSource() {
       check(await page.evaluate(async () => (await fetch("/api/trash/retention", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automatic: false, days: 0 }) })).ok), "the period is turned off again");
     }
 
+    step("trash: a room's administrators give its trash a period of its own or none (ADR-draft-a-rooms-trash-keeps-its-own-time)");
+    {
+      await page.goto(base + "/#/space/PLAT"); // the trash is drawn anew, with the site's period off
+      await page.click("#space-trash-link");
+      await page.waitForSelector("#trash-keeps.muted");
+      check(await page.inputValue("#room-trash-mode") === "site", "a room follows the site until its administrators say otherwise");
+      check(await page.locator("#room-trash-days").isHidden(), "the days are asked only with a period of its own");
+      await page.selectOption("#room-trash-mode", "days");
+      await page.fill("#room-trash-days", "8");
+      answer = true; // a period that removes for good is confirmed
+      await page.click("#room-trash-save");
+      await page.waitForFunction(() => /8 days/.test(document.querySelector("#trash-keeps.notice")?.textContent || ""));
+      check((await page.textContent("#trash tr[data-trashed] .trash-until")).startsWith("kept until "), "under the room's period every entry says until when it is kept");
+      check(await page.locator("#trash-due-soon").count() === 0, "what was trashed today does not go soon");
+      const kept = await page.evaluate(async () => (await (await fetch("/api/spaces/PLAT/trash/retention")).json()));
+      check(kept.mode === "days" && kept.effective === 8 && kept.warnDays === 4 && kept.dueSoon === 0, "the API tells the room's period and its days of warning");
+      await page.selectOption("#room-trash-mode", "keep");
+      await page.click("#room-trash-save");
+      await page.waitForSelector("#trash-keeps.muted");
+      check((await page.textContent("#trash tr[data-trashed] .trash-until")) === "", "a room that keeps everything names no day");
+      // As the site again: the rest of the run keeps its trash.
+      await page.selectOption("#room-trash-mode", "site");
+      await page.click("#room-trash-save");
+      await page.waitForFunction(() => document.querySelector("#room-trash-mode")?.value === "site" && document.querySelector("#trash-keeps.muted"));
+    }
+
     step("lists: Tab and Shift+Tab move a list item a level, numbered items count by level, and the export keeps the levels (ADR-0271)");
     {
       await page.goto(base + "/");
