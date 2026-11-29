@@ -267,6 +267,19 @@ func (kr *keyring) record(keys map[item.ID][]byte, shredded []item.ID) (keyRecor
 	return rec, nil
 }
 
+// plain is the keys file as it would read without a master key: one
+// record holding every key as it is and the IDs of the destroyed ones. A
+// backup takes it along in place of the file, inside its own encryption
+// (ADR-0274). Keys made for a batch
+// not yet durable are left out, as they are from the file.
+func (kr *keyring) plain() ([]byte, error) {
+	data, err := json.Marshal(keyRecord{Add: kr.keys, Shredded: slices.Sorted(maps.Keys(kr.shredded))})
+	if err != nil {
+		return nil, err
+	}
+	return wal.Bytes([][]byte{data})
+}
+
 // rewrite writes the keys file anew as one record: the keys it holds,
 // under the current master key or in the clear, and the IDs of the
 // destroyed ones. It is how a key leaves the file (ADR-0026) and how the
