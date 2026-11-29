@@ -13,6 +13,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - An item changes its type and stays the item: **Change type…** on its page, `PUT /api/items/{ref}/type` and the MCP tools `plan_type_change` and `change_type` (ADR-0267, #454).
 - The album shows a picture larger while the mouse rests on it (#455).
 - A person puts their rooms in an order of their own, by dragging a tile or with Ctrl+Shift and an arrow key; it is kept with the account (ADR-0268, #456).
+- The trash keeps items for a period administrators set, off until they do: overdue items are removed for good every night; a room's trash says until when each entry is kept (ADR-draft-the-trash-keeps-items-for-a-time).
 
 ## 0.21.7 — 2026-11-28
 
