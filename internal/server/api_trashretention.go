@@ -148,7 +148,7 @@ const trashBatch = 500
 // than the period in effect there, with what was trashed with it, and
 // records in the audit trail what it did, started by actor (ADR-0270). A
 // space's own period wins over the site's
-// (ADR-draft-a-rooms-trash-keeps-its-own-time). The server runs it every
+// (ADR-0276). The server runs it every
 // day; the site's period then counts while it is automatic, and with
 // asked, a run an administrator starts, whenever one is set.
 func EmptyTrash(db *storage.DB, actor string, now time.Time, asked bool) (entries, items int, err error) {

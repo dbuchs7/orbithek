@@ -140,7 +140,7 @@ type event struct {
 	// (ADR-0270).
 	TrashRetention *TrashRetention `json:"trashRetention,omitempty"`
 	// SpaceTrash is set by SpaceTrashSet
-	// (ADR-draft-a-rooms-trash-keeps-its-own-time).
+	// (ADR-0276).
 	SpaceTrash *SpaceTrash `json:"spaceTrash,omitempty"`
 	// DiskSpace is set by DiskSpaceSet (ADR-0150).
 	DiskSpace *diskspace.Thresholds `json:"diskSpace,omitempty"`

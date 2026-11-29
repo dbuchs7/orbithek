@@ -1,4 +1,4 @@
-# ADR-DRAFT: A room's trash keeps its own time, and says what goes soon
+# ADR-0276: A room's trash keeps its own time, and says what goes soon
 
 - **Status:** Proposed
 - **Implementation:** Partial

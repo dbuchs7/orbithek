@@ -7453,7 +7453,7 @@ function webSource() {
       check(await page.evaluate(async () => (await fetch("/api/trash/retention", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automatic: false, days: 0 }) })).ok), "the period is turned off again");
     }
 
-    step("trash: a room's administrators give its trash a period of its own or none (ADR-draft-a-rooms-trash-keeps-its-own-time)");
+    step("trash: a room's administrators give its trash a period of its own or none (ADR-0276)");
     {
       await page.goto(base + "/#/space/PLAT"); // the trash is drawn anew, with the site's period off
       await page.click("#space-trash-link");

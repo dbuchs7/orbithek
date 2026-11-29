@@ -8404,7 +8404,7 @@ async function trashRetentionCard() {
 
 // roomTrashForm lets a room's administrators say how long its trash keeps
 // items: as the site does, for a period of its own, or for good
-// (ADR-draft-a-rooms-trash-keeps-its-own-time).
+// (ADR-0276).
 function roomTrashForm(path, keep, status) {
   const mode = h("select", { id: "room-trash-mode" },
     [["site", t("trashkeep.mode.site")], ["days", t("trashkeep.mode.days")], ["keep", t("trashkeep.mode.keep")]]
@@ -8438,7 +8438,7 @@ async function trashView(key) {
   const [{ spaces }, first, keep] = await Promise.all([get("/api/spaces"), get(base), get(base + "/retention")]);
   // While a period is in effect in the room, every entry says until when
   // it is kept (ADR-0270), and in its last days that it goes soon
-  // (ADR-draft-a-rooms-trash-keeps-its-own-time).
+  // (ADR-0276).
   const until = (e) => {
     if (!e.until) return "";
     // The day alone, where the reader is: the run is at night.

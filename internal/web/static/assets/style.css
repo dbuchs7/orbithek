@@ -3182,5 +3182,5 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .manual .pm-image.pm-image-left + p { min-height: 40px; margin: 0 0 8px; display: flex; align-items: center; }
 .manual .ProseMirror h1, .manual .ProseMirror h2, .manual .ProseMirror h3 { clear: both; }
 
-/* An entry of the trash in its last days (ADR-draft-a-rooms-trash-keeps-its-own-time). */
+/* An entry of the trash in its last days (ADR-0276). */
 .trash-soon { color: var(--danger); font-weight: 600; }

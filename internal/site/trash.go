@@ -56,7 +56,7 @@ func (s *Settings) SetTrashRetention(actor string, r TrashRetention) error {
 }
 
 // The ways a room's trash relates to the site's period
-// (ADR-draft-a-rooms-trash-keeps-its-own-time).
+// (ADR-0276).
 const (
 	// TrashAsSite follows the site's period; it is what a room does until
 	// its administrators say otherwise.

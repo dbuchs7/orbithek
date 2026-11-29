@@ -64,7 +64,7 @@ func TestTheTrashKeepsItemsForATime(t *testing.T) {
 
 // A room's trash keeps its own time: its administrators set a period of
 // its own or keep everything, whatever the site does, and its entries say
-// when they go (ADR-draft-a-rooms-trash-keeps-its-own-time).
+// when they go (ADR-0276).
 func TestARoomsTrashKeepsItsOwnTime(t *testing.T) {
 	w := newWorld(t)
 	b := w.bert
