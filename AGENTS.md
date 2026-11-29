@@ -561,6 +561,7 @@ Update this section whenever a top-level directory is added.
    no drive-by refactoring.
 7. **Say what changes in [`CHANGELOG.md`](CHANGELOG.md).** A pull request that changes what people or operators see or rely on adds one line under *Unreleased*, beneath `Security`, `Added`, `Changed`, `Fixed` or `Removed`: what changes for them, in the product's own terms, with the decision record if there is one, and a change of an interface marked in bold (`**API:**`).
    Refactoring, tests and records without an effect need none.
+   The job `Manual (user-visible changes)` holds a pull request to it: one that changes what ships — a Go file under `cmd/orbithek/` or `internal/` that is no test, a file under `internal/web/static/`, `Dockerfile` or `compose.yaml` — changes `CHANGELOG.md`, or its description holds a line of its own `Changelog: not needed — <reason>` (ADR-0275).
    Heading *Unreleased* with a version is part of cutting a release and the maintainer's (ADR-0269).
 
 ## Parallel pull requests and merge conflicts

@@ -11,7 +11,8 @@
 //
 // Check C, in pictures.go, holds the manual's pictures to the same: a pull
 // request that changes what a picture shows takes it again, or says why it
-// need not (ADR-0254).
+// need not (ADR-0254). Check D, in changelog.go, asks a pull request that
+// changes what ships for a line in CHANGELOG.md.
 package manualcheck
 
 import (
@@ -75,6 +76,12 @@ type Report struct {
 	// need not be, if any.
 	Stale          []StalePicture
 	PicturesReason string
+	// Shipped lists the changed files that ship; Logged says that the
+	// changelog is changed too, and ChangelogReason is the description's
+	// reason why it need not be, if any.
+	Shipped         []string
+	Logged          bool
+	ChangelogReason string
 }
 
 // Visible reports whether the pull request changes what people see.
@@ -94,8 +101,14 @@ func (r Report) PicturesOK() bool {
 	return len(r.Stale) == 0 || r.PicturesReason != ""
 }
 
-// OK reports whether the pull request passes both checks.
-func (r Report) OK() bool { return r.ManualOK() && r.PicturesOK() }
+// ChangelogOK reports whether the pull request passes Check D: it changes
+// nothing that ships, changes the changelog, or gives a reason.
+func (r Report) ChangelogOK() bool {
+	return len(r.Shipped) == 0 || r.Logged || r.ChangelogReason != ""
+}
+
+// OK reports whether the pull request passes every check.
+func (r Report) OK() bool { return r.ManualOK() && r.PicturesOK() && r.ChangelogOK() }
 
 // Evaluate applies the rules to a change.
 func Evaluate(c Change) (Report, error) {
@@ -126,6 +139,9 @@ func Evaluate(c Change) (Report, error) {
 	r.Reason = NotNeeded(c.Body)
 	r.Stale = StalePictures(PictureChange{Pictures: c.Pictures, Old: c.OldSources, New: c.NewSources, Keys: r.Keys, Langs: c.Langs, Changed: c.Changed})
 	r.PicturesReason = PicturesNotNeeded(c.Body)
+	r.Shipped = shipped(c.Changed)
+	r.Logged = slices.Contains(c.Changed, Changelog)
+	r.ChangelogReason = ChangelogNotNeeded(c.Body)
 	return r, nil
 }
 

@@ -104,6 +104,28 @@ func TestRun(t *testing.T) {
 	gitc("commit", "-q", "-m", "server")
 	check("server code", "", true, "changes nothing people see")
 
+	// Check D: server code ships, so the changelog gets a line or the
+	// description a reason.
+	inDir(t, dir, func() {
+		var out bytes.Buffer
+		if v, err := run(&out, base, "HEAD", ""); err != nil || v.changelog || !strings.Contains(out.String(), "internal/item/x.go") {
+			t.Errorf("code without a changelog line: %+v, %v\n%s", v, err, out.String())
+		}
+		out.Reset()
+		if v, err := run(&out, base, "HEAD", writeBody(t, "Changelog: not needed — a refactoring\n")); err != nil || !v.changelog || !strings.Contains(out.String(), "a refactoring") {
+			t.Errorf("code with a reason: %+v, %v\n%s", v, err, out.String())
+		}
+	})
+	write(manualcheck.Changelog, "# Changelog\n\n## Unreleased\n\n### Added\n\n- x\n")
+	gitc("add", "-A")
+	gitc("commit", "-q", "-m", "changelog")
+	inDir(t, dir, func() {
+		var out bytes.Buffer
+		if v, err := run(&out, base, "HEAD", ""); err != nil || !v.changelog || !strings.Contains(out.String(), "and the changelog too") {
+			t.Errorf("code with a changelog line: %+v, %v\n%s", v, err, out.String())
+		}
+	})
+
 	// A new label, a route, a view and a module, without the manuals.
 	write(manualcheck.Catalogue, "export default {\n  \"$name\": \"English\",\n  \"common.close\": \"Close\",\n  \"present.open\": \"Presentation window\"\n};\n")
 	write(manualcheck.Shell, "switch (section) {\n  case \"album\": return albumView();\n  case \"present\": return presentScreen();\n}\nfunction albumView() {}\nfunction presentScreen() {}\n")

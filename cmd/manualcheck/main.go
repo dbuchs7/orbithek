@@ -17,7 +17,13 @@
 // language, or its description holds a line "Pictures: not needed —
 // <reason>".
 //
-// Without -advisory a missing manual or a stale picture becomes an error
+// And Check D (ADR-0275): a pull request
+// that changes what ships — the server's code, the UI it serves, the files
+// an operator starts it with — changes CHANGELOG.md, or its description
+// holds a line "Changelog: not needed — <reason>".
+//
+// Without -advisory a missing manual, a stale picture or a missing line of
+// the changelog becomes an error
 // annotation and the command exits 1; CI runs so since the maintainer
 // switched the check to enforce (ADR-0185, ADR-0254). With -advisory the
 // result is reported but never fails: it becomes a warning annotation and
@@ -54,7 +60,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "manualcheck:", err)
 		os.Exit(2)
 	}
-	if ok.manual && ok.pictures {
+	if ok.manual && ok.pictures && ok.changelog {
 		return
 	}
 	if *advisory {
@@ -66,6 +72,9 @@ func main() {
 		if !ok.pictures {
 			fmt.Println("::warning title=Pictures of the manual not taken again (advisory)::This pull request changes what pictures of the user manual show but not the pictures. Take them again with the workflow Manual pictures (Actions → Run workflow on this branch) or e2e/manual-shots.cjs, or add a line \"Pictures: not needed — <reason>\" to the description (ADR-0254).")
 		}
+		if !ok.changelog {
+			fmt.Println("::warning title=Changelog not updated (advisory)::" + changelogHint)
+		}
 		return
 	}
 	// The same as errors: shown on the run and the pull request, and the
@@ -76,11 +85,17 @@ func main() {
 	if !ok.pictures {
 		fmt.Println("::error title=Pictures of the manual not taken again::This pull request changes what pictures of the user manual show but not the pictures. Take them again with the workflow Manual pictures (Actions → Run workflow on this branch) or e2e/manual-shots.cjs, or add a line \"Pictures: not needed — <reason>\" to the description (ADR-0254).")
 	}
+	if !ok.changelog {
+		fmt.Println("::error title=Changelog not updated::" + changelogHint)
+	}
 	os.Exit(1)
 }
 
+// changelogHint is what the annotation of Check D says.
+const changelogHint = "This pull request changes what ships but not CHANGELOG.md. Add a line under Unreleased, or add a line \"Changelog: not needed — <reason>\" to the description (ADR-0275)."
+
 // verdict says which checks a pull request passes.
-type verdict struct{ manual, pictures bool }
+type verdict struct{ manual, pictures, changelog bool }
 
 // run reads the change between base and head from git, applies the rules
 // and writes the report to w. It reports which checks the pull request
@@ -148,7 +163,8 @@ func run(w io.Writer, base, head, prBodyFile string) (verdict, error) {
 	}
 	report(w, r)
 	reportPictures(w, r)
-	return verdict{manual: r.ManualOK(), pictures: r.PicturesOK()}, nil
+	reportChangelog(w, r)
+	return verdict{manual: r.ManualOK(), pictures: r.PicturesOK(), changelog: r.ChangelogOK()}, nil
 }
 
 // readPictures reads the manual's pictures and what they show at head, the
@@ -203,6 +219,23 @@ func reportPictures(w io.Writer, r manualcheck.Report) {
 		fmt.Fprintln(w, "      Take them again: on GitHub, Actions → Manual pictures → Run workflow on this branch; or e2e/manual-shots.cjs, then")
 		fmt.Fprintln(w, "      e2e/shrink-pictures.py. Or add a line of its own to the description:")
 		fmt.Fprintln(w, "      Pictures: not needed — <reason>")
+	}
+}
+
+// reportChangelog writes the verdict of Check D.
+func reportChangelog(w io.Writer, r manualcheck.Report) {
+	switch {
+	case len(r.Shipped) == 0:
+		fmt.Fprintln(w, "ok    the pull request changes nothing that ships, so the changelog needs no line")
+	case r.Logged:
+		fmt.Fprintln(w, "ok    the pull request changes what ships, and the changelog too")
+	case r.ChangelogReason != "":
+		fmt.Fprintf(w, "ok    the description says the changelog needs no line: %s\n", r.ChangelogReason)
+	default:
+		fmt.Fprintln(w, "FAIL  the pull request changes what ships but not "+manualcheck.Changelog+":")
+		list(w, "files that ship", r.Shipped)
+		fmt.Fprintln(w, "      Add a line under Unreleased, or add a line of its own to the pull request description:")
+		fmt.Fprintln(w, "      Changelog: not needed — <reason>")
 	}
 }
 

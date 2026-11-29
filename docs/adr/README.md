@@ -287,3 +287,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0272](0272-a-master-key-protects-the-keys-file.md) | A master key protects the keys file at rest | Accepted | Partial |
 | [0273](0273-a-change-of-type-keeps-the-state.md) | A change of type keeps the state, and is refused when it cannot | Proposed | Partial |
 | [0274](0274-a-backup-is-read-with-its-passphrase.md) | A backup is read with its passphrase alone, also under a master key | Proposed | Partial |
+| [0275](0275-a-pull-request-says-what-changes.md) | The manual check asks for a line in the changelog | Proposed | Partial |
