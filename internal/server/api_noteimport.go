@@ -24,11 +24,11 @@ import (
 func noteImportRoutes(h itemHandlers) []Route {
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/imports", Summary: "The imports of notes into the room by name, with the pages of each the caller may read, so a re-run repeats a name (room administrators)",
-			Handler: http.HandlerFunc(h.noteImports)},
+			Handler: http.HandlerFunc(h.noteImports), Response: noteImportsAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/imports/notes", Summary: "Import a ZIP archive of notes into the room: a folder of Markdown files or a workspace export of Markdown and CSV, as the body (application/octet-stream); " +
 			"name names the import, which a re-run repeats to update what it made; type is the type of the pages (page when absent), rowType that of a database's rows; " +
 			"dryRun=true only reports what a run would do; lang is the language of the words the import writes (room administrators)",
-			Handler: http.HandlerFunc(h.importNotes)},
+			Handler: http.HandlerFunc(h.importNotes), Response: noteimport.Report{}},
 	}
 }
 

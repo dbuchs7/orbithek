@@ -194,9 +194,7 @@ func (h itemHandlers) markCopyAsGiven(r *http.Request, id item.ID, a *item.Attac
 // photo data was recorded has its data read from the file now and
 // recorded with the choice.
 func (h itemHandlers) setPlacePrivate(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Private bool `json:"private"`
-	}
+	var req setPlacePrivateRequest
 	if !decode(w, r, &req) {
 		return
 	}

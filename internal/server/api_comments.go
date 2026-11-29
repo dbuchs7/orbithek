@@ -15,10 +15,10 @@ import (
 // reading its comments; the item model decides who may write.
 func commentRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/comments", Summary: "Comments on what one watches, one's own and those mentioning one by @username, newest first; only narrows to watched, mine or mentions; filtered by q and space; paged by offset (ADR-0063)", Handler: http.HandlerFunc(h.commentFeed)},
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/comments", Summary: "The item's comments, oldest first, paged", Handler: http.HandlerFunc(h.listComments)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/comments", Summary: "Comment on the item", Handler: http.HandlerFunc(h.addComment)},
-		{Method: http.MethodPut, Pattern: "/api/items/{ref}/comments/{id}", Summary: "Edit one's own comment", Handler: http.HandlerFunc(h.editComment)},
+		{Method: http.MethodGet, Pattern: "/api/comments", Summary: "Comments on what one watches, one's own and those mentioning one by @username, newest first; only narrows to watched, mine or mentions; filtered by q and space; paged by offset (ADR-0063)", Handler: http.HandlerFunc(h.commentFeed), Response: commentFeedAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/comments", Summary: "The item's comments, oldest first, paged", Handler: http.HandlerFunc(h.listComments), Response: listCommentsAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/comments", Summary: "Comment on the item", Handler: http.HandlerFunc(h.addComment), Response: map[string]commentJSON{}, Request: newCommentJSON{}},
+		{Method: http.MethodPut, Pattern: "/api/items/{ref}/comments/{id}", Summary: "Edit one's own comment", Handler: http.HandlerFunc(h.editComment), Response: map[string]commentJSON{}, Request: commentTextJSON{}},
 		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/comments/{id}", Summary: "Delete one's own comment, or any as a space administrator", Handler: http.HandlerFunc(h.deleteComment)},
 		{Method: http.MethodPut, Pattern: "/api/items/{ref}/comments/{id}/resolved", Summary: "Mark a comment thread done (ADR-0047)", Handler: h.resolveComment(true)},
 		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/comments/{id}/resolved", Summary: "Open a comment thread again (ADR-0047)", Handler: h.resolveComment(false)},

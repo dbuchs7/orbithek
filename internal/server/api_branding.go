@@ -27,9 +27,9 @@ func brandingRoutes(d Deps) []Route {
 		{Method: http.MethodGet, Pattern: "/branding.css", Summary: "The corporate design as a stylesheet over the UI's own", Access: Public, Handler: http.HandlerFunc(h.brandingCSS)},
 		{Method: http.MethodGet, Pattern: "/theme-dark.css", Summary: "The UI's dark scheme, linked for dark system settings; empty when the installation's own stylesheet turns it off (ADR-0070)", Access: Public, Handler: http.HandlerFunc(h.darkCSS)},
 		{Method: http.MethodGet, Pattern: "/branding/{asset}", Summary: "A file of the corporate design: logo, background or font", Access: Public, Handler: http.HandlerFunc(h.brandingAsset)},
-		{Method: http.MethodGet, Pattern: "/branding.json", Summary: "The corporate design: name, colours, font, own stylesheet, and which files it has", Access: Public, Handler: http.HandlerFunc(h.getBranding)},
-		{Method: http.MethodPut, Pattern: "/api/branding", Summary: "Set the corporate design (administrators)", Handler: http.HandlerFunc(h.setBranding)},
-		{Method: http.MethodPut, Pattern: "/api/branding/{asset}", Summary: "Set the logo, background image or font file (administrators; the body is the file, application/octet-stream)", Handler: http.HandlerFunc(h.setBrandingAsset)},
+		{Method: http.MethodGet, Pattern: "/branding.json", Summary: "The corporate design: name, colours, font, own stylesheet, and which files it has", Access: Public, Handler: http.HandlerFunc(h.getBranding), Response: brandingJSON{}},
+		{Method: http.MethodPut, Pattern: "/api/branding", Summary: "Set the corporate design (administrators)", Handler: http.HandlerFunc(h.setBranding), Response: brandingJSON{}, Request: site.Design{}},
+		{Method: http.MethodPut, Pattern: "/api/branding/{asset}", Summary: "Set the logo, background image or font file (administrators; the body is the file, application/octet-stream)", Handler: http.HandlerFunc(h.setBrandingAsset), Response: brandingJSON{}},
 		{Method: http.MethodDelete, Pattern: "/api/branding/{asset}", Summary: "Remove the logo, background image or font file (administrators)", Handler: http.HandlerFunc(h.removeBrandingAsset)},
 	}
 }

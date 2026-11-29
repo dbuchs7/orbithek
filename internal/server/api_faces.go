@@ -27,12 +27,12 @@ import (
 // faceRoutes are the routes of faces and persons.
 func faceRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/faces", Summary: "Set the faces found on one version of a picture (faces: x, y, w and h as fractions of the picture from its top left corner, person, and vector, 128 numbers computed to recognise it, kept only while recognition is on) and mark it as searched; who may edit the item may (ADR-0194)", Handler: http.HandlerFunc(h.setFaces)},
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/faces/suggestions", Summary: "Names suggested for the unnamed faces of a picture, from the named faces of the pictures one may read that resemble them (index, person, distance); only while recognition is on, for who may edit the item (ADR-0194)", Handler: http.HandlerFunc(h.faceSuggestions)},
-		{Method: http.MethodGet, Pattern: "/api/album/people/suggestions", Summary: "The pictures one may edit, in space or every space, whose unnamed faces resemble the named faces of person more than those of anyone else, most alike first: item, attachment, faces (all faces of the picture, without vectors) and matches (index and distance of the faces suggested), at most limit pictures (default 60, at most 200) and their total; only while recognition is on (ADR-0199)", Handler: http.HandlerFunc(h.personSuggestions)},
-		{Method: http.MethodGet, Pattern: "/api/album/people", Summary: "The persons named on the pictures one may read, by name: name, pictures (how many show them) and the newest picture with the face as a cover (space)", Handler: http.HandlerFunc(h.albumPeople)},
-		{Method: http.MethodGet, Pattern: "/api/settings/faces", Summary: "Whether faces are recognised: recognition (administrators)", Handler: http.HandlerFunc(h.faceSettings)},
-		{Method: http.MethodPut, Pattern: "/api/settings/faces", Summary: "Turn the recognition of faces on or off (recognition); turning it off forgets every vector computed of a face (administrators)", Handler: http.HandlerFunc(h.setFaceSettings)},
+		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/faces", Summary: "Set the faces found on one version of a picture (faces: x, y, w and h as fractions of the picture from its top left corner, person, and vector, 128 numbers computed to recognise it, kept only while recognition is on) and mark it as searched; who may edit the item may (ADR-0194)", Handler: http.HandlerFunc(h.setFaces), Response: setFacesAnswer{}, Request: setFacesRequest{}},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/faces/suggestions", Summary: "Names suggested for the unnamed faces of a picture, from the named faces of the pictures one may read that resemble them (index, person, distance); only while recognition is on, for who may edit the item (ADR-0194)", Handler: http.HandlerFunc(h.faceSuggestions), Response: faceSuggestionsAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/people/suggestions", Summary: "The pictures one may edit, in space or every space, whose unnamed faces resemble the named faces of person more than those of anyone else, most alike first: item, attachment, faces (all faces of the picture, without vectors) and matches (index and distance of the faces suggested), at most limit pictures (default 60, at most 200) and their total; only while recognition is on (ADR-0199)", Handler: http.HandlerFunc(h.personSuggestions), Response: personSuggestionsAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/people", Summary: "The persons named on the pictures one may read, by name: name, pictures (how many show them) and the newest picture with the face as a cover (space)", Handler: http.HandlerFunc(h.albumPeople), Response: albumPeopleAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/settings/faces", Summary: "Whether faces are recognised: recognition (administrators)", Handler: http.HandlerFunc(h.faceSettings), Response: faceSettingsAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/settings/faces", Summary: "Turn the recognition of faces on or off (recognition); turning it off forgets every vector computed of a face (administrators)", Handler: http.HandlerFunc(h.setFaceSettings), Response: setFaceSettingsAnswer{}, Request: setFaceSettingsRequest{}},
 	}
 }
 
@@ -66,9 +66,7 @@ func (h itemHandlers) recognition() bool {
 // recognition is on; a face sent without one keeps the vector of the face
 // of the same box it had, so naming a face keeps what recognises it.
 func (h itemHandlers) setFaces(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Faces []faceJSON `json:"faces"`
-	}
+	var req setFacesRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -431,9 +429,7 @@ func (h itemHandlers) setFaceSettings(w http.ResponseWriter, r *http.Request) {
 	if !h.adminOnly(w, r) {
 		return
 	}
-	var req struct {
-		Recognition bool `json:"recognition"`
-	}
+	var req setFaceSettingsRequest
 	if !decode(w, r, &req) {
 		return
 	}

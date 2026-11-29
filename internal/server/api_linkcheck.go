@@ -42,8 +42,8 @@ type linkReport struct {
 
 func linkCheckRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/linkcheck", Summary: "The latest link check of a space: its broken links that one may read", Handler: http.HandlerFunc(h.linkReport)},
-		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/linkcheck", Summary: "Check the web links of a space (space administrators; off unless OT_LINKCHECK=on)", Handler: http.HandlerFunc(h.startLinkCheck)},
+		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/linkcheck", Summary: "The latest link check of a space: its broken links that one may read", Handler: http.HandlerFunc(h.linkReport), Response: linkReportAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/linkcheck", Summary: "Check the web links of a space (space administrators; off unless OT_LINKCHECK=on)", Handler: http.HandlerFunc(h.startLinkCheck), Response: startLinkCheckAnswer{}},
 	}
 }
 

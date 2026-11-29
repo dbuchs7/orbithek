@@ -13,10 +13,10 @@ import (
 func spaceTrashRoutes(h itemHandlers) []Route {
 	return []Route{
 		{Method: http.MethodDelete, Pattern: "/api/spaces/{space}", Summary: "Put a space with everything in it into the trash, out of everyone's sight (administrators)", Handler: http.HandlerFunc(h.trashSpace)},
-		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/trash", Summary: "The trash of a space: the readable items the trash started from, newest first, paged, each with who trashed it and when, how many readable items went with it (below) and whether the caller may restore or purge it (may) (ADR-0021)", Handler: http.HandlerFunc(h.spaceTrash)},
-		{Method: http.MethodGet, Pattern: "/api/spaces/trash", Summary: "The spaces in the trash, with how many items each holds (administrators)", Handler: http.HandlerFunc(h.trashedSpaces)},
+		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/trash", Summary: "The trash of a space: the readable items the trash started from, newest first, paged, each with who trashed it and when, how many readable items went with it (below) and whether the caller may restore or purge it (may) (ADR-0021)", Handler: http.HandlerFunc(h.spaceTrash), Response: spaceTrashAnswer2{}},
+		{Method: http.MethodGet, Pattern: "/api/spaces/trash", Summary: "The spaces in the trash, with how many items each holds (administrators)", Handler: http.HandlerFunc(h.trashedSpaces), Response: trashedSpacesAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/restore", Summary: "Bring a space back from the trash as it was (administrators)", Handler: http.HandlerFunc(h.restoreSpace)},
-		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/purge", Summary: "Delete a space in the trash for good; confirm repeats its key. Its items become tombstones and its key is not used again (administrators)", Handler: http.HandlerFunc(h.purgeSpace)},
+		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/purge", Summary: "Delete a space in the trash for good; confirm repeats its key. Its items become tombstones and its key is not used again (administrators)", Handler: http.HandlerFunc(h.purgeSpace), Request: purgeSpaceRequest{}},
 	}
 }
 
@@ -45,9 +45,7 @@ func (h itemHandlers) restoreSpace(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) purgeSpace(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Confirm string `json:"confirm"`
-	}
+	var req purgeSpaceRequest
 	if !decode(w, r, &req) {
 		return
 	}

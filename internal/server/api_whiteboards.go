@@ -126,13 +126,13 @@ func NewWhiteboards(db *storage.DB, live *collab.Hub, log *slog.Logger) *whitebo
 func whiteboardRoutes(h itemHandlers) []Route {
 	get, post := http.MethodGet, http.MethodPost
 	return []Route{
-		{Method: get, Pattern: "/api/whiteboards", Summary: "The whiteboards with a live session one may read: item, drawing (its first version) and how many take part", Handler: http.HandlerFunc(h.liveWhiteboards)},
-		{Method: post, Pattern: "/api/items/{ref}/whiteboards", Summary: "Make a whiteboard in an item one may edit: an empty drawing (title names it) at the end of the body; answers its file", Handler: http.HandlerFunc(h.createWhiteboard)},
-		{Method: get, Pattern: "/api/items/{ref}/whiteboards/{file}", Summary: "Read a whiteboard (any version of a drawing names it) as agents need it: its elements in plain terms, who holds them, the participants, timer, vote and presentation", Handler: http.HandlerFunc(h.readWhiteboard)},
-		{Method: post, Pattern: "/api/items/{ref}/whiteboards/{file}/changes", Summary: "Change a whiteboard as an agent: notes, shapes, texts, frames, arrows, new text, moves, colours, deletions and votes, all or none; answers the element each change made or changed", Handler: http.HandlerFunc(h.changeWhiteboard)},
+		{Method: get, Pattern: "/api/whiteboards", Summary: "The whiteboards with a live session one may read: item, drawing (its first version) and how many take part", Handler: http.HandlerFunc(h.liveWhiteboards), Response: liveWhiteboardsAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/whiteboards", Summary: "Make a whiteboard in an item one may edit: an empty drawing (title names it) at the end of the body; answers its file", Handler: http.HandlerFunc(h.createWhiteboard), Response: createWhiteboardAnswer{}, Request: createWhiteboardRequest{}},
+		{Method: get, Pattern: "/api/items/{ref}/whiteboards/{file}", Summary: "Read a whiteboard (any version of a drawing names it) as agents need it: its elements in plain terms, who holds them, the participants, timer, vote and presentation", Handler: http.HandlerFunc(h.readWhiteboard), Response: whiteboard.View{}},
+		{Method: post, Pattern: "/api/items/{ref}/whiteboards/{file}/changes", Summary: "Change a whiteboard as an agent: notes, shapes, texts, frames, arrows, new text, moves, colours, deletions and votes, all or none; answers the element each change made or changed", Handler: http.HandlerFunc(h.changeWhiteboard), Response: changeWhiteboardAnswer{}, Request: changeWhiteboardRequest{}},
 		{Method: get, Pattern: "/api/items/{ref}/whiteboards/{file}/live", Summary: "Join a whiteboard's live session: a stream of server-sent events, starting with a snapshot", Handler: http.HandlerFunc(h.whiteboardEvents)},
-		{Method: post, Pattern: "/api/items/{ref}/whiteboards/{file}/live", Summary: "Send operations in a whiteboard's live session: put, file, lock, release, pointer, background, timer, vote, present, frame, view, comments, save", Handler: http.HandlerFunc(h.whiteboardOps)},
-		{Method: post, Pattern: "/api/items/{ref}/whiteboards/{file}/checkpoints", Summary: "Store the picture the keeper drew for a checkpoint (client, token; the body is the PNG, application/octet-stream); the server writes the scene into it", Handler: http.HandlerFunc(h.whiteboardCheckpoint)},
+		{Method: post, Pattern: "/api/items/{ref}/whiteboards/{file}/live", Summary: "Send operations in a whiteboard's live session: put, file, lock, release, pointer, background, timer, vote, present, frame, view, comments, save", Handler: http.HandlerFunc(h.whiteboardOps), Response: whiteboard.Result{}, Request: whiteboardOpsRequest{}},
+		{Method: post, Pattern: "/api/items/{ref}/whiteboards/{file}/checkpoints", Summary: "Store the picture the keeper drew for a checkpoint (client, token; the body is the PNG, application/octet-stream); the server writes the scene into it", Handler: http.HandlerFunc(h.whiteboardCheckpoint), Response: whiteboard.Saved{}},
 	}
 }
 
@@ -225,9 +225,7 @@ func whiteboardName(title string) string {
 }
 
 func (h itemHandlers) createWhiteboard(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Title string `json:"title"`
-	}
+	var req createWhiteboardRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -301,9 +299,7 @@ func (h itemHandlers) readWhiteboard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) changeWhiteboard(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Changes []whiteboard.Change `json:"changes"`
-	}
+	var req changeWhiteboardRequest
 	if err := readJSONUpTo(w, r, &req, budget.Get().WhiteboardRequestBytes); err != nil {
 		badRequest(w, err)
 		return
@@ -379,10 +375,7 @@ func (h itemHandlers) whiteboardEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) whiteboardOps(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Client string          `json:"client"`
-		Ops    []whiteboard.Op `json:"ops"`
-	}
+	var req whiteboardOpsRequest
 	if err := readJSONUpTo(w, r, &req, budget.Get().WhiteboardRequestBytes); err != nil {
 		badRequest(w, err)
 		return

@@ -12,7 +12,7 @@ import (
 // copyRoutes copy a page, with its child pages if asked (ADR-0067).
 func copyRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/copy", Summary: "Copy the item to space and parent, under title, with its child pages when children is true: body, properties, labels, access and files; not comments or history", Handler: http.HandlerFunc(h.copyItem)},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/copy", Summary: "Copy the item to space and parent, under title, with its child pages when children is true: body, properties, labels, access and files; not comments or history", Handler: http.HandlerFunc(h.copyItem), Response: copyItemAnswer{}, Request: copyItemRequest{}},
 	}
 }
 
@@ -24,12 +24,7 @@ type copyTask struct {
 }
 
 func (h itemHandlers) copyItem(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Space    string  `json:"space"`
-		Parent   item.ID `json:"parent"`
-		Title    string  `json:"title"`
-		Children bool    `json:"children"`
-	}
+	var req copyItemRequest
 	if !decode(w, r, &req) {
 		return
 	}

@@ -19,12 +19,12 @@ import (
 func regulationRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/regulations", Summary: "The data protection regulations: categories, indicators, link, whether a document is attached", Handler: http.HandlerFunc(h.regulations)},
-		{Method: http.MethodGet, Pattern: "/api/regulations/templates", Summary: "Regulations to adopt: the Swiss Data Protection Act and the GDPR (administrators)", Handler: http.HandlerFunc(h.regulationTemplates)},
-		{Method: http.MethodPut, Pattern: "/api/regulations/{id}", Summary: "Add or replace a regulation (administrators)", Handler: http.HandlerFunc(h.setRegulation)},
+		{Method: http.MethodGet, Pattern: "/api/regulations", Summary: "The data protection regulations: categories, indicators, link, whether a document is attached", Handler: http.HandlerFunc(h.regulations), Response: regulationsAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/regulations/templates", Summary: "Regulations to adopt: the Swiss Data Protection Act and the GDPR (administrators)", Handler: http.HandlerFunc(h.regulationTemplates), Response: regulationTemplatesAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/regulations/{id}", Summary: "Add or replace a regulation (administrators)", Handler: http.HandlerFunc(h.setRegulation), Response: setRegulationAnswer{}, Request: site.Regulation{}},
 		{Method: http.MethodDelete, Pattern: "/api/regulations/{id}", Summary: "Remove a regulation and its document (administrators)", Handler: http.HandlerFunc(h.removeRegulation)},
 		{Method: http.MethodGet, Pattern: "/api/regulations/{id}/document", Summary: "The attached text of a regulation, a PDF", Handler: http.HandlerFunc(h.regulationDocument)},
-		{Method: http.MethodPut, Pattern: "/api/regulations/{id}/document", Summary: "Attach the text of a regulation, a PDF (administrators; the body is the file, application/octet-stream)", Handler: http.HandlerFunc(h.setRegulationDocument)},
+		{Method: http.MethodPut, Pattern: "/api/regulations/{id}/document", Summary: "Attach the text of a regulation, a PDF (administrators; the body is the file, application/octet-stream)", Handler: http.HandlerFunc(h.setRegulationDocument), Response: setRegulationDocumentAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/regulations/{id}/document", Summary: "Remove the attached text of a regulation (administrators)", Handler: http.HandlerFunc(h.removeRegulationDocument)},
 	}
 }

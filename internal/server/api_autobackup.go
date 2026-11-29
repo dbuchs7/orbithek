@@ -21,10 +21,10 @@ import (
 func autoBackupRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/backups", Summary: "The schedule of automatic backups, the last runs and the versions at the destination (administrators)", Handler: http.HandlerFunc(h.autoBackups)},
-		{Method: http.MethodPut, Pattern: "/api/backups/settings", Summary: "Set the schedule and destination of automatic backups; secrets come from the environment (administrators)", Handler: http.HandlerFunc(h.setAutoBackups)},
-		{Method: http.MethodPost, Pattern: "/api/backups/run", Summary: "Take a full or incremental backup to the destination now, in the background (administrators)", Handler: http.HandlerFunc(h.runAutoBackup)},
-		{Method: http.MethodPost, Pattern: "/api/backups/check", Summary: "Try a destination: store, list and delete a small file there (administrators)", Handler: http.HandlerFunc(h.checkBackupDestination)},
+		{Method: http.MethodGet, Pattern: "/api/backups", Summary: "The schedule of automatic backups, the last runs and the versions at the destination (administrators)", Handler: http.HandlerFunc(h.autoBackups), Response: autoBackupsAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/backups/settings", Summary: "Set the schedule and destination of automatic backups; secrets come from the environment (administrators)", Handler: http.HandlerFunc(h.setAutoBackups), Response: site.Backup{}, Request: site.Backup{}},
+		{Method: http.MethodPost, Pattern: "/api/backups/run", Summary: "Take a full or incremental backup to the destination now, in the background (administrators)", Handler: http.HandlerFunc(h.runAutoBackup), Request: runAutoBackupRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/backups/check", Summary: "Try a destination: store, list and delete a small file there (administrators)", Handler: http.HandlerFunc(h.checkBackupDestination), Response: checkBackupDestinationAnswer{}, Request: checkBackupDestinationRequest{}},
 	}
 }
 
@@ -88,9 +88,7 @@ func (h authHandlers) runAutoBackup(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Kind string `json:"kind"`
-	}
+	var req runAutoBackupRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return
@@ -124,9 +122,7 @@ func (h authHandlers) checkBackupDestination(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	var req struct {
-		Destination string `json:"destination"`
-	}
+	var req checkBackupDestinationRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return

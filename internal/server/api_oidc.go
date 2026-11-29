@@ -190,8 +190,8 @@ func (h oidcHandlers) callback(w http.ResponseWriter, r *http.Request) {
 func signInRoutes(d Deps) []Route {
 	h := signInHandlers{authHandlers: authHandlers{d: d}}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/settings/sign-in", Summary: "Whether a first sign-in through single sign-on creates an account without roles, and whether a provider is configured (administrators)", Handler: http.HandlerFunc(h.settings)},
-		{Method: http.MethodPut, Pattern: "/api/settings/sign-in", Summary: "Let a first sign-in through single sign-on create an account, or allow only identities linked to an account: newAccounts (administrators)", Handler: http.HandlerFunc(h.setSettings)},
+		{Method: http.MethodGet, Pattern: "/api/settings/sign-in", Summary: "Whether a first sign-in through single sign-on creates an account without roles, and whether a provider is configured (administrators)", Handler: http.HandlerFunc(h.settings), Response: settingsAnswer2{}},
+		{Method: http.MethodPut, Pattern: "/api/settings/sign-in", Summary: "Let a first sign-in through single sign-on create an account, or allow only identities linked to an account: newAccounts (administrators)", Handler: http.HandlerFunc(h.setSettings), Response: setSettingsAnswer2{}, Request: signInSettings{}},
 	}
 }
 

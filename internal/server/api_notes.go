@@ -11,10 +11,10 @@ import (
 // person reads and changes only their own, on items they may read.
 func noteRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/notes", Summary: "One's own personal notes on every item one may still read, oldest first, with the item's key and title", Handler: http.HandlerFunc(h.myNotes)},
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/notes", Summary: "One's own personal notes on the item; no one else's are ever shown", Handler: http.HandlerFunc(h.itemNotes)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/notes", Summary: "Make a personal note on a passage of the item (anchor: quote, prefix, suffix; text), seen by no one else", Handler: http.HandlerFunc(h.addNote)},
-		{Method: http.MethodPut, Pattern: "/api/items/{ref}/notes/{id}", Summary: "Change the text of one's own note", Handler: http.HandlerFunc(h.editNote)},
+		{Method: http.MethodGet, Pattern: "/api/notes", Summary: "One's own personal notes on every item one may still read, oldest first, with the item's key and title", Handler: http.HandlerFunc(h.myNotes), Response: myNotesAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/notes", Summary: "One's own personal notes on the item; no one else's are ever shown", Handler: http.HandlerFunc(h.itemNotes), Response: itemNotesAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/notes", Summary: "Make a personal note on a passage of the item (anchor: quote, prefix, suffix; text), seen by no one else", Handler: http.HandlerFunc(h.addNote), Response: map[string]notes.Note{}, Request: addNoteRequest{}},
+		{Method: http.MethodPut, Pattern: "/api/items/{ref}/notes/{id}", Summary: "Change the text of one's own note", Handler: http.HandlerFunc(h.editNote), Response: map[string]notes.Note{}, Request: editNoteRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/notes/{id}", Summary: "Delete one's own note", Handler: http.HandlerFunc(h.removeNote)},
 	}
 }
@@ -63,10 +63,7 @@ func (h itemHandlers) noteChange(w http.ResponseWriter, r *http.Request, status 
 }
 
 func (h itemHandlers) addNote(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Anchor notes.Anchor `json:"anchor"`
-		Text   string       `json:"text"`
-	}
+	var req addNoteRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -80,9 +77,7 @@ func (h itemHandlers) addNote(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) editNote(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Text string `json:"text"`
-	}
+	var req editNoteRequest
 	if !decode(w, r, &req) {
 		return
 	}

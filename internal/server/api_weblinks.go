@@ -49,14 +49,14 @@ const (
 
 func webLinkRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/linkpreview", Summary: "Whether the server reads what web pages say about themselves (OT_LINK_PREVIEWS, ADR-0208)", Handler: http.HandlerFunc(h.previewsOn)},
+		{Method: http.MethodGet, Pattern: "/api/linkpreview", Summary: "Whether the server reads what web pages say about themselves (OT_LINK_PREVIEWS, ADR-0208)", Handler: http.HandlerFunc(h.previewsOn), Response: map[string]bool{}},
 		{Method: http.MethodPost, Pattern: "/api/linkpreview", Summary: "What the web page at url says about itself: title, description, site, picture, canonical address, author, day of publication; " +
-			"only public addresses, nothing is kept (off unless OT_LINK_PREVIEWS=on)", Handler: http.HandlerFunc(h.preview)},
+			"only public addresses, nothing is kept (off unless OT_LINK_PREVIEWS=on)", Handler: http.HandlerFunc(h.preview), Response: linkpreview.Page{}, Request: previewRequest{}},
 		{Method: http.MethodPost, Pattern: "/api/weblinks", Summary: "Save a web page as a web link item in space, below parent: url, title (else the page's), quote (the text one keeps, as quotes of its body) and text " +
-			"(the page's main text into its body); with OT_LINK_PREVIEWS=on its fields and picture come from the page; the ready-made type weblink is defined when there is none (ADR-0208)", Handler: http.HandlerFunc(h.saveWebLink)},
+			"(the page's main text into its body); with OT_LINK_PREVIEWS=on its fields and picture come from the page; the ready-made type weblink is defined when there is none (ADR-0208)", Handler: http.HandlerFunc(h.saveWebLink), Response: saveWebLinkAnswer{}, Request: saveWebLinkRequest{}},
 		{Method: http.MethodPost, Pattern: "/api/items/{ref}/weblink", Summary: "Read the page of the item's url field again: its fields site, description, author and published, where the type has them, and its picture, " +
-			"a new version when it changed; text takes the page's main text below the body (off unless OT_LINK_PREVIEWS=on)", Handler: http.HandlerFunc(h.readWebLinkAgain)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/body/blocks", Summary: "Add blocks at the end of the body, as one reads it, in one step; refused while people edit it in a live session (ADR-0209)", Handler: http.HandlerFunc(h.appendBlocks)},
+			"a new version when it changed; text takes the page's main text below the body (off unless OT_LINK_PREVIEWS=on)", Handler: http.HandlerFunc(h.readWebLinkAgain), Response: readWebLinkAgainAnswer{}, Request: readWebLinkAgainRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/body/blocks", Summary: "Add blocks at the end of the body, as one reads it, in one step; refused while people edit it in a live session (ADR-0209)", Handler: http.HandlerFunc(h.appendBlocks), Response: itemAnswer{}, Request: appendBlocksRequest{}},
 	}
 }
 
@@ -83,9 +83,7 @@ func previewFailed(w http.ResponseWriter, err error) {
 }
 
 func (h itemHandlers) preview(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		URL string `json:"url"`
-	}
+	var req previewRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -183,14 +181,7 @@ func (h itemHandlers) keepPicture(r *http.Request, id item.ID, data []byte, prev
 }
 
 func (h itemHandlers) saveWebLink(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		URL    string  `json:"url"`
-		Space  string  `json:"space"`
-		Parent item.ID `json:"parent"`
-		Title  string  `json:"title"`
-		Quote  string  `json:"quote"`
-		Text   bool    `json:"text"`
-	}
+	var req saveWebLinkRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -304,9 +295,7 @@ func (h itemHandlers) webLinkOf(r *http.Request) (item.Item, item.TypeDef, strin
 }
 
 func (h itemHandlers) readWebLinkAgain(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Text bool `json:"text"`
-	}
+	var req readWebLinkAgainRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -397,9 +386,7 @@ func (h itemHandlers) readWebLinkAgain(w http.ResponseWriter, r *http.Request) {
 // store's lock, so nothing written in between is lost. Who does not read
 // every protected passage cannot change the text (ADR-0088).
 func (h itemHandlers) appendBlocks(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Blocks []blockJSON `json:"blocks"`
-	}
+	var req appendBlocksRequest
 	if !decodeLarge(w, r, &req) {
 		return
 	}

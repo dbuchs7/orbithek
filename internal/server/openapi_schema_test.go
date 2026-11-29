@@ -57,8 +57,9 @@ func TestTheDescriptionDerivesSchemasFromTheHandlersTypes(t *testing.T) {
 		}
 	}
 
-	// A route that names no types says nothing of its body.
-	get := field(doc, "paths", "/api/items/{ref}", "get").(map[string]any)
+	// A route that names no types — it answers a picture, not JSON — says
+	// nothing of its body.
+	get := field(doc, "paths", "/api/spaces/{space}/icon", "get").(map[string]any)
 	if get["requestBody"] != nil || get["responses"] != nil {
 		t.Errorf("a route without types describes %v", get)
 	}

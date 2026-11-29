@@ -35,11 +35,11 @@ func calendarRoutes(d Deps) []Route {
 		h.log = slog.New(slog.DiscardHandler)
 	}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/me/calendar-views", Summary: "List one's saved calendar views", Handler: http.HandlerFunc(h.list)},
-		{Method: http.MethodPost, Pattern: "/api/me/calendar-views", Summary: "Save a calendar view under a name", Handler: http.HandlerFunc(h.create)},
-		{Method: http.MethodPut, Pattern: "/api/me/calendar-views/{id}", Summary: "Rename a saved calendar view or change what it shows", Handler: http.HandlerFunc(h.update)},
+		{Method: http.MethodGet, Pattern: "/api/me/calendar-views", Summary: "List one's saved calendar views", Handler: http.HandlerFunc(h.list), Response: listAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/me/calendar-views", Summary: "Save a calendar view under a name", Handler: http.HandlerFunc(h.create), Response: createAnswer{}, Request: viewRequest{}},
+		{Method: http.MethodPut, Pattern: "/api/me/calendar-views/{id}", Summary: "Rename a saved calendar view or change what it shows", Handler: http.HandlerFunc(h.update), Response: updateAnswer{}, Request: viewRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/me/calendar-views/{id}", Summary: "Remove a saved calendar view and its feed", Handler: http.HandlerFunc(h.remove)},
-		{Method: http.MethodPost, Pattern: "/api/me/calendar-views/{id}/feed", Summary: "Make a feed address for a saved calendar view, shown once; an earlier one stops working (refused unless OT_CALENDAR_FEEDS=on)", Handler: http.HandlerFunc(h.newFeed)},
+		{Method: http.MethodPost, Pattern: "/api/me/calendar-views/{id}/feed", Summary: "Make a feed address for a saved calendar view, shown once; an earlier one stops working (refused unless OT_CALENDAR_FEEDS=on)", Handler: http.HandlerFunc(h.newFeed), Response: newFeedAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/me/calendar-views/{id}/feed", Summary: "End the feed of a saved calendar view", Handler: http.HandlerFunc(h.revokeFeed)},
 		{Method: http.MethodGet, Pattern: "/calendar/{feed}", Summary: "A saved calendar view as iCalendar, opened by its feed's secret; it holds the key, title, time and a link of each entry its owner may read (nothing unless OT_CALENDAR_FEEDS=on)", Access: Public, Handler: http.HandlerFunc(h.feed)},
 	}

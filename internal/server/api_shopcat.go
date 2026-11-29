@@ -26,9 +26,9 @@ func shopCatalogueRoutes(d Deps) []Route {
 	}
 	h := shopCatalogueHandlers{shopHandlers: shopHandlers{d: d}, items: itemHandlers{d: d, log: log}, auth: authHandlers{d: d}}
 	return []Route{
-		{Method: http.MethodPost, Pattern: "/api/shop/types", Summary: "Administrators: define the installation types a shop's catalogue is written in, shop-catalogue and shop-product, where they are not yet defined; a type of that name already defined stays as it is", Handler: http.HandlerFunc(h.defineTypes)},
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/shop/document", Summary: "The catalogue document a shop-catalogue item would be published as — the catalogue and the shop-product items below it that one reads — or every problem that stops it", Handler: http.HandlerFunc(h.document)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/shop/publish", Summary: "Publish a shop-catalogue item at its engine with one's own grant of the shop: the engine imports the catalogue and its products, replacing what it held of them, and publishes a release; {\"dryRun\": true} asks the engine what it would do and changes nothing. Who may edit the item may publish it; the engine decides whether one maintains catalogues there", Handler: http.HandlerFunc(h.publish)},
+		{Method: http.MethodPost, Pattern: "/api/shop/types", Summary: "Administrators: define the installation types a shop's catalogue is written in, shop-catalogue and shop-product, where they are not yet defined; a type of that name already defined stays as it is", Handler: http.HandlerFunc(h.defineTypes), Response: map[string][]string{}},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/shop/document", Summary: "The catalogue document a shop-catalogue item would be published as — the catalogue and the shop-product items below it that one reads — or every problem that stops it", Handler: http.HandlerFunc(h.document), Response: documentAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/shop/publish", Summary: "Publish a shop-catalogue item at its engine with one's own grant of the shop: the engine imports the catalogue and its products, replacing what it held of them, and publishes a release; {\"dryRun\": true} asks the engine what it would do and changes nothing. Who may edit the item may publish it; the engine decides whether one maintains catalogues there", Handler: http.HandlerFunc(h.publish), Response: publishAnswer{}, Request: publishRequest{}},
 	}
 }
 
@@ -164,9 +164,7 @@ func (h shopCatalogueHandlers) document(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h shopCatalogueHandlers) publish(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		DryRun bool `json:"dryRun"`
-	}
+	var req publishRequest
 	if r.ContentLength != 0 {
 		if err := readJSON(w, r, &req); err != nil {
 			status := http.StatusBadRequest

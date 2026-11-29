@@ -188,9 +188,7 @@ func (h itemHandlers) setPlaceSettings(w http.ResponseWriter, r *http.Request) {
 	if !h.adminOnly(w, r) {
 		return
 	}
-	var req struct {
-		Search bool `json:"search"`
-	}
+	var req setPlaceSettingsRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -269,11 +267,7 @@ func (h itemHandlers) reversePlace(w http.ResponseWriter, r *http.Request) {
 // setGeotag sets where a photo was taken by hand, with the place's name
 // (ADR-0181).
 func (h itemHandlers) setGeotag(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Lat  *float64 `json:"lat"`
-		Lon  *float64 `json:"lon"`
-		Name string   `json:"name"`
-	}
+	var req setGeotagRequest
 	if !decode(w, r, &req) {
 		return
 	}
