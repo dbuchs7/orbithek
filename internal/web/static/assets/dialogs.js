@@ -65,3 +65,34 @@ export function askText(text, { value = "", ok, danger = false, password = false
 export function tell(text) {
   return open(text, { ok: t("common.close"), cancel: false, answer: () => undefined, none: undefined });
 }
+
+// showDialog shows a dialog with content of its own — a form, a picker, a
+// viewer — the way the questions above are shown
+// (ADR-draft-every-dialog-opens-and-closes-alike): it is put on the page
+// and opened modally, and once it closes it is taken off the page and the
+// focus returns to where it was. It returns leave, which closes the
+// dialog; Escape and a form with method "dialog" close it too. onClose
+// runs once when it has closed, with what leave was given, or nothing
+// when it closed by itself: there the caller frees what the dialog held
+// and answers who waits for it. focus is the element that takes the focus
+// first; without one the browser chooses.
+export function showDialog(dialog, { onClose, focus } = {}) {
+  const back = document.activeElement;
+  let left = false;
+  const finish = (value) => {
+    if (left) return;
+    left = true;
+    dialog.remove();
+    if (back && back.isConnected && typeof back.focus === "function") back.focus();
+    onClose?.(value);
+  };
+  dialog.addEventListener("close", () => finish(undefined));
+  document.body.append(dialog);
+  dialog.showModal();
+  focus?.focus();
+  return (value) => {
+    if (left) return;
+    if (dialog.open) dialog.close();
+    finish(value);
+  };
+}

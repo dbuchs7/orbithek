@@ -12,6 +12,7 @@
 // gives the focus back where it was.
 import { get } from "./api.js";
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 import { opens, rank, remember } from "./paletteparts.js";
 
@@ -70,7 +71,6 @@ export function installPalette(commands) {
 // openPalette shows the palette with the commands given.
 export function openPalette(commands) {
   if (open) return;
-  const before = document.activeElement;
   const listId = "palette-list";
   const input = h("input", { type: "text", id: "palette-input", class: "palette-input", role: "combobox", autocomplete: "off", spellcheck: "false",
     "aria-expanded": "true", "aria-controls": listId, "aria-autocomplete": "list", "aria-label": t("palette.label"), placeholder: t("palette.placeholder") });
@@ -84,13 +84,8 @@ export function openPalette(commands) {
   let timer = 0;
   let found = [];
 
-  const close = () => {
-    clearTimeout(timer);
-    dialog.close();
-    dialog.remove();
-    open = null;
-    if (before instanceof HTMLElement && before.isConnected) before.focus();
-  };
+  let leave = () => {};
+  const close = () => leave();
   const take = (o) => {
     close();
     o.run();
@@ -167,11 +162,8 @@ export function openPalette(commands) {
       if (options[active]) take(options[active]);
     }
   });
-  dialog.addEventListener("cancel", (ev) => { ev.preventDefault(); close(); });
   dialog.addEventListener("mousedown", (ev) => { if (ev.target === dialog) close(); });
-  document.body.append(dialog);
-  dialog.showModal();
+  leave = showDialog(dialog, { focus: input, onClose: () => { clearTimeout(timer); open = null; } });
   open = { focus: () => input.focus() };
   draw();
-  input.focus();
 }

@@ -13,7 +13,7 @@ import { helpLink } from "./help.js";
 import { loadForm } from "./engineviews.js";
 import { engineOnly } from "./taskparts.js";
 import { textOf, offered, partsOf, answers, orders as basketOrders, settled, listOf, statuses, lineKey, tasksByLine, tasksOf } from "./shopparts.js";
-import { askConfirm, askText } from "./dialogs.js";
+import { askConfirm, askText, showDialog } from "./dialogs.js";
 import { directoryFields, asTextFields, chosenAnswers } from "./directoryparts.js";
 import { attachDirectory } from "./directoryfield.js";
 
@@ -245,10 +245,7 @@ function productDialog(ctx, release, it, add) {
   const status = h("div", { class: "status", role: "status" });
   const actions = h("div", { class: "actions-row" });
   const dialog = h("dialog", { class: "shop-dialog", id: "shop-dialog" }, h("h2", { text: textOf(it.texts, ctx.lang) || it.id }), body, status, actions);
-  const close = () => { form?.destroy(); dialog.close(); dialog.remove(); };
-  dialog.addEventListener("cancel", (ev) => { ev.preventDefault(); close(); });
-  document.body.append(dialog);
-  dialog.showModal();
+  const close = showDialog(dialog, { onClose: () => form?.destroy() });
   const { included, options } = partsOf(release, it.id);
   const variant = it.variants?.length ? h("select", { name: "variant", id: "shop-variant" }, it.variants.map((v) => h("option", { value: v.id, text: textOf(v.texts, ctx.lang) || v.id }))) : null;
   const optionBoxes = options.map((o) => h("label", { class: "checkbox" }, h("input", { type: "checkbox", value: o.id }), " " + (textOf(o.texts, ctx.lang) || o.id)));

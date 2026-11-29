@@ -10,6 +10,7 @@ import { get, post } from "./api.js";
 import { t } from "./i18n.js";
 import { engineOnly } from "./taskparts.js";
 import { loadForm } from "./engineviews.js";
+import { showDialog } from "./dialogs.js";
 
 const pathOf = (it) => "/api/items/" + encodeURIComponent(it.id) + "/engine-task";
 const errorBox = (err) => h("p", { class: "error", role: "alert", text: err instanceof Error ? err.message : String(err) });
@@ -59,17 +60,13 @@ export function taskDialog(it, state) {
     const actions = h("div", { class: "actions-row" });
     const dialog = h("dialog", { class: "task-dialog", id: "task-dialog" },
       h("h2", { text: t("enginetask.title", { title: it.title || it.key }) }), body, status, actions);
-    const close = () => {
-      form?.destroy();
-      dialog.close();
-      dialog.remove();
-      resolve(done);
-    };
-    dialog.addEventListener("cancel", (ev) => { ev.preventDefault(); close(); });
+    let leave = () => {};
+    const close = () => leave();
     const cancel = h("button", { type: "button", class: "secondary", id: "task-dialog-cancel", text: t("common.cancel"), onclick: close });
     actions.append(cancel);
-    document.body.append(dialog);
-    dialog.showModal();
+    // However it closes, the form is freed and the caller learns whether
+    // the task was completed.
+    leave = showDialog(dialog, { onClose: () => { form?.destroy(); resolve(done); } });
 
     const send = (variables) => async (ev) => {
       const button = ev.currentTarget;
