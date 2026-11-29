@@ -87,7 +87,16 @@ func (db *DB) Snapshot() (files []SnapshotFile, err error) {
 	}
 	db.mu.Lock()
 	err = open(wal.FileName, db.log.Size())
-	if err == nil {
+	if err == nil && db.keys.master.Current != nil {
+		// Under a master key the backup takes the keys along as they are,
+		// not as the file holds them: a backup is read with its
+		// passphrase alone (ADR-draft-a-backup-is-read-with-its-passphrase).
+		var data []byte
+		if data, err = db.keys.plain(); err == nil {
+			r := bytes.NewReader(data)
+			files = append(files, SnapshotFile{Name: KeysFile, Size: int64(len(data)), R: io.NopCloser(r), At: r})
+		}
+	} else if err == nil {
 		err = open(KeysFile, db.keys.log.Size())
 	}
 	live := db.Store.LiveAttachments()

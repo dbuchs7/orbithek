@@ -28,6 +28,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 )
 
 // FileName is the name of the log file inside the data directory.
@@ -260,13 +261,33 @@ func (l *Log) Append(payload []byte) error {
 	if len(payload) > MaxRecord {
 		return fmt.Errorf("wal: record of %d bytes exceeds the limit of %d", len(payload), MaxRecord)
 	}
+	return l.write(frame(payload))
+}
+
+// frame is a record as it lies in a log: its length, the length's
+// complement, the checksum and the payload.
+func frame(payload []byte) []byte {
 	buf := make([]byte, 12+len(payload))
 	n := uint32(len(payload))
 	binary.LittleEndian.PutUint32(buf[0:4], n)
 	binary.LittleEndian.PutUint32(buf[4:8], ^n)
 	binary.LittleEndian.PutUint32(buf[8:12], crc32.Checksum(payload, crcTab))
 	copy(buf[12:], payload)
-	return l.write(buf)
+	return buf
+}
+
+// Bytes is a log holding the records given, as a file of it would read:
+// for a copy of a log that is made in memory, such as the keys a backup
+// takes along (ADR-draft-a-backup-is-read-with-its-passphrase).
+func Bytes(records [][]byte) ([]byte, error) {
+	out := slices.Clone(header)
+	for _, r := range records {
+		if len(r) > MaxRecord {
+			return nil, fmt.Errorf("wal: record of %d bytes exceeds the limit of %d", len(r), MaxRecord)
+		}
+		out = append(out, frame(r)...)
+	}
+	return out, nil
 }
 
 // write appends and syncs. A failed write is cut back, so a later append does
