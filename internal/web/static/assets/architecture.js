@@ -6,6 +6,7 @@
 // site, which the block shows as an image: the UI's policy stays as it is,
 // and the picture runs nothing.
 import { h, when } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { get } from "./api.js";
 import { t } from "./i18n.js";
 import { canonical, checkedLayers, resolve, sketchPath } from "./archparts.js";
@@ -223,20 +224,14 @@ export function pickArchitecture(current = null) {
         h("fieldset", { class: "arch-layers" }, h("legend", { text: t("arch.layers") }), layers),
         h("label", { class: "field" }, t("editor.caption"), caption),
         status));
-    let done = false;
     let list = [];
     // chosen is what the person checked last, or the block's layers;
     // named says whether the caption is the person's own words.
     let chosen = current?.layers || [];
     let named = Boolean(current?.text);
     let first = current;
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolveChoice(result);
-    };
+    let leaveDialog = () => {};
+    const finish = (result) => leaveDialog(result);
     const app = () => list.find((a) => a.application === apps.value) || null;
     const checked = () => [...layers.querySelectorAll("input:checked")].map((box) => box.value);
     // fillLayers offers the layers the chosen release records.
@@ -292,9 +287,7 @@ export function pickArchitecture(current = null) {
       finish({ engine: engines.value, application: apps.value, release: Number(releases.value), layers: shown, text: caption.value.replace(/[\r\n]+/g, " ").trim() });
     });
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolveChoice(v ?? null) });
     (async () => {
       try {
         const { engines: all } = await get("/api/engines");

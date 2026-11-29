@@ -20,6 +20,7 @@
 // says what that shows. The query language (ADR-0136) is offered only as
 // an advanced field, with the query the view sends shown beside it.
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t, language } from "./i18n.js";
 import { del, get, post, put } from "./api.js";
 import { finished } from "./taskparts.js";
@@ -72,12 +73,7 @@ function ask(title, text, choices) {
       h("p", { text }),
       h("p", { class: "actions" }, choices.map(([value, label, cls]) => h("button", { type: "button", class: cls || "secondary", "data-choice": value, text: label,
         onclick: () => { dialog.returnValue = value; dialog.close(); } }))));
-    dialog.addEventListener("close", () => {
-      dialog.remove();
-      resolve(dialog.returnValue || null);
-    });
-    document.body.append(dialog);
-    dialog.showModal();
+    showDialog(dialog, { onClose: () => resolve(dialog.returnValue || null) });
   });
 }
 
@@ -664,13 +660,7 @@ function createDialog({ day, minutes, fields, typeOf, rooms, state, helpers }) {
       h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => dialog.close() })));
     const dialog = h("dialog", { class: "cal-dialog cal-new", id: "calendar-new", "aria-labelledby": "calendar-new-heading" },
       h("h2", { id: "calendar-new-heading", text: t("calendar.newTitle", { when }) }), form);
-    dialog.addEventListener("close", () => {
-      dialog.remove();
-      resolve(made);
-    });
-    document.body.append(dialog);
-    dialog.showModal();
-    title.focus();
+    showDialog(dialog, { onClose: () => resolve(made), focus: title });
   });
 }
 

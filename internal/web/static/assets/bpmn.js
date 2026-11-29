@@ -6,6 +6,7 @@
 // watermark at the bottom right of every diagram; its license requires
 // that it stays visible, so nothing here covers it.
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { get } from "./api.js";
 import { t } from "./i18n.js";
 import { describe as describeModel } from "./bpmndoc.js";
@@ -394,17 +395,9 @@ export function openModeler(xml = "", store = async (out) => out) {
     const dialog = h("dialog", { class: "drawing bpmn-modeler", "aria-label": t("bpmn.title") },
       h("div", { class: "drawing-bar" }, h("strong", { text: t("bpmn.title") }), status, cancel, save), container);
     let modeler = null;
-    let done = false;
     const leave = () => finish(null);
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      window.removeEventListener("hashchange", leave);
-      modeler?.destroy();
-      dialog.close();
-      dialog.remove();
-      resolve(result);
-    };
+    let leaveDialog = () => {};
+    const finish = (result) => leaveDialog(result);
     save.addEventListener("click", async () => {
       status.classList.remove("error");
       status.textContent = t("bpmn.saving");
@@ -423,8 +416,11 @@ export function openModeler(xml = "", store = async (out) => out) {
     // Escape belongs to the modeler (it ends a tool); the dialog closes by
     // its buttons only.
     dialog.addEventListener("cancel", (e) => e.preventDefault());
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (result) => {
+      window.removeEventListener("hashchange", leave);
+      modeler?.destroy();
+      resolve(result ?? null);
+    } });
     (async () => {
       try {
         const Modeler = await loadModeler();
@@ -457,17 +453,11 @@ export function pickProcess({ operations = false } = {}) {
     const dialog = h("dialog", { class: "drawing bpmn-pick", "aria-label": t("bpmn.pickTitle") },
       h("div", { class: "drawing-bar" }, h("strong", { text: t("bpmn.pickTitle") }), close),
       h("div", { class: "bpmn-pick-body" }, h("label", { class: "field" }, t("bpmn.engine"), engines), opsField, search, status, list));
-    let done = false;
     let shown = [];
     let all = [];
     const allowed = () => all.some((e) => e.id === engines.value && e.operations);
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(result);
-    };
+    let leaveDialog = () => {};
+    const finish = (result) => leaveDialog(result);
     const filter = () => {
       const q = search.value.trim().toLowerCase();
       list.replaceChildren(...shown.filter((p) => !q || `${p.name} ${p.process}`.toLowerCase().includes(q)).map((p) => h("li", {},
@@ -489,11 +479,9 @@ export function pickProcess({ operations = false } = {}) {
       filter();
     };
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
     search.addEventListener("input", filter);
     engines.addEventListener("change", load);
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     (async () => {
       try {
         ({ engines: all } = await get("/api/engines"));
@@ -560,14 +548,8 @@ export function pickModel(files) {
       h("div", { class: "bpmn-pick-body" },
         h("p", { class: "muted", text: models.length ? t("draw.processFiles") : t("draw.processNoFiles") }), list,
         h("label", { class: "field" }, t("draw.processDevice"), device), status));
-    let done = false;
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(result);
-    };
+    let leaveDialog = () => {};
+    const finish = (result) => leaveDialog(result);
     const take = async (name, read) => {
       status.textContent = "";
       try {
@@ -583,9 +565,7 @@ export function pickModel(files) {
     }) }))));
     device.addEventListener("change", () => device.files[0] && take(device.files[0].name, () => device.files[0].text()));
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
   });
 }
 
@@ -614,19 +594,11 @@ function processSettings(current) {
       h("div", { class: "drawing-bar" }, h("strong", { text: t("draw.processSettings") }), close, apply),
       h("div", { class: "bpmn-pick-body" }, h("label", { class: "field" }, t("draw.processMargin"), margin),
         current.kind === "process" ? h("label", { class: "check" }, ops, " ", t("draw.processOperations")) : ""));
-    let done = false;
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(result);
-    };
+    let leaveDialog = () => {};
+    const finish = (result) => leaveDialog(result);
     apply.addEventListener("click", () => finish({ margin: Number(margin.value), operations: ops.checked }));
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
   });
 }
 
