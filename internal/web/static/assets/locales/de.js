@@ -2000,6 +2000,7 @@ export default {
   "retype.submit": "Typ ändern",
   "retype.kept": "Bleibt erhalten: {fields}",
   "retype.dropped": "Geht verloren, weil der neue Typ kein solches Feld hat oder den Wert nicht annimmt: {fields}",
+  "retype.stateMissing": "Der Typ {type} kennt den Zustand «{state}» nicht. Den Eintrag zuerst in einen Zustand bringen, den beide Typen kennen, dann den Typ ändern.",
   "retype.stateKept": "Bleibt im Zustand {state}.",
   "retype.stateFirst": "Beginnt im Zustand {state}.",
   "retype.stateGone": "Der neue Typ hat keine Zustände; {state} entfällt.",

@@ -34,10 +34,25 @@ func TestRetypeKeepsWhatTheNewTypeTakes(t *testing.T) {
 	noErr(t, anna.SetLabels(task.ID, []string{"editor"}))
 	noErr(t, anna.Transition(task.ID, "start"))
 
+	// The bug's workflow has no "in progress": the item must first be in
+	// a state both have (ADR-0273).
 	plan, err := anna.PlanRetype(task.ID, "bug", nil)
 	noErr(t, err)
+	if plan.StateMissing != "in progress" || plan.State != "" || plan.StateKept {
+		t.Fatalf("plan with a state the new type lacks = %+v", plan)
+	}
+	if err := anna.Retype(task.ID, "bug", Props{"severity": "major"}); !errors.Is(err, ErrValidation) {
+		t.Fatalf("a state the new type lacks: err = %v", err)
+	}
+	if got := mustItem(t)(anna.Get(task.ID)); got.Type != "task" || got.State != "in progress" {
+		t.Fatalf("the refused change changed the item: %+v", got)
+	}
+	noErr(t, anna.Transition(task.ID, "finish"))
+	noErr(t, anna.Transition(task.ID, "reopen"))
+	plan, err = anna.PlanRetype(task.ID, "bug", nil)
+	noErr(t, err)
 	if !slices.Equal(plan.Kept, []string{"assignee", "priority"}) || !slices.Equal(plan.Dropped, []string{"estimate"}) ||
-		!slices.Equal(plan.Missing, []string{"severity"}) || plan.State != "new" || plan.StateKept {
+		!slices.Equal(plan.Missing, []string{"severity"}) || plan.State != "open" || !plan.StateKept || plan.StateMissing != "" {
 		t.Fatalf("plan = %+v", plan)
 	}
 	if err := anna.Retype(task.ID, "bug", nil); !errors.Is(err, ErrValidation) {
@@ -53,14 +68,14 @@ func TestRetypeKeepsWhatTheNewTypeTakes(t *testing.T) {
 
 	got := mustItem(t)(anna.Get(task.ID))
 	want := Props{"priority": "low", "assignee": "anna", "severity": "major"}
-	if got.Type != "bug" || got.TypeVersion != 1 || !reflect.DeepEqual(got.Properties, want) || got.State != "new" {
+	if got.Type != "bug" || got.TypeVersion != 1 || !reflect.DeepEqual(got.Properties, want) || got.State != "open" {
 		t.Fatalf("after the change: type %s v%d, state %q, properties %v", got.Type, got.TypeVersion, got.State, got.Properties)
 	}
 	if got.ID != task.ID || got.Key != task.Key || got.Title != "Crash on save" || len(got.Body.Blocks) != 1 || !slices.Equal(got.Labels, []string{"editor"}) {
 		t.Fatalf("the item is no longer itself: %+v", got)
 	}
 	// The new type's rules hold from now on.
-	noErr(t, anna.Transition(task.ID, "confirm"))
+	noErr(t, anna.Transition(task.ID, "fix"))
 	if err := anna.SetProperty(task.ID, "estimate", 1.0); !errors.Is(err, ErrValidation) {
 		t.Fatalf("a field of the old type: err = %v", err)
 	}
@@ -88,6 +103,13 @@ func TestRetypeKeepsAStateBothWorkflowsHave(t *testing.T) {
 	got := mustItem(t)(anna.Get(task.ID))
 	if got.State != "done" || !got.StateSince.Equal(before.StateSince) {
 		t.Fatalf("state %q since %v, want done since %v", got.State, got.StateSince, before.StateSince)
+	}
+	// An item without a state begins the new type's workflow at its first
+	// state, as a new item of the type does.
+	plain := mustItem(t)(anna.Create(NewItem{Space: "PLAT", Type: "page", Title: "plain"}))
+	noErr(t, anna.Retype(plain.ID, "bug", Props{"severity": "minor"}))
+	if got := mustItem(t)(anna.Get(plain.ID)); got.State != "new" {
+		t.Fatalf("a page made a bug is in state %q, want new", got.State)
 	}
 	// To a type without a workflow the state goes.
 	noErr(t, anna.CommitBody(task.ID, Doc{}))

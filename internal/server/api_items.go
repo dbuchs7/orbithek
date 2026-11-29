@@ -71,8 +71,8 @@ func itemRoutes(d Deps) []Route {
 		{Method: get, Pattern: "/api/labels", Summary: "The labels of readable items with how many carry each (space; q: holding it; tasks: count only items whose type has a workflow), most used first; pairs adds how many carry two of them at once", Handler: http.HandlerFunc(h.listLabels)},
 		{Method: put, Pattern: "/api/items/{ref}/properties/{field}", Summary: "Set a property; null unsets it", Handler: http.HandlerFunc(h.setProperty), Request: propertyRequest{}, Response: itemAnswer{}},
 		{Method: post, Pattern: "/api/items/{ref}/transitions", Summary: "Perform a workflow transition", Handler: http.HandlerFunc(h.transition), Request: transitionRequest{}, Response: itemAnswer{}},
-		{Method: post, Pattern: "/api/items/{ref}/type/plan", Summary: "What changing the item to another type would do: the fields kept and dropped, the required fields still empty and the state it would be in; changes nothing (ADR-0267)", Handler: http.HandlerFunc(h.planType), Request: typeRequest{}, Response: typePlan{}},
-		{Method: put, Pattern: "/api/items/{ref}/type", Summary: "Change the item to another type: values the new type's fields of the same name and kind take are kept, the others dropped, properties sets fields of the new type; the state is kept when the new workflow has it (ADR-0267)", Handler: http.HandlerFunc(h.setType), Request: typeRequest{}, Response: itemAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/type/plan", Summary: "What changing the item to another type would do: the fields kept and dropped, the required fields still empty and the state it would be in, or the state the new type lacks (stateMissing), which refuses the change; changes nothing (ADR-0267)", Handler: http.HandlerFunc(h.planType), Request: typeRequest{}, Response: typePlan{}},
+		{Method: put, Pattern: "/api/items/{ref}/type", Summary: "Change the item to another type: values the new type's fields of the same name and kind take are kept, the others dropped, properties sets fields of the new type; the state is kept, and a state the new workflow lacks refuses the change (ADR-0267, ADR-0273)", Handler: http.HandlerFunc(h.setType), Request: typeRequest{}, Response: itemAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/body", Summary: "Commit a new version of the body", Handler: http.HandlerFunc(h.commitBody)},
 		{Method: post, Pattern: "/api/items/{ref}/move", Summary: "Move the item and its subtree; with before, also place it among its new siblings", Handler: http.HandlerFunc(h.move), Request: moveRequest{}, Response: itemAnswer{}},
 		{Method: post, Pattern: "/api/items/{ref}/embedded", Summary: "Create an item embedded at the end of this item's body", Handler: http.HandlerFunc(h.createEmbedded), Request: newItemJSON{}, Response: itemAnswer{}},
@@ -1203,6 +1203,9 @@ type (
 		Missing     []string `json:"missing"`
 		State       string   `json:"state,omitempty"`
 		StateKept   bool     `json:"stateKept,omitempty"`
+		// StateMissing is the item's state when the new type lacks it;
+		// the change is refused until the item is in a state both have.
+		StateMissing string `json:"stateMissing,omitempty"`
 	}
 	moveRequest struct {
 		Space  string  `json:"space"`
@@ -1292,7 +1295,7 @@ func (h itemHandlers) planType(w http.ResponseWriter, r *http.Request) {
 			return nil, err
 		}
 		return typePlan{Type: plan.Type, TypeVersion: plan.TypeVersion, Kept: nonNilSlice(plan.Kept), Dropped: nonNilSlice(plan.Dropped),
-			Missing: nonNilSlice(plan.Missing), State: plan.State, StateKept: plan.StateKept}, nil
+			Missing: nonNilSlice(plan.Missing), State: plan.State, StateKept: plan.StateKept, StateMissing: plan.StateMissing}, nil
 	})
 }
 
