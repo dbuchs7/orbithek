@@ -1,4 +1,4 @@
-# ADR-DRAFT: Rooms are arranged by touch too, and the order can be dropped
+# ADR-0277: Rooms are arranged by touch too, and the order can be dropped
 
 - **Status:** Proposed
 - **Implementation:** Partial

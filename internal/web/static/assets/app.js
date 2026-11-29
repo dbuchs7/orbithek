@@ -2768,7 +2768,7 @@ function spacesOverview(spaces) {
   const box = h("div", { id: "spaces-overview" });
   // arranging shows a pair of buttons on every tile and row that move it,
   // for a finger, which cannot drag here, and a way back to the order the
-  // spaces come in (ADR-draft-rooms-are-arranged-by-touch-too).
+  // spaces come in (ADR-0277).
   let arranging = false;
   const draw = (layout) => {
     const toggle = (value, label) => h("button", { type: "button", class: "segment", "aria-pressed": String(layout === value), id: "spaces-" + value, text: label,

@@ -1507,7 +1507,7 @@ section.hold .chip, #governance .chip { font-size: 11px; padding: 1px 8px; borde
 .favourite-star:hover, .favourite-star[aria-pressed="true"] { color: var(--accent); }
 .favourite-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .space-tiles .favourite-star { position: absolute; right: 10px; bottom: 10px; }
-/* The buttons that move a room while arranging (ADR-draft-rooms-are-arranged-by-touch-too):
+/* The buttons that move a room while arranging (ADR-0277):
    large enough for a finger. */
 .space-movers { display: inline-flex; gap: 6px; }
 .space-move { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; font-size: 18px; line-height: 1; }

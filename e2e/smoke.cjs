@@ -4600,7 +4600,7 @@ function webSource() {
     await page.waitForSelector("#spaces-overview .space-tile");
     check(JSON.stringify(await tileKeys()) === JSON.stringify(before), "unmarked, the space is back in its place");
     // Arranged with the arrows, which a finger reaches, and back to the
-    // order the spaces come in (ADR-draft-rooms-are-arranged-by-touch-too).
+    // order the spaces come in (ADR-0277).
     await page.click("#spaces-arrange");
     await page.waitForSelector("#spaces-arrange[aria-pressed=true]");
     check(await page.isDisabled(`[data-space-key="${before[0]}"] .space-move[data-move=back]`), "the first space moves no further back");
