@@ -8,7 +8,7 @@ import (
 
 // The trash's retention period removes what was trashed long enough ago,
 // with what was trashed with it, and nothing else
-// (ADR-draft-the-trash-keeps-items-for-a-time).
+// (ADR-0270).
 func TestEmptyTrashPurgesWhatIsOverdue(t *testing.T) {
 	s := setup(t)
 	old := mustItem(t)(s.Create("anna", NewItem{Space: "PLAT", Type: "page", Title: "old"}))

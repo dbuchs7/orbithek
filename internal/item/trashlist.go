@@ -62,7 +62,7 @@ func (x *Session) TrashOf(space string) ([]TrashEntry, error) {
 }
 
 // TrashActor is the actor of the purges the trash's retention period
-// makes (ADR-draft-the-trash-keeps-items-for-a-time).
+// makes (ADR-0270).
 const TrashActor = "trash"
 
 // Overdue lists the roots of the trash, in every space that is not itself

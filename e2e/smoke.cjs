@@ -7421,7 +7421,7 @@ function webSource() {
       check(await page.evaluate(async (key) => (await (await fetch("/api/items/" + key)).json()).item.presence === "live", trashed), "restored from the trash, the item is live again");
     }
 
-    step("trash: administrators set how long it keeps items, and a room's trash says until when (ADR-draft-the-trash-keeps-items-for-a-time)");
+    step("trash: administrators set how long it keeps items, and a room's trash says until when (ADR-0270)");
     {
       await page.goto(base + "/");
       const kept = await page.evaluate(async () => {

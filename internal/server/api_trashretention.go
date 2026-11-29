@@ -13,7 +13,7 @@ import (
 )
 
 // trashRetentionRoutes set how long the trash keeps what is put in it and
-// remove what is overdue (ADR-draft-the-trash-keeps-items-for-a-time).
+// remove what is overdue (ADR-0270).
 func trashRetentionRoutes(h itemHandlers) []Route {
 	a := authHandlers{d: h.d}
 	return []Route{
@@ -126,7 +126,7 @@ const trashBatch = 500
 // EmptyTrash removes for good what has lain in the trash of any space
 // longer than the period set, with what was trashed with it, and records
 // in the audit trail what it did, started by actor
-// (ADR-draft-the-trash-keeps-items-for-a-time). The server runs it every
+// (ADR-0270). The server runs it every
 // day while the period is automatic. Without a period it removes nothing.
 func EmptyTrash(db *storage.DB, actor string, now time.Time) (entries, items int, err error) {
 	days := db.Site.TrashRetention().Days

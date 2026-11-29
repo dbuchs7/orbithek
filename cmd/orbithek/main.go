@@ -646,7 +646,7 @@ const trashEmptyHour = albumCleanHour + 1
 
 // emptyTrash removes for good, once a day at trashEmptyHour while the
 // trash's retention period is automatic, what has lain in the trash
-// longer than the period (ADR-draft-the-trash-keeps-items-for-a-time).
+// longer than the period (ADR-0270).
 func emptyTrash(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-chan time.Time) {
 	for {
 		select {

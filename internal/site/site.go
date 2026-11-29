@@ -137,7 +137,7 @@ type event struct {
 	// AlbumRetention is set by AlbumRetentionSet (ADR-0104).
 	AlbumRetention *AlbumRetention `json:"albumRetention,omitempty"`
 	// TrashRetention is set by TrashRetentionSet
-	// (ADR-draft-the-trash-keeps-items-for-a-time).
+	// (ADR-0270).
 	TrashRetention *TrashRetention `json:"trashRetention,omitempty"`
 	// DiskSpace is set by DiskSpaceSet (ADR-0150).
 	DiskSpace *diskspace.Thresholds `json:"diskSpace,omitempty"`
@@ -227,7 +227,7 @@ type Settings struct {
 	// albumRetention is the album's default rule (ADR-0104).
 	albumRetention AlbumRetention
 	// trashRetention is how long the trash keeps items
-	// (ADR-draft-the-trash-keeps-items-for-a-time).
+	// (ADR-0270).
 	trashRetention TrashRetention
 	// diskSpace are the thresholds of free space, nil for the defaults
 	// (ADR-0150).

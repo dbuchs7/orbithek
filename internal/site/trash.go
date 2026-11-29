@@ -3,7 +3,7 @@ package site
 import "fmt"
 
 // TrashRetention is how long the trash keeps what is put in it
-// (ADR-draft-the-trash-keeps-items-for-a-time): with Automatic, the server
+// (ADR-0270): with Automatic, the server
 // removes for good, every day, what has lain in a space's trash for Days
 // days; without, the trash keeps everything until someone purges it.
 type TrashRetention struct {

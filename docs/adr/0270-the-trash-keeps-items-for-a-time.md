@@ -1,4 +1,4 @@
-# ADR-DRAFT: The trash keeps items for a time administrators set
+# ADR-0270: The trash keeps items for a time administrators set
 
 - **Status:** Proposed
 - **Implementation:** Partial

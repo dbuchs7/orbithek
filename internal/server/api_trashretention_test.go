@@ -10,7 +10,7 @@ import (
 
 // The trash keeps items for a period administrators set; a run removes
 // what is overdue for good and leaves the rest
-// (ADR-draft-the-trash-keeps-items-for-a-time).
+// (ADR-0270).
 func TestTheTrashKeepsItemsForATime(t *testing.T) {
 	w := newWorld(t)
 	b := w.bert

@@ -180,7 +180,7 @@ var classified = map[string]string{
 	"internal/server.maxEventDays":                                 "the shape of a request for another service's entries (ADR-0174): a calendar shows at most a few weeks",
 	"internal/auth.maxOrderedSpaces": "the shape of one's preferences (ADR-0268), like maxFavourites: an order names space keys, each once, " +
 		"far more than anyone holds a role in",
-	"internal/site.MaxTrashDays": "the shape of a setting (ADR-draft-the-trash-keeps-items-for-a-time): how long the trash keeps items is a number of days an administrator sets, " +
+	"internal/site.MaxTrashDays": "the shape of a setting (ADR-0270): how long the trash keeps items is a number of days an administrator sets, " +
 		"and ten years is where a period stops being one",
 	"internal/auth.maxFavourites": "the shape of one's preferences (ADR-0145), like the length of a username: favourites are space keys, " +
 		"which only an administrator creates, so the list cannot outgrow the spaces",

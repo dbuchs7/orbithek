@@ -8311,7 +8311,7 @@ async function importView(key) {
 // item moved there is found again: each entry is restored or, by a room's
 // administrator, deleted for good, as its own page offers it (ADR-0021).
 // trashRetentionCard sets how long the trash keeps items, in the
-// administration (ADR-draft-the-trash-keeps-items-for-a-time): the
+// administration (ADR-0270): the
 // period, whether the server removes overdue items every day, how many
 // entries that would remove now, and a run started at once.
 async function trashRetentionCard() {
@@ -8367,7 +8367,7 @@ async function trashView(key) {
   const base = `/api/spaces/${encodeURIComponent(key)}/trash`;
   const [{ spaces }, first, keep] = await Promise.all([get("/api/spaces"), get(base), get("/api/trash/retention")]);
   // While the trash removes overdue items by itself, every entry says
-  // until when it is kept (ADR-draft-the-trash-keeps-items-for-a-time).
+  // until when it is kept (ADR-0270).
   const until = (e) => {
     if (!keep.settings.automatic) return "";
     const at = new Date(e.at);
