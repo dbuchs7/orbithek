@@ -309,6 +309,7 @@ func TestEveryCommandIsChecked(t *testing.T) {
 	commands := map[string]func(x *Session, f fixture) error{
 		"SetTitle":       func(x *Session, f fixture) error { return x.SetTitle(f.page.ID, "n") },
 		"SetProperty":    func(x *Session, f fixture) error { return x.SetProperty(f.task.ID, "estimate", 2.0) },
+		"Retype":         func(x *Session, f fixture) error { return x.Retype(f.other.ID, "task", Props{"priority": "low"}) },
 		"Transition":     func(x *Session, f fixture) error { return x.Transition(f.task.ID, "finish") },
 		"CommitBody":     func(x *Session, f fixture) error { return x.CommitBody(f.page.ID, Doc{}) },
 		"AddRelation":    func(x *Session, f fixture) error { return x.AddRelation("blocks", f.task.ID, f.page.ID) },

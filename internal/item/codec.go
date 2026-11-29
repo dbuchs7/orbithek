@@ -238,7 +238,13 @@ import (
 //     (ADR-0264).
 //     Versions 1 to 73 are still read; their search fields find every
 //     label and type.
-const CodecVersion = 74
+//   - 75: the kind ItemRetyped and the field fromType: an item changes
+//     its type, the event naming the new type in typeName and
+//     typeVersion, the properties the item holds from then on in props,
+//     sealed content, and its state in to
+//     (ADR-draft-an-item-changes-its-type).
+//     Versions 1 to 74 are still read; their items keep their types.
+const CodecVersion = 75
 
 // Sealer encrypts the content of events with a key per item, so that
 // destroying the key makes the content unrecoverable (crypto-shredding,
@@ -347,6 +353,7 @@ type wireEvent struct {
 	SpaceName    string                `json:"spaceName,omitempty"`
 	TypeName     string                `json:"typeName,omitempty"`
 	TypeVersion  int                   `json:"typeVersion,omitempty"`
+	FromType     string                `json:"fromType,omitempty"`
 	Parent       ID                    `json:"parent,omitempty"`
 	Order        []ID                  `json:"order,omitempty"`
 	Title        string                `json:"title,omitempty"`
@@ -583,7 +590,7 @@ func toWire(e Event) (wireEvent, error) {
 	w := wireEvent{
 		V: CodecVersion, Seq: e.Seq, At: e.At, Actor: e.Actor, Kind: e.Kind, Item: e.Item, Batch: e.Batch,
 		TypeDef: e.TypeDef, Space: e.Space, SpaceName: e.SpaceName, TypeName: e.TypeName,
-		TypeVersion: e.TypeVersion, Parent: e.Parent, Order: e.Order, Title: e.Title, Field: e.Field,
+		TypeVersion: e.TypeVersion, FromType: e.FromType, Parent: e.Parent, Order: e.Order, Title: e.Title, Field: e.Field,
 		Transition: e.Transition, From: e.From, To: e.To, Body: e.Body, Relation: e.Relation,
 		Members: e.Members, Group: e.Group, Principal: e.Principal, SystemRole: e.SystemRole,
 		Restriction: e.Restriction, Reason: e.Reason, Origin: e.Origin, Key: e.Key, Managed: e.Managed, Linked: e.Linked, LinkedFields: e.LinkedFields,
@@ -623,7 +630,7 @@ func fromWire(w wireEvent) (Event, error) {
 	e := Event{
 		Seq: w.Seq, At: w.At, Actor: w.Actor, Kind: w.Kind, Item: w.Item, Batch: w.Batch,
 		TypeDef: w.TypeDef, Space: w.Space, SpaceName: w.SpaceName, TypeName: w.TypeName,
-		TypeVersion: w.TypeVersion, Parent: w.Parent, Order: w.Order, Title: w.Title, Field: w.Field,
+		TypeVersion: w.TypeVersion, FromType: w.FromType, Parent: w.Parent, Order: w.Order, Title: w.Title, Field: w.Field,
 		Transition: w.Transition, From: w.From, To: w.To, Body: w.Body, Relation: w.Relation,
 		Members: w.Members, Group: w.Group, Principal: w.Principal, SystemRole: w.SystemRole,
 		Restriction: w.Restriction, Reason: w.Reason, Origin: w.Origin, Key: w.Key, Managed: w.Managed, Linked: w.Linked, LinkedFields: w.LinkedFields,

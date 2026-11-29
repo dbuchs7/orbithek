@@ -973,6 +973,8 @@ func (s *Store) apply(e Event) {
 		it.Title = e.Title
 		it.Version++
 		touch(it.ID)
+	case ItemRetyped:
+		s.applyRetyped(e, touch)
 	case TemplateSet:
 		it := s.items[e.Item]
 		it.Template = e.Template.clone()

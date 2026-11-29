@@ -246,6 +246,7 @@ function what(n) {
     case "PropertySet": return t("notif.field");
     case "Transitioned": return t("notif.state");
     case "ItemMoved": return t("notif.moved");
+    case "ItemRetyped": return t("notif.retyped");
     case "ItemTrashed": return t("notif.trashed");
     case "ItemRestored": return t("notif.restored");
     case "CommentAdded": return t("notif.commented");
@@ -5429,6 +5430,8 @@ async function itemView(ref, params = new URLSearchParams()) {
     // Offered only to whoever may create somewhere: a copy needs a room to go to.
     spaces.some((sp) => mayEdit(sp.role)) ? h("button", { type: "button", id: "item-copy", text: t("copy.open"), onclick: () => relocateForm(relocate, item, "copy", spaces, status) }) : null,
     canEdit ? h("button", { type: "button", id: "item-move", text: t("move.open"), onclick: () => relocateForm(relocate, item, "move", spaces, status) }) : null,
+    // An item changes its type and stays itself (ADR-draft-an-item-changes-its-type).
+    canEdit && !item.linked && !KEPT_TYPES.includes(item.type) ? h("button", { type: "button", id: "item-retype", text: t("retype.open"), onclick: () => retypeForm(relocate, item).catch((err) => say(status, errorBox(err))) }) : null,
     canEdit ? h("button", { type: "button", id: "item-collect", text: t("topic.addTo"), onclick: () => addToCollection(item, path, status) }) : null,
   ] : [];
   const more = reorder.length || actions.length || relocateButtons.length
@@ -5516,6 +5519,64 @@ async function relocateForm(box, item, mode, spaces, status) {
     }
   }));
   box.querySelector("select")?.focus();
+}
+
+// KEPT_TYPES are the types whose items keep their type and that no item
+// changes to, as the server's keptTypes
+// (ADR-draft-an-item-changes-its-type).
+const KEPT_TYPES = ["folder", "collection", "weblink", "daily-note", "topic", "shop-catalogue", "shop-product"];
+
+// retypeForm changes an item's type: it names the type, shows what the
+// change keeps and drops as the server plans it, asks for the fields the
+// new type requires and changes the item.
+async function retypeForm(box, item) {
+  const { types } = await get(`/api/types?space=${encodeURIComponent(item.space)}`);
+  const offered = types.filter((ty) => ty.name !== item.type && !KEPT_TYPES.includes(ty.name)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!offered.length) {
+    box.replaceChildren(h("p", { class: "notice", id: "retype-none", text: t("retype.none") }));
+    return;
+  }
+  const typeSelect = h("select", { name: "type", id: "retype-type" }, offered.map((ty) => h("option", { value: ty.name, text: ty.name })));
+  const told = h("div", { id: "retype-plan" });
+  const fields = h("div", { id: "retype-fields" });
+  const submit = h("button", { type: "submit", text: t("retype.submit") });
+  const chosen = () => offered.find((ty) => ty.name === typeSelect.value);
+  const plan = async () => {
+    submit.disabled = true;
+    fields.replaceChildren();
+    try {
+      const p = await post(`/api/items/${item.id}/type/plan`, { type: typeSelect.value });
+      const line = (key, list) => list.length ? h("p", { class: key === "retype.dropped" ? "notice" : "muted", text: t(key, { fields: list.join(", ") }) }) : null;
+      const state = p.state ? t(p.stateKept ? "retype.stateKept" : "retype.stateFirst", { state: p.state })
+        : item.state ? t("retype.stateGone", { state: item.state }) : "";
+      mount(told, line("retype.kept", p.kept), line("retype.dropped", p.dropped), state ? h("p", { class: "muted", text: state }) : null);
+      fields.replaceChildren(...chosen().fields.filter((f) => p.missing.includes(f.name)).map((f) => field(f.name + " *", propertyInput(f))));
+      submit.disabled = false;
+    } catch (err) {
+      told.replaceChildren(errorBox(err));
+    }
+  };
+  typeSelect.addEventListener("change", plan);
+  box.replaceChildren(form({ id: "retype-form", class: "relocate-form" }, [
+    h("h3", { text: t("retype.title", { title: item.title, type: item.type }) }),
+    field(t("retype.to"), typeSelect),
+    told,
+    fields,
+    h("p", { class: "muted", text: t("retype.note") }),
+    h("p", { class: "actions-row" }, submit,
+      h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => box.replaceChildren() })),
+  ], async () => {
+    const properties = {};
+    for (const el of fields.querySelectorAll("[name^='p:']")) {
+      const f = chosen().fields.find((x) => "p:" + x.name === el.getAttribute("name"));
+      const v = f ? readProperty(f, el) : null;
+      if (v !== null && v !== "") properties[f.name] = v;
+    }
+    await put(`/api/items/${item.id}/type`, { type: typeSelect.value, properties });
+    route();
+  }));
+  await plan();
+  typeSelect.focus();
 }
 
 // openDrawingOnceShown opens the drawing editor of a drawing in the text
@@ -6156,6 +6217,7 @@ function historySection(path, events, live, versions = true) {
       if (!versions) return "";
       return h("button", { class: "link", text: t("version.changes"), onclick: () => compare(e).catch((err) => mount(shown, errorBox(err))) });
     }
+    if (e.kind === "ItemRetyped") return t("history.retyped", { from: e.fromType, to: e.type }) + (e.to ? " · " + e.to : "");
     return [e.title, e.field && `${e.field} = ${JSON.stringify(e.value ?? null)}`, e.to, e.comment && t("history.comment", { id: e.comment.slice(0, 8) })].filter(Boolean).join(" ");
   };
   return h("section", {},

@@ -4890,6 +4890,31 @@ function webSource() {
     await page.waitForSelector("p:has(a[href='#/spaces']) >> text=PLAT"); // the page shown again after moving
     await page.waitForFunction(() => document.querySelector(".tree a.current")?.closest("ul")?.closest("li")?.querySelector(".tree-row a")?.textContent === "Tidy the wiki");
 
+    step("change type: a task becomes an item of another type, keeps what that type takes and stays itself");
+    const retyped = await page.evaluate(async () => {
+      const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const made = await post("/api/types", { name: "issue", body: true, fields: [
+        { name: "priority", kind: "enum", values: ["low", "high"] }, { name: "severity", kind: "enum", required: true, values: ["minor", "major"] }] });
+      const item = (await (await post("/api/items", { space: "PLAT", type: "task", title: "Retype me", properties: { priority: "low", estimate: 2 } })).json()).item;
+      return { type: made.status, item };
+    });
+    check(retyped.type === 201 && retyped.item?.key, "a type and a task to change are made");
+    await page.goto(base + "/#/item/" + retyped.item.key);
+    await page.waitForSelector("h1.item-title:text-is('Retype me')");
+    await page.click("#item-retype");
+    await page.waitForSelector("#retype-form #retype-type");
+    await page.selectOption("#retype-type", "issue");
+    await page.waitForSelector("#retype-plan p:has-text('Kept: priority')");
+    await page.waitForSelector("#retype-plan p.notice:has-text('estimate')");
+    await page.waitForSelector("#retype-fields select[name='p:severity']");
+    await page.selectOption("#retype-fields select[name='p:severity']", "major");
+    await page.click("#retype-form button[type=submit]");
+    await page.waitForFunction(async (id) => (await (await fetch("/api/items/" + id)).json()).item.type === "issue", retyped.item.id);
+    const after = await page.evaluate(async (id) => (await (await fetch("/api/items/" + id)).json()).item, retyped.item.id);
+    check(after.key === retyped.item.key && after.properties.priority === "low" && after.properties.severity === "major" && after.properties.estimate === undefined,
+      "the item kept its key and the value the new type takes, took the required one and lost the other");
+    await page.waitForSelector("table.history td:text-is('task → issue')");
+
     step("Word templates: a type's pages begin with its start text, read as the template's document, export into it and stay on their version (ADR-0167)");
     const putTemplate = (label) => page.evaluate(async (bytes) => {
       const res = await fetch("/api/word-templates/report?name=Report&file=report.dotx", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: new Uint8Array(bytes) });

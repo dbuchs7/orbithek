@@ -583,9 +583,16 @@ type eventJSON struct {
 	Comment item.ID `json:"comment,omitempty"`
 	// Labels are the item's labels after a LabelsSet (ADR-0044).
 	Labels []string `json:"labels,omitempty"`
+	// Type and FromType are the type an item changed to and the one it
+	// was of (ItemRetyped, ADR-draft-an-item-changes-its-type).
+	Type     string `json:"type,omitempty"`
+	FromType string `json:"fromType,omitempty"`
 }
 
 func toEventJSON(e item.Event) eventJSON {
+	if e.Kind == item.ItemRetyped {
+		return eventJSON{Seq: e.Seq, At: e.At, Actor: e.Actor, Kind: e.Kind, Item: e.Item, Erased: e.Erased, Type: e.TypeName, FromType: e.FromType, To: e.To}
+	}
 	return eventJSON{Seq: e.Seq, At: e.At, Actor: e.Actor, Kind: e.Kind, Item: e.Item, Erased: e.Erased,
 		Title: e.Title, Field: e.Field, Value: e.Value, Transition: e.Transition, From: e.From, To: e.To,
 		Space: e.Space, Parent: e.Parent, Reason: e.Reason, Comment: e.Comment, Labels: e.Labels}

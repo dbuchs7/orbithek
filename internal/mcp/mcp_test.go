@@ -162,6 +162,8 @@ func TestEachToolIsOneAPIRequest(t *testing.T) {
 		{"set_title", `{"ref":"PLAT-1","title":"New"}`, call{"PUT", "/api/items/PLAT-1/title", `{"title":"New"}`}},
 		{"set_property", `{"ref":"PLAT-1","field":"priority","value":"high"}`, call{"PUT", "/api/items/PLAT-1/properties/priority", `{"value":"high"}`}},
 		{"set_property", `{"ref":"PLAT-1","field":"estimate","value":null}`, call{"PUT", "/api/items/PLAT-1/properties/estimate", `{"value":null}`}},
+		{"plan_type_change", `{"ref":"PLAT-1","type":"decision"}`, call{"POST", "/api/items/PLAT-1/type/plan", `{"type":"decision"}`}},
+		{"change_type", `{"ref":"PLAT-1","type":"decision","properties":{"deciders":"anna"}}`, call{"PUT", "/api/items/PLAT-1/type", `{"properties":{"deciders":"anna"},"type":"decision"}`}},
 		{"transition", `{"ref":"PLAT-1","name":"finish"}`, call{"POST", "/api/items/PLAT-1/transitions", `{"name":"finish"}`}},
 		{"commit_body", `{"ref":"PLAT-1","blocks":[{"kind":"paragraph","text":"hi"}]}`, call{"PUT", "/api/items/PLAT-1/body", `{"blocks":[{"kind":"paragraph","text":"hi"}]}`}},
 		{"append_to_body", `{"ref":"PLAT-1","blocks":[{"kind":"quote","text":"hi"}]}`, call{"POST", "/api/items/PLAT-1/body/blocks", `{"blocks":[{"kind":"quote","text":"hi"}]}`}},

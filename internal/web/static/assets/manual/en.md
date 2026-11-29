@@ -228,6 +228,7 @@ The fields of an item stand in the panel at the side and are saved as soon as th
 ### Moving, copying and deleting
 
 - **Move…** puts a page with its child pages below another page or at the top of the room. Within a room, **Move up** and **Move down** change the order.
+- **Change type…** turns an item into one of another type, such as a task into a decision. It stays the same item, with its key, place, text, files, comments, labels and history. Before the change it lists what is kept and what is lost: a value is kept when the new type has a field of the same name and kind that takes it. Fields the new type requires are asked for. The state stays when the new type has it too; otherwise the item begins at the new type's first state. Web links, daily notes, labels' pages, the album's folders and collections and tasks of a process engine keep their type.
 - **Copy…** copies a page, optionally **With its child pages**.
   It is offered to whoever may create in some room; likewise commenting on a passage needs the right to edit the item, **New task** under Planning a room to create in, and importing notes the room's administration. What one may not do is not offered.
 - **Move to trash** removes an item from sight. It is possible only when no other item outside its subtree refers to it. From the trash it can be restored with **Restore**, or erased with **Delete for good**, which cannot be undone.
