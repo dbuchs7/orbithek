@@ -19,6 +19,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 - The history names each change in the reader's language, in the list and in its filter.
 - **+ New** is offered to administrators and to whoever edits some room; a person who may create nowhere is no longer led to a form that cannot be sent.
+- README, the security policy and the agents' guide say what the project is now: in active development, released as 0.x versions; fixes go out with the next release, earlier releases are not patched.
 
 ## 0.21.7 — 2026-11-28
 
