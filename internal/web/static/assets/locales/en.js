@@ -97,6 +97,12 @@ export default {
   "spaces.favouriteCol": "Favourite",
   "spaces.favouriteYes": "Favourite",
   "spaces.favouriteNo": "Not a favourite",
+  "spaces.arrange": "Arrange",
+  "spaces.arrangeNote": "Move a room with its arrows, or drag it. Favourites stay first.",
+  "spaces.moveBack": "Move back",
+  "spaces.moveOn": "Move on",
+  "spaces.orderReset": "Reset order",
+  "spaces.orderResetConfirm": "Go back to the order the rooms come in? Your own order is dropped; favourites stay.",
 
   "space.board": "Board: {type}",
   "space.items": { "one": "{n} item", "other": "{n} items" },

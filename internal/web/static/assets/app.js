@@ -2766,6 +2766,10 @@ let draggedSpace = null;
 // star on each tile and row marks and unmarks them.
 function spacesOverview(spaces) {
   const box = h("div", { id: "spaces-overview" });
+  // arranging shows a pair of buttons on every tile and row that move it,
+  // for a finger, which cannot drag here, and a way back to the order the
+  // spaces come in (ADR-0277).
+  let arranging = false;
   const draw = (layout) => {
     const toggle = (value, label) => h("button", { type: "button", class: "segment", "aria-pressed": String(layout === value), id: "spaces-" + value, text: label,
       onclick: () => { spacesLayout.set(value); draw(value); } });
@@ -2804,6 +2808,44 @@ function spacesOverview(spaces) {
         tell(err.message);
       }
     };
+    // step moves a space one place among its kind, back or forward.
+    const step = (s, back) => {
+      const group = ordered.filter((x) => Boolean(x.favourite) === Boolean(s.favourite));
+      const other = group[group.indexOf(s) + (back ? -1 : 1)];
+      if (!other) return null;
+      return () => place(s.key, back ? other.key : ordered[ordered.indexOf(other) + 1]?.key || "");
+    };
+    // movers are the two buttons of a space while arranging; one that
+    // cannot move further is disabled.
+    const movers = (s) => {
+      if (!arranging) return null;
+      const button = (back) => {
+        const go = step(s, back);
+        const label = back ? t("spaces.moveBack") : t("spaces.moveOn");
+        return h("button", { type: "button", class: "space-move", "data-move": back ? "back" : "on", disabled: !go, title: label, "aria-label": `${label}: ${s.name}`,
+          text: layout === "list" ? (back ? "↑" : "↓") : (back ? "←" : "→"),
+          onclick: async (e) => {
+            e.preventDefault();
+            await go();
+            // Drawn again, the button of the same space keeps the focus.
+            const again = box.querySelector(`[data-space-key="${CSS.escape(s.key)}"] .space-move[data-move="${back ? "back" : "on"}"]`);
+            (again && !again.disabled ? again : box.querySelector(`[data-space-key="${CSS.escape(s.key)}"] .space-move:not([disabled])`))?.focus();
+          } });
+      };
+      return h("span", { class: "space-movers" }, button(true), button(false));
+    };
+    const reset = async () => {
+      if (!(await askConfirm(t("spaces.orderResetConfirm"), { ok: t("spaces.orderReset") }))) return;
+      try {
+        await put("/api/me/spaces/order", { spaces: [] });
+        const fresh = (await get("/api/spaces")).spaces;
+        spaces.splice(0, spaces.length, ...fresh);
+        draw(layout);
+        box.querySelector("#spaces-arrange")?.focus();
+      } catch (err) {
+        tell(err.message);
+      }
+    };
     const movable = (el, s) => {
       el.setAttribute("data-space-key", s.key);
       el.draggable = true;
@@ -2837,35 +2879,38 @@ function spacesOverview(spaces) {
       });
       el.addEventListener("keydown", (e) => {
         if (!e.ctrlKey || !e.shiftKey || !e.key.startsWith("Arrow")) return;
-        const back = e.key === "ArrowLeft" || e.key === "ArrowUp";
-        const group = ordered.filter((x) => Boolean(x.favourite) === Boolean(s.favourite));
-        const other = group[group.indexOf(s) + (back ? -1 : 1)];
-        if (!other) return;
+        const go = step(s, e.key === "ArrowLeft" || e.key === "ArrowUp");
+        if (!go) return;
         e.preventDefault();
-        place(s.key, back ? other.key : ordered[ordered.indexOf(other) + 1]?.key || "");
+        go();
       });
       // The link inside would be dragged as a link instead.
       for (const a of el.querySelectorAll("a, img")) a.draggable = false;
       return el;
     };
-    box.replaceChildren(
+    mount(box,
       h("div", { class: "spaces-bar" },
         h("div", { class: "segmented", role: "group", "aria-label": t("home.layout") }, toggle("tiles", t("home.tiles")), toggle("list", t("home.list"))),
+        spaces.length > 1 ? h("button", { type: "button", class: "secondary", id: "spaces-arrange", "aria-pressed": String(arranging), text: t("spaces.arrange"),
+          onclick: () => { arranging = !arranging; draw(layout); box.querySelector("#spaces-arrange")?.focus(); } }) : null,
+        arranging ? h("button", { type: "button", class: "secondary", id: "spaces-order-reset", text: t("spaces.orderReset"), onclick: reset }) : null,
         me.admin ? h("button", { type: "button", class: "secondary", id: "spaces-new", text: "+ " + t("admin.newSpace"), onclick: () => newSpaceDialog() }) : null),
+      arranging ? h("p", { class: "muted", id: "spaces-arrange-note", text: t("spaces.arrangeNote") }) : null,
       filtered(layout === "list"
         ? h("table", { class: "spaces space-list" },
           h("tr", {}, h("th", { class: "favourite-col", "aria-label": t("spaces.favouriteCol") }), h("th", { text: t("field.name") }), h("th", { text: t("admin.key") }), h("th", { text: t("admin.role") })),
           ordered.map((s) => movable(h("tr", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
             h("td", { class: "favourite-col" }, star(s)),
-            h("td", {}, h("a", { href: href(s), class: "space-link", "aria-keyshortcuts": "Control+Shift+ArrowUp Control+Shift+ArrowDown" }, spaceIcon(s, 24), h("span", { text: s.name }))),
+            // The arrows stand below the name, where a narrow screen still shows them.
+            h("td", {}, h("a", { href: href(s), class: "space-link", "aria-keyshortcuts": "Control+Shift+ArrowUp Control+Shift+ArrowDown" }, spaceIcon(s, 24), h("span", { text: s.name })), movers(s)),
             h("td", { class: "muted", text: s.key }),
             h("td", {}, h("span", { class: "badge", text: roleText(s.role) }))), s)))
-        : h("ul", { class: "space-tiles spaces" }, ordered.map((s) => movable(h("li", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
+        : h("ul", { class: arranging ? "space-tiles spaces arranging" : "space-tiles spaces" }, ordered.map((s) => movable(h("li", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
           h("a", { href: href(s), class: "space-tile", "aria-keyshortcuts": "Control+Shift+ArrowLeft Control+Shift+ArrowRight" },
             h("span", { class: "space-tile-head" }, h("span", { class: "space-key", text: s.key }), s.icon ? spaceIcon(s, 48) : ""),
             h("strong", { text: s.name }),
             h("span", { class: "badge", text: roleText(s.role) })),
-          star(s)), s))),
+          star(s), movers(s)), s))),
       { id: "spaces", label: t("spaces.title"), choices: [{ key: "role", label: t("admin.role") }, { key: "favourite", label: t("spaces.favouriteCol") }] }));
   };
   draw(spacesLayout.get());
