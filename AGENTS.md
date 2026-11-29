@@ -16,7 +16,7 @@ Orbithek (called wikiwikibangbang until ADR-0153) is an open-source application 
 The core idea is recorded in [ADR-0001](docs/adr/0001-unified-item-data-model.md): every piece of user-generated content is a typed **item** with properties, an optional document body, an optional workflow and typed relations.
 Pages and issues are item *types*, not separate systems.
 
-**Current state:** in active development, released as 0.x versions and in use.
+**Current state:** beta — usable and in use, released as 0.x versions; interfaces and formats may still change between releases.
 The core of the module is `internal/item`, the item model with lifecycle and permissions (ADR-0001, ADR-0020 to ADR-0022); `internal/migrate` is the import engine (ADR-0023); the project's self-checks (ADR consistency, DCO rule) live beside them.
 The item store persists to an event log on disk (`internal/wal`, `internal/storage`; ADR-0008, ADR-0025): every command is fsynced before it takes effect, and startup replays the log.
 Item content is encrypted with a key per item; purge and redaction destroy the key (ADR-0026).
