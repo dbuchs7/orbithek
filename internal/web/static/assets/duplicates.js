@@ -5,6 +5,7 @@
 // shows the groups the server finds. The fingerprint itself is computed in
 // fingerprint.js, which runs without a browser.
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 import { get, post } from "./api.js";
 import { earlierTwins, fingerprintOf, fitWithin } from "./fingerprint.js";
@@ -109,14 +110,8 @@ export function askDuplicates(found) {
           h("span", { class: m.same ? "chip duplicate-same" : "chip duplicate-alike", text: t(m.same ? "duplicates.same" : "duplicates.alike") }),
           h("span", { class: "muted", text: matchText(m) }))),
         f.twin ? h("li", { class: "duplicate-match muted", text: t("duplicates.twin", { name: f.twin }) }) : null)));
-    let done = false;
-    const finish = (v) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(v);
-    };
+    let leave = () => {};
+    const finish = (v) => leave(v);
     const skipChosen = () => finish(new Set(boxes.filter((b) => b.checked).map((b) => Number(b.dataset.index))));
     const dialog = h("dialog", { class: "album-target album-duplicates", id: "album-duplicates", "aria-label": t("duplicates.title") },
       h("h2", { text: t("duplicates.title") }),
@@ -126,9 +121,7 @@ export function askDuplicates(found) {
         h("button", { type: "button", class: "primary", id: "album-duplicates-skip", text: t("duplicates.skip"), onclick: skipChosen }),
         h("button", { type: "button", class: "secondary", id: "album-duplicates-all", text: t("duplicates.addAll"), onclick: () => finish(new Set()) }),
         h("button", { type: "button", class: "link", id: "album-duplicates-cancel", text: t("common.cancel"), onclick: () => finish(null) })));
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     dialog.querySelector("#album-duplicates-skip").focus();
   });
 }
@@ -175,14 +168,8 @@ export function askCleanup(groups) {
     };
     const alike = cleanupPlan(groups, false).alike;
     box.addEventListener("change", sync);
-    let done = false;
-    const finish = (v) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(v);
-    };
+    let leave = () => {};
+    const finish = (v) => leave(v);
     go.addEventListener("click", () => finish(plan.remove));
     const dialog = h("dialog", { class: "album-target album-cleanup", id: "album-cleanup", "aria-label": t("duplicates.cleanupTitle") },
       h("h2", { text: t("duplicates.cleanupTitle") }),
@@ -192,10 +179,8 @@ export function askCleanup(groups) {
       what, kept,
       h("div", { class: "actions-row" }, go,
         h("button", { type: "button", class: "link", id: "album-cleanup-cancel", text: t("common.cancel"), onclick: () => finish(null) })));
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
     sync();
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     dialog.querySelector("#album-cleanup-cancel").focus();
   });
 }

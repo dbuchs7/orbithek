@@ -36,7 +36,7 @@ import { personCover, personSuggestions, scanAll } from "./faces.js";
 import { renameInPlace } from "./rename.js";
 import { askCleanup, groupTitle, loadDuplicates } from "./duplicates.js";
 import { cleanupPlan } from "./duplicateparts.js";
-import { askConfirm } from "./dialogs.js";
+import { askConfirm, showDialog } from "./dialogs.js";
 import { hoverPreview } from "./hoverpreview.js";
 
 const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
@@ -708,10 +708,8 @@ export function albumBrowser({ pick, pickText } = {}) {
         list,
         dstatus,
         h("div", { class: "actions-row" }, clean, save, reset)));
-    dialog.addEventListener("close", () => dialog.remove());
-    document.body.append(dialog);
     show();
-    dialog.showModal();
+    showDialog(dialog);
   };
 
   // stack shows a file with older versions (ADR-0103): the newest on top,
@@ -1588,14 +1586,8 @@ export function albumBrowser({ pick, pickText } = {}) {
     const sync = () => { fresh.hidden = select.value !== NEW; };
     select.addEventListener("change", sync);
     const error = h("p", { class: "error", role: "alert", hidden: true });
-    let done = false;
-    const finish = (v) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(v);
-    };
+    let leave = () => {};
+    const finish = (v) => leave(v);
     const form = h("form", { class: "album-target-form" },
       h("p", { class: "muted", text: hint }),
       h("label", { class: "field" }, h("span", { text: t("album.targetFolder") }), select),
@@ -1604,7 +1596,6 @@ export function albumBrowser({ pick, pickText } = {}) {
         h("button", { type: "submit", class: "primary", id: "album-target-ok", text: t("album.targetOk") }),
         h("button", { type: "button", class: "link", id: "album-target-cancel", text: t("common.cancel"), onclick: () => finish(null) })));
     const dialog = h("dialog", { class: "album-target", id: "album-target", "aria-label": title }, h("h2", { text: title }), form);
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       error.hidden = true;
@@ -1627,8 +1618,7 @@ export function albumBrowser({ pick, pickText } = {}) {
         error.hidden = false;
       }
     });
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     sync();
     select.focus();
     // The folders come while the dialog already stands.
@@ -1701,24 +1691,16 @@ export function albumBrowser({ pick, pickText } = {}) {
           showHint();
         } })));
     showHint();
-    let closed = false;
-    const close = () => {
-      if (closed) return;
-      closed = true;
-      dialog.close();
-      dialog.remove();
-      refresh();
-      loadLabels().catch(() => {});
-    };
+    let leave = () => {};
+    const close = () => leave();
     const title = t(collection ? "album.addTitleCollection" : "album.addTitleFolder", { name: target.name });
     const dialog = h("dialog", { class: "album-dialog album-add", id: "album-add", "aria-label": title },
       h("div", { class: "drawing-bar" }, h("strong", { text: title }),
         h("button", { type: "button", class: "primary", id: "album-add-done", text: t("album.addDone"), onclick: close })),
       h("div", { class: "album-add-head" }, modes, hint),
       h("div", { class: "album-dialog-body" }, albumBrowser({ pick: add, pickText: t("album.addOne") })));
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
-    document.body.append(dialog);
-    dialog.showModal();
+    // However it closes, the album shows what was added.
+    leave = showDialog(dialog, { onClose: () => { refresh(); loadLabels().catch(() => {}); } });
   };
 
   // showDropZone fills the invitation of an empty folder or collection.
@@ -1872,20 +1854,12 @@ export function albumBrowser({ pick, pickText } = {}) {
 // picture, or to null when it is closed.
 export function pickFromAlbum() {
   return new Promise((resolve) => {
-    let done = false;
-    const finish = (p) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(p);
-    };
+    let leave = () => {};
+    const finish = (p) => leave(p);
     const dialog = h("dialog", { class: "album-dialog", "aria-label": t("album.title") },
       h("div", { class: "drawing-bar" }, h("strong", { text: t("album.title") }), h("button", { type: "button", text: t("common.cancel"), onclick: () => finish(null) })),
       h("div", { class: "album-dialog-body" }, albumBrowser({ pick: finish })));
-    dialog.addEventListener("cancel", () => finish(null));
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
   });
 }
 

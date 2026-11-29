@@ -2,6 +2,7 @@
 // first letters typed, from the place search the server asks, and a map to
 // choose a point on. Both answer a place: lat, lon and a name.
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 import { get } from "./api.js";
 import { TILE, MAX_ZOOM, pan, project, tiles, unproject, zoomAt } from "./photoparts.js";
@@ -106,14 +107,8 @@ export function pickPlace(start = {}) {
     const canvas = h("canvas", { class: "place-picker-canvas", tabindex: "0", "aria-label": t("places.pickerLabel") });
     const where = h("p", { class: "muted", id: "place-picker-where", "aria-live": "polite" });
     const ok = h("button", { type: "button", class: "primary", id: "place-picker-ok", text: t("places.take"), disabled: !point });
-    let done = false;
-    const finish = (value) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(value);
-    };
+    let leave = () => {};
+    const finish = (value) => leave(value);
     const search = svc.places ? placeInput({ label: t("places.searchMap"), id: "place-picker-search", pick: (p) => {
       view = { lat: p.lat, lon: p.lon, zoom: Math.max(view.zoom, 13) };
       point = { lat: p.lat, lon: p.lon };
@@ -130,7 +125,6 @@ export function pickPlace(start = {}) {
         h("div", { class: "photo-map" }, h("div", { class: "photo-map-zoom" }, zoomIn, zoomOut), canvas, credit),
         where, h("div", { class: "actions-row" }, ok)));
     ok.addEventListener("click", () => finish(point ? { ...point, name } : null));
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
     const images = new Map();
     const tile = (z, x, y) => {
       const key = `${z}/${x}/${y}`;
@@ -224,8 +218,7 @@ export function pickPlace(start = {}) {
       update();
       nameOf();
     });
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     update();
   });
 }
