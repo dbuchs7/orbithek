@@ -1,6 +1,6 @@
 # Security policy
 
-Orbithek is in active development and released as 0.x versions. Fixes are made on `main` and go out with the next release; earlier releases are not patched. Security findings are welcome: the project's rules on authentication, permissions and content rendering (ADR-0013, ADR-0014, ADR-0022) are meant to hold from the start.
+Orbithek is in beta: usable, while interfaces and formats may still change between releases. Releases appear as 0.x versions; fixes are made on `main` and go out with the next release. Security findings are welcome: the project's rules on authentication, permissions and content rendering (ADR-0013, ADR-0014, ADR-0022) are meant to hold from the start.
 
 ## Reporting a vulnerability
 

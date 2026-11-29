@@ -7,7 +7,7 @@
 
 Knowledge and work in one model: wiki pages and issues as typed items of one data model, in one open-source application written in Go ([ADR-0001](docs/adr/0001-unified-item-data-model.md)).
 
-> **Status: in active development, released as 0.x versions.** The binary stores items durably and serves an authenticated web UI and HTTP API. Fixes are made on `main` and go out with the next release; earlier releases are not patched. Whether a 0.x release fits a production use is for its operator to judge. The decisions so far are recorded in the [ADRs](docs/adr/README.md).
+> **Status: beta.** Orbithek is usable: the binary stores items durably and serves an authenticated web UI and HTTP API. Interfaces and formats may still change between releases; [`CHANGELOG.md`](CHANGELOG.md) says where they do. Releases appear as 0.x versions; fixes are made on `main` and go out with the next release. The decisions so far are recorded in the [ADRs](docs/adr/README.md).
 
 Trying a release? The [test guide](docs/testing/test-guide.md) says what to look at first and how to report a finding.
 
