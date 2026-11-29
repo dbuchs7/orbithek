@@ -68,7 +68,7 @@ export function tell(text) {
 
 // showDialog shows a dialog with content of its own — a form, a picker, a
 // viewer — the way the questions above are shown
-// (ADR-draft-every-dialog-opens-and-closes-alike): it is put on the page
+// (ADR-0281): it is put on the page
 // and opened modally, and once it closes it is taken off the page and the
 // focus returns to where it was. It returns leave, which closes the
 // dialog; Escape and a form with method "dialog" close it too. onClose

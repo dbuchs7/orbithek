@@ -1,4 +1,4 @@
-# ADR-DRAFT: Every dialog opens and closes alike
+# ADR-0281: Every dialog opens and closes alike
 
 - **Status:** Proposed
 - **Implementation:** Partial
