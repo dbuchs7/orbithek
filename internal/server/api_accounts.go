@@ -89,7 +89,7 @@ func (h authHandlers) signup(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, auth.ErrExists):
 		// The answer is that of a request recorded, so that asking tells
 		// nobody which usernames exist
-		// (ADR-draft-an-svg-is-a-drawing-and-a-request-tells-nothing). No
+		// (ADR-0278). No
 		// request is kept; the audit trail says what was asked.
 		h.record(audit.Entry{Event: audit.AccountRequested, Addr: addr, Detail: map[string]string{"username": req.Username, "outcome": "username taken, nothing recorded"}})
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "pending"})

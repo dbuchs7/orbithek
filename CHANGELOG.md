@@ -10,7 +10,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ### Security
 
-- Asking for an account is answered the same whether the username is free or in use, so the sign-in page tells nobody who has an account; a request for a username in use is not kept and is noted in the audit trail. **API:** `POST /api/signup` no longer answers 409 (ADR-draft-an-svg-is-a-drawing-and-a-request-tells-nothing).
+- Asking for an account is answered the same whether the username is free or in use, so the sign-in page tells nobody who has an account; a request for a username in use is not kept and is noted in the audit trail. **API:** `POST /api/signup` no longer answers 409 (ADR-0278).
 - An SVG uploaded as a logo, a start picture or a room's icon must be a drawing: one with a script, an event handler, foreign content, a document type or a reference to something outside itself is refused. Pictures already stored are served in a sandbox as before.
 
 ### Added

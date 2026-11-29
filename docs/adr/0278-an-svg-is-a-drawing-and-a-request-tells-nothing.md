@@ -1,4 +1,4 @@
-# ADR-DRAFT: A request for an account tells nothing, and an SVG is a drawing
+# ADR-0278: A request for an account tells nothing, and an SVG is a drawing
 
 - **Status:** Proposed
 - **Implementation:** Partial

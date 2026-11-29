@@ -10,7 +10,7 @@ import (
 )
 
 // An SVG picture of the design or of a space is a drawing and nothing
-// else (ADR-draft-an-svg-is-a-drawing-and-a-request-tells-nothing): one
+// else (ADR-0278): one
 // that carries a script, an event handler, foreign content or a
 // reference to something outside itself is refused when it is uploaded.
 // The pictures are still served with a sandbox (ADR-0062); this check is
