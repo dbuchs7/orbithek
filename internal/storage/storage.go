@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -173,6 +174,22 @@ type Recovery struct {
 	// Orphans counts attachment files removed while opening: uploads never
 	// recorded, and files of attachments deleted or purged (ADR-0045).
 	Orphans int
+	// Rewrapped counts the keys written again while opening, because the
+	// keys file held them otherwise than the master key asks: in the
+	// clear, or under the previous master key. MasterKey names the master
+	// key the keys file is protected with now, empty for none
+	// (ADR-0272).
+	Rewrapped int
+	MasterKey string
+}
+
+// masterKeys are the master keys to open with: those given, or the
+// environment's.
+func (o Options) masterKeys() (MasterKeys, error) {
+	if o.Master != nil {
+		return *o.Master, nil
+	}
+	return MasterKeysFromEnv(os.Getenv)
 }
 
 // Options configure Open.
@@ -181,6 +198,10 @@ type Options struct {
 	Auth []auth.Option
 	// Log receives every audit entry as a log line, too.
 	Log *slog.Logger
+	// Master are the master keys of the keys file
+	// (ADR-0272); nil reads them
+	// from the environment, as every command does.
+	Master *MasterKeys
 }
 
 // Open opens or creates the data directory and returns the recovered store.
@@ -201,9 +222,14 @@ func OpenWith(dir string, o Options) (_ *DB, _ Recovery, err error) {
 	if db.lock, err = wal.Lock(dir); err != nil {
 		return nil, Recovery{}, err
 	}
-	if db.keys, err = openKeyring(dir); err != nil {
+	master, err := o.masterKeys()
+	if err != nil {
 		return nil, Recovery{}, err
 	}
+	if db.keys, err = openKeyring(dir, master); err != nil {
+		return nil, Recovery{}, err
+	}
+	rewrapped := db.keys.rewrapped
 	l, sc, err := wal.OpenFile(dir, wal.FileName)
 	if err != nil {
 		return nil, Recovery{}, err
@@ -295,6 +321,7 @@ func OpenWith(dir string, o Options) (_ *DB, _ Recovery, err error) {
 		return out
 	})
 	rec := recovery(sc, log)
+	rec.Rewrapped, rec.MasterKey = rewrapped, masterID(master.Current)
 	if rec.Shredded, err = db.heal(); err != nil {
 		return nil, Recovery{}, fmt.Errorf("storage: destroying leftover keys: %w", err)
 	}
@@ -426,7 +453,11 @@ func Inspect(dir string) (Recovery, error) {
 	if err != nil {
 		return Recovery{}, err
 	}
-	kr := &keyring{keys: map[item.ID][]byte{}, shredded: map[item.ID]bool{}}
+	master, err := MasterKeysFromEnv(os.Getenv)
+	if err != nil {
+		return Recovery{}, err
+	}
+	kr := &keyring{keys: map[item.ID][]byte{}, shredded: map[item.ID]bool{}, master: master}
 	if err := kr.load(ksc.Records); err != nil {
 		return Recovery{}, err
 	}

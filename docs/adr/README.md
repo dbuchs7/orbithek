@@ -284,3 +284,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0269](0269-a-changelog-in-the-repository.md) | A changelog kept in the repository | Proposed | Partial |
 | [0270](0270-the-trash-keeps-items-for-a-time.md) | The trash keeps items for a time administrators set | Proposed | Partial |
 | [0271](0271-list-items-are-indented.md) | List items are indented: a list holds lists | Proposed | Partial |
+| [0272](0272-a-master-key-protects-the-keys-file.md) | A master key protects the keys file at rest | Proposed | Partial |

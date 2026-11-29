@@ -15,6 +15,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - A person puts their rooms in an order of their own, by dragging a tile or with Ctrl+Shift and an arrow key; it is kept with the account (ADR-0268, #456).
 - The trash keeps items for a period administrators set, off until they do: overdue items are removed for good every night; a room's trash says until when each entry is kept (ADR-0270).
 - A list holds lists: Tab and Shift+Tab move a list item or a task a level, up to six; Markdown, imported pages and the PDF, Word and Markdown exports keep the levels. **API:** a list item or a task may carry `indent` (ADR-0271).
+- A master key protects the keys at rest: with `OT_MASTER_KEY` or `OT_MASTER_KEY_FILE` every item's key is stored encrypted, and the data directory does not open without it; `orbithek master-key` makes one (ADR-0272).
 
 ### Changed
 

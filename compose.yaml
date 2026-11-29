@@ -72,6 +72,16 @@ services:
       # --- Backups (ADR-0073) ------------------------------------------
       # OT_BACKUP_PASSPHRASE: ${OT_BACKUP_PASSPHRASE}
 
+      # --- A master key for the keys at rest ---------------------------
+      # Stores each item's key encrypted; without it the data directory
+      # does not open. Make one with "orbithek master-key" and keep it
+      # apart from the data and the backups.
+      # OT_MASTER_KEY: ${OT_MASTER_KEY}
+      # OT_MASTER_KEY_FILE: /run/secrets/orbithek-master-key
+      # To replace the key, give the old one once:
+      # OT_MASTER_KEY_PREVIOUS: ${OT_MASTER_KEY_PREVIOUS}
+      # OT_MASTER_KEY_PREVIOUS_FILE: /run/secrets/orbithek-master-key-old
+
       # --- Features that are off unless turned on ----------------------
       # Calendar feeds (ADR-0168): a saved calendar view may be subscribed
       # to from a calendar program. A feed address is read without
