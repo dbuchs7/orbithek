@@ -60,3 +60,46 @@ func (x *Session) TrashOf(space string) ([]TrashEntry, error) {
 	})
 	return out, nil
 }
+
+// TrashActor is the actor of the purges the trash's retention period
+// makes (ADR-draft-the-trash-keeps-items-for-a-time).
+const TrashActor = "trash"
+
+// Overdue lists the roots of the trash, in every space that is not itself
+// in the trash, that were trashed at or before the time given, oldest
+// first: what a retention period that ended then removes.
+func (s *Store) Overdue(before time.Time) []ID {
+	var out []ID
+	for _, it := range s.items {
+		if it.Presence != Trashed || it.trashedBy == 0 || !s.HasSpace(it.Space) {
+			continue
+		}
+		if e := s.log[it.trashedBy-1]; e.Item == it.ID && !e.At.After(before) {
+			out = append(out, it.ID)
+		}
+	}
+	slices.SortFunc(out, func(a, b ID) int { return s.items[a].trashedBy - s.items[b].trashedBy })
+	return out
+}
+
+// EmptyTrash purges, as TrashActor, every root of the trash that was
+// trashed at or before the time given, with what was trashed with it, at
+// most limit roots, oldest first. It returns how many roots and how many
+// items went. Each root is one batch: a failure leaves those before it
+// purged.
+func (s *Store) EmptyTrash(before time.Time, limit int) (roots, items int, err error) {
+	for _, id := range s.Overdue(before) {
+		if roots >= limit {
+			break
+		}
+		members, err := s.trashBatch(id)
+		if err != nil {
+			return roots, items, err
+		}
+		if err := s.record(TrashActor, Event{Kind: ItemPurged, Item: id, Members: members}); err != nil {
+			return roots, items, err
+		}
+		roots, items = roots+1, items+len(members)
+	}
+	return roots, items, nil
+}

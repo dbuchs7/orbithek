@@ -7022,6 +7022,7 @@ async function adminView(params) {
     autoBackupCard());
 
   const storageSection = section("storage", t("storage.title"), await storageCard());
+  const trashSection = section("trash", t("trashkeep.title"), await trashRetentionCard());
   const calendarsSection = section("calendars", t("extcal.adminTitle"), await calendarsCard());
   const albumSection = section("album", t("retention.title"), await retentionCard(), await placesCard(), await facesCard(), await sharesCard());
   const catalogSection = section("connectors", t("connector.title"), connectorsCard(spaces, users));
@@ -7113,7 +7114,7 @@ async function adminView(params) {
     h("div", { class: "admin-layout" },
       h("nav", { class: "admin-toc", "aria-label": t("admin.contents") }, ...tocLinks),
       h("div", { class: "admin-sections" },
-        spacesSection, typesSection, usersSection, requestsSection, groupsSection, grantSection, storageSection, calendarsSection, backupSection, albumSection, catalogSection, enginesSection, designSection, wordTemplatesSection, regulationsSection, importSection, auditSection)),
+        spacesSection, typesSection, usersSection, requestsSection, groupsSection, grantSection, storageSection, trashSection, calendarsSection, backupSection, albumSection, catalogSection, enginesSection, designSection, wordTemplatesSection, regulationsSection, importSection, auditSection)),
   );
   // A link may lead straight to one section, as the shop's help does to
   // the process engines (ADR-0251).
@@ -8309,10 +8310,72 @@ async function importView(key) {
 // trashView lists what lies in a room's trash, newest first, so that an
 // item moved there is found again: each entry is restored or, by a room's
 // administrator, deleted for good, as its own page offers it (ADR-0021).
+// trashRetentionCard sets how long the trash keeps items, in the
+// administration (ADR-draft-the-trash-keeps-items-for-a-time): the
+// period, whether the server removes overdue items every day, how many
+// entries that would remove now, and a run started at once.
+async function trashRetentionCard() {
+  const { settings, minDays, maxDays } = await get("/api/trash/retention");
+  const days = h("input", { type: "number", name: "days", id: "trash-retention-days", min: minDays, max: maxDays, step: 1, value: String(settings.days || 30) });
+  const automatic = h("input", { type: "checkbox", id: "trash-retention-automatic", checked: settings.automatic });
+  const preview = h("p", { id: "trash-retention-preview", class: "muted", "aria-live": "polite" });
+  const status = h("div", { class: "status", role: "status" });
+  const fail = (err) => status.replaceChildren(h("p", { class: "error", role: "alert", text: err.message }));
+  let saved = settings;
+  const period = () => Number(days.value) || 0;
+  let asked = 0;
+  const showPreview = async () => {
+    const mine = ++asked;
+    if (period() < minDays || period() > maxDays) return preview.replaceChildren();
+    try {
+      const p = await get(`/api/trash/retention/preview?days=${period()}`);
+      if (mine === asked) preview.textContent = `${t("trashkeep.holds", { n: p.entries })} ${t("trashkeep.overdue", { n: p.overdue })}`;
+    } catch (err) { fail(err); }
+  };
+  let timer = 0;
+  days.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(showPreview, 250); });
+  const save = h("button", { type: "button", class: "primary", id: "trash-retention-save", text: t("common.save"), onclick: async () => {
+    try {
+      // Turning the removal on is a decision to delete for good later.
+      if (automatic.checked && !saved.automatic && !(await askConfirm(t("trashkeep.onConfirm", { n: period() }), { ok: t("trashkeep.on"), danger: true }))) return;
+      saved = (await put("/api/trash/retention", { automatic: automatic.checked, days: period() })).settings;
+      status.replaceChildren(h("p", { class: "notice success", text: t("common.saved") }));
+      showPreview();
+    } catch (err) { fail(err); }
+  } });
+  const run = h("button", { type: "button", class: "danger", id: "trash-retention-run", text: t("trashkeep.runNow"), onclick: async () => {
+    if (!saved.days) return fail(new Error(t("trashkeep.saveFirst")));
+    if (!(await askConfirm(t("trashkeep.runConfirm", { n: saved.days }), { ok: t("trashkeep.runNow"), danger: true }))) return;
+    try {
+      const r = await post("/api/trash/retention/run");
+      status.replaceChildren(h("p", { class: "notice", text: t("trashkeep.ran", { n: r.entries }) }));
+      showPreview();
+    } catch (err) { fail(err); }
+  } });
+  showPreview();
+  return h("div", { id: "trash-retention" },
+    h("p", { class: "muted", text: t("trashkeep.note") }),
+    h("label", { class: "field" }, h("span", { text: t("trashkeep.days", { min: minDays }) }), days),
+    h("label", { class: "check" }, automatic, t("trashkeep.automatic")),
+    preview,
+    h("div", { class: "actions-row" }, save, run),
+    status);
+}
+
 async function trashView(key) {
   const show = screen();
   const base = `/api/spaces/${encodeURIComponent(key)}/trash`;
-  const [{ spaces }, first] = await Promise.all([get("/api/spaces"), get(base)]);
+  const [{ spaces }, first, keep] = await Promise.all([get("/api/spaces"), get(base), get("/api/trash/retention")]);
+  // While the trash removes overdue items by itself, every entry says
+  // until when it is kept (ADR-draft-the-trash-keeps-items-for-a-time).
+  const until = (e) => {
+    if (!keep.settings.automatic) return "";
+    const at = new Date(e.at);
+    at.setDate(at.getDate() + keep.settings.days);
+    // The day alone, where the reader is: the run is at night.
+    const two = (n) => String(n).padStart(2, "0");
+    return t("trashkeep.until", { date: day(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`) });
+  };
   here.space = key;
   const sp = spaces.find((s) => s.key === key) || { name: key };
   const status = h("div", { class: "status" });
@@ -8323,6 +8386,7 @@ async function trashView(key) {
     h("td", { class: "muted", text: e.type }),
     h("td", { class: "muted", text: e.below ? t("trash.below", { n: e.below }) : "" }),
     h("td", { class: "muted" }, person(e.by), ", " + when(e.at)),
+    h("td", { class: "muted trash-until", text: until(e) }),
     h("td", {},
       e.may.restore ? h("button", { type: "button", class: "link", text: t("item.restore"), "aria-label": t("trash.restoreOf", { name: e.title }),
         onclick: () => action(() => post(`/api/items/${e.id}/restore`), status) }) : null, " ",
@@ -8341,6 +8405,7 @@ async function trashView(key) {
     h("p", {}, link("#/spaces", t("nav.spaces")), " / ", link("#/space/" + encodeURIComponent(key), key), " / " + t("trash.title")),
     h("h1", { text: t("trash.of", { name: sp.name }) }),
     h("p", { class: "muted", text: t("trash.note") }),
+    h("p", { class: keep.settings.automatic ? "notice" : "muted", id: "trash-keeps", text: keep.settings.automatic ? t("trashkeep.inTrash", { n: keep.settings.days }) : t("trashkeep.forever") }),
     status,
     first.items.length ? h("table", { id: "trash" }, rows) : empty(t("trash.none"), "trash-none"),
     more);
