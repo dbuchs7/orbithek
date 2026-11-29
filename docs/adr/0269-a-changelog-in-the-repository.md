@@ -1,9 +1,9 @@
 # ADR-0269: A changelog kept in the repository
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed a changelog among the gaps.
+- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed a changelog among the gaps. Accepted by the maintainer on 2026-11-29.
 - **Open question:** whether the manual check (ADR-0185) should refuse a pull request that changes what people see and adds no entry; whether releases before 0.21.7 should be written up after the fact; and whether the release workflow should take a release's notes from this file instead of GitHub's generated list.
 - **Question checked:** 2026-11
 

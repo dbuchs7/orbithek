@@ -277,11 +277,11 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0262](0262-suspending-and-deleting-accounts.md) | Administrators suspend accounts and delete them, leaving the account's ID as deleted | Accepted | Landed |
 | [0263](0263-search-and-starmap-find-items-by-their-creator.md) | Search and starmap find items by their creator; a dropped node stays until released | Accepted | Landed |
 | [0264](0264-a-search-field-in-a-text.md) | A search field in a text, narrowed to a room or to a page and the pages below it | Accepted | Landed |
-| [0265](0265-search-folds-diacritics.md) | Search compares a letter with a diacritic as the letter without it | Proposed | Partial |
-| [0266](0266-the-tab-names-the-view.md) | The browser's tab names the view and the instance | Proposed | Partial |
-| [0267](0267-an-item-changes-its-type.md) | An item changes its type and stays the item | Proposed | Partial |
-| [0268](0268-a-person-orders-their-rooms.md) | A person puts their rooms in an order of their own | Proposed | Partial |
-| [0269](0269-a-changelog-in-the-repository.md) | A changelog kept in the repository | Proposed | Partial |
-| [0270](0270-the-trash-keeps-items-for-a-time.md) | The trash keeps items for a time administrators set | Proposed | Partial |
-| [0271](0271-list-items-are-indented.md) | List items are indented: a list holds lists | Proposed | Partial |
-| [0272](0272-a-master-key-protects-the-keys-file.md) | A master key protects the keys file at rest | Proposed | Partial |
+| [0265](0265-search-folds-diacritics.md) | Search compares a letter with a diacritic as the letter without it | Accepted | Partial |
+| [0266](0266-the-tab-names-the-view.md) | The browser's tab names the view and the instance | Accepted | Partial |
+| [0267](0267-an-item-changes-its-type.md) | An item changes its type and stays the item | Accepted | Partial |
+| [0268](0268-a-person-orders-their-rooms.md) | A person puts their rooms in an order of their own | Accepted | Partial |
+| [0269](0269-a-changelog-in-the-repository.md) | A changelog kept in the repository | Accepted | Partial |
+| [0270](0270-the-trash-keeps-items-for-a-time.md) | The trash keeps items for a time administrators set | Accepted | Partial |
+| [0271](0271-list-items-are-indented.md) | List items are indented: a list holds lists | Accepted | Partial |
+| [0272](0272-a-master-key-protects-the-keys-file.md) | A master key protects the keys file at rest | Accepted | Partial |

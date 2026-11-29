@@ -1,9 +1,9 @@
 # ADR-0268: A person puts their rooms in an order of their own
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. Request of 2026-11-29: the tiles of the rooms are to be put in an order by dragging, kept for each user.
+- **Deciders:** Project initiators. Request of 2026-11-29: the tiles of the rooms are to be put in an order by dragging, kept for each user. Accepted by the maintainer on 2026-11-29.
 - **Open question:** whether the order should also be set on a touch screen, where the browser's dragging does not work and no keyboard is at hand; whether a button should go back to the order the rooms come in (the API does, with an empty list); and whether a favourite dragged among the others should stop being a favourite instead of being refused.
 - **Question checked:** 2026-11
 

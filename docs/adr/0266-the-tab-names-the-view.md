@@ -1,9 +1,9 @@
 # ADR-0266: The browser's tab names the view and the instance
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-28
-- **Deciders:** Project initiators. Request of 2026-11-28, from a review of release v0.21.6: several tabs of one instance all carry the same name. The maintainer chose the form "view – instance" on 2026-11-28.
+- **Deciders:** Project initiators. Request of 2026-11-28, from a review of release v0.21.6: several tabs of one instance all carry the same name. The maintainer chose the form "view – instance" on 2026-11-28. Accepted by the maintainer on 2026-11-29.
 - **Open question:** whether a view without a heading of its own (the login, a full-screen presentation) should be named by a word of the catalogue rather than by the instance alone; and whether the title should follow a title that is being edited before it is saved.
 - **Question checked:** 2026-11
 

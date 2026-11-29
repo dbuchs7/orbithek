@@ -1,9 +1,9 @@
 # ADR-0265: Search compares a letter with a diacritic as the letter without it
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-27
-- **Deciders:** Project initiators. Request of 2026-11-27, from a review of release v0.21.6: the search misses words written with umlauts and accents, which ADR-0033 lists as not built.
+- **Deciders:** Project initiators. Request of 2026-11-27, from a review of release v0.21.6: the search misses words written with umlauts and accents, which ADR-0033 lists as not built. Accepted by the maintainer on 2026-11-29.
 - **Open question:** whether the German way of writing an umlaut out (`ae` for `ä`, `ue` for `ü`) should find it too, so that `Zuerich` finds `Zürich`; and whether letters of other scripts with marks of their own (Greek, Cyrillic) should be compared without them.
 - **Question checked:** 2026-11
 

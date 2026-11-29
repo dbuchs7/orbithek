@@ -1,9 +1,9 @@
 # ADR-0270: The trash keeps items for a time administrators set
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed the trash's retention period among the larger gaps; it answers the first part of the open question of ADR-0021.
+- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed the trash's retention period among the larger gaps; it answers the first part of the open question of ADR-0021. Accepted by the maintainer on 2026-11-29.
 - **Open question:** whether a room should set a period of its own, shorter or longer than the installation's; whether rooms in the trash (ADR-0069) should be removed after a period too; whether people should be told before an item of theirs is removed; and whether an item on a legal hold must be kept from the automatic removal — there is no such hold yet.
 - **Question checked:** 2026-11
 
