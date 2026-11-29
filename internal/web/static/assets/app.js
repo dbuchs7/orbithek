@@ -260,7 +260,7 @@ function what(n) {
     case "SecretRequested": return t("notif.secretRequested");
     case "SecretGranted": return t("notif.secretGranted");
     case "SecretDeclined": return t("notif.secretDeclined");
-    default: return n.kind;
+    default: return eventName(n.kind);
   }
 }
 
@@ -1258,8 +1258,11 @@ function renderModules(section) {
   switcher.hidden = !me;
   updateHistoryNav();
   mount(document.getElementById("drawer-apps"), ...modules.filter((m) => !m.admin || me?.admin).map((m) =>
-    h("a", { href: m.href, class: m.match.includes(section) ? "active" : "", "aria-current": m.match.includes(section) ? "page" : "false" },
+    h("a", { href: m.href, "data-module": m.id, class: m.match.includes(section) ? "active" : "", "aria-current": m.match.includes(section) ? "page" : "false" },
       lineIcon(m.icon), h("span", { text: t(m.name) }))));
+  // "New" is offered to whoever may create somewhere, as in the header.
+  const making = document.querySelector("#drawer-apps [data-module=new]");
+  if (me && making) createsSomewhere().then((can) => { making.hidden = !can; });
 }
 
 // labelChrome translates the fixed parts of index.html.
@@ -1522,6 +1525,7 @@ function renderNav() {
   }).catch(() => {});
   // The spaces are reached through the logo and the module switcher; the
   // page tree navigates within a space (ADR-0041).
+  creating = null;
   mount(nav,
     search,
     newButton(),
@@ -1538,12 +1542,29 @@ function renderNav() {
   }
 }
 
+// createsSomewhere says whether the person signed in may create in some
+// room: an administrator, who makes rooms, or an editor of one. It is
+// asked once per drawing of the header and answers false while it cannot
+// be told.
+let creating = null;
+function createsSomewhere(again = false) {
+  if (me?.admin) return Promise.resolve(true);
+  if (again || !creating) creating = get("/api/spaces").then(({ spaces }) => spaces.some((sp) => mayEdit(sp.role))).catch(() => false);
+  return creating;
+}
+
 // newButton is "New" in the header. It opens the creation view for the
 // place shown; administrators, who can also make rooms, get a menu below
 // it with both.
 function newButton() {
   const go = () => { location.hash = newHref(); };
-  if (!me.admin) return h("button", { id: "nav-new", class: "primary", type: "button", text: t("nav.newButton"), onclick: go });
+  if (!me.admin) {
+    // Offered only to whoever may create somewhere: with no room to
+    // create in, "New" leads nowhere.
+    const button = h("button", { id: "nav-new", class: "primary", type: "button", text: t("nav.newButton"), onclick: go, hidden: true });
+    createsSomewhere().then((can) => { button.hidden = !can; });
+    return button;
+  }
   const button = h("button", { id: "nav-new", class: "primary", type: "button", text: t("nav.newButton"),
     "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "new-menu" });
   const item = (id, text, onclick) => h("button", { type: "button", role: "menuitem", tabindex: "-1", class: "link", id, text, onclick });
@@ -4504,7 +4525,7 @@ async function paletteCommands() {
   const { spaces } = await get("/api/spaces").catch(() => ({ spaces: [] }));
   const go = (href) => () => { location.hash = href; };
   const cmds = [
-    { id: "new", name: t("palette.new"), hint: t("nav.newButton"), run: go(newHref()) },
+    ...(me.admin || spaces.some((sp) => mayEdit(sp.role)) ? [{ id: "new", name: t("palette.new"), hint: t("nav.newButton"), run: go(newHref()) }] : []),
     { id: "today", name: t("palette.today"), hint: "Alt+Shift+D", run: go("#/journal") },
     { id: "query", name: t("palette.query"), run: go("#/query") },
     { id: "calendar", name: t("palette.calendar"), run: go("#/calendar") },
@@ -6250,6 +6271,15 @@ function commentThreads(path, page, live, files = [], key = "") {
   return { section, plugin, start, mayComment: live };
 }
 
+// eventName names a kind of change in the reader's language, as the
+// history and its filter show it; a kind without a name of its own shows
+// as the log calls it.
+function eventName(kind) {
+  const key = "event." + kind;
+  const name = t(key);
+  return name === key ? kind : name;
+}
+
 // historySection lists an item's history. A change of the body can be
 // compared with the body before it and, on a live item, restored
 // (ADR-0043).
@@ -6291,9 +6321,9 @@ function historySection(path, events, live, versions = true) {
     filtered(h("table", { class: "history" }, events.slice().reverse().map((e) => h("tr", { "data-f-kind": e.kind, "data-f-who": person(e.actor), "data-filter-extra": names.get(e.actor) || "" },
       h("td", { text: when(e.at) }),
       h("td", {}, h("span", { class: "who" }, face(e.actor, 20), person(e.actor))),
-      h("td", { text: e.kind }),
+      h("td", { text: eventName(e.kind) }),
       h("td", {}, details(e)),
-    ))), { id: "history", label: t("history.title"), choices: [{ key: "kind", label: t("filter.kind") }, { key: "who", label: t("filter.who") }] }),
+    ))), { id: "history", label: t("history.title"), choices: [{ key: "kind", label: t("filter.kind"), name: eventName }, { key: "who", label: t("filter.who") }] }),
   );
 }
 

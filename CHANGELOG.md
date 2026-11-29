@@ -15,6 +15,11 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - A person puts their rooms in an order of their own, by dragging a tile or with Ctrl+Shift and an arrow key; it is kept with the account (ADR-0268, #456).
 - The trash keeps items for a period administrators set, off until they do: overdue items are removed for good every night; a room's trash says until when each entry is kept (ADR-0270).
 
+### Changed
+
+- The history names each change in the reader's language, in the list and in its filter.
+- **+ New** is offered to administrators and to whoever edits some room; a person who may create nowhere is no longer led to a form that cannot be sent.
+
 ## 0.21.7 — 2026-11-28
 
 ### Security

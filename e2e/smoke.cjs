@@ -1251,7 +1251,10 @@ function webSource() {
     const bullet = await page.textContent(".pm-bullet >> nth=0");
     check(bullet === "first item (bert)", "bert's change is saved: " + bullet);
     const authors = await page.$$eval("table.history tr", (rows) => rows
-      .filter((r) => r.children[2]?.textContent === "BodyCommitted").map((r) => r.children[1].textContent));
+      .filter((r) => r.dataset.fKind === "BodyCommitted").map((r) => r.children[1].textContent));
+    // The history names a change in the reader's language, not as the log does.
+    check(await page.$$eval("table.history tr[data-f-kind=BodyCommitted] td:nth-child(3)", (c) => c.length > 0 && c.every((x) => x.textContent === "Text edited")),
+      "a change of the text is named for the reader");
     check(new Set(authors).size >= 2, "each person's change is a version in their name");
     check(authors.includes("bert") && authors.includes("you"), "the history names people, not IDs: " + authors.join(", "));
 
