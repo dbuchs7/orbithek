@@ -37,6 +37,7 @@ import { renameInPlace } from "./rename.js";
 import { askCleanup, groupTitle, loadDuplicates } from "./duplicates.js";
 import { cleanupPlan } from "./duplicateparts.js";
 import { askConfirm } from "./dialogs.js";
+import { hoverPreview } from "./hoverpreview.js";
 
 const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
 
@@ -460,6 +461,8 @@ export function albumBrowser({ pick, pickText } = {}) {
     const thumb = h("div", { class: "album-thumb" }, picture || (isVideo(p) ? videoThumb(p, name)
       : noPreview ? h("span", { class: "album-share-symbol", role: "img", "aria-label": t("album.noPreview") })
         : h("img", { src: thumbURL(p), alt: name, loading: "lazy", draggable: "false" })));
+    // The mouse resting on a picture shows it larger beside its card.
+    if (!noPreview) hoverPreview(thumb, () => thumbURL(p, 1600), name, () => !dragging && !draggingFolder);
     const li = h("li", { class: "album-card", "data-attachment": p.attachment.id },
       h("figure", {},
         thumb,

@@ -429,7 +429,7 @@ The **Calendar** shows items with date fields as a **Month**, **Week** or **Agen
 
 ### Views of the album
 
-The **Album** shows the pictures and drawings of every page and task you may read. Choose how it shows them:
+The **Album** shows the pictures and drawings of every page and task you may read. Resting the mouse on a picture for two to three seconds shows it larger beside its card; the preview goes when the pointer leaves, and a click opens the picture as before. Choose how it shows them:
 
 - **Folders**: pictures in folders of a room; a **collection** gathers labelled pictures of every room;
 - **Timeline**: by the month they were taken;

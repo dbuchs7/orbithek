@@ -66,6 +66,7 @@ Word names it, PDF plays it, Markdown links it (proposed, ADR-0224).
 A video is a slide that plays from the presentation's state (`playing`), with sound in the presentation window only and neither zoom nor laser;
 Google Photos (`=dv`, poster `=w1600-h1600`) and shared iCloud albums (largest video derivative, poster frame as poster) bring videos within `VideoBytes` (ADR-0192).
 A collection is deleted from the album alone, into the trash (ADR-0193).
+The mouse resting on a picture of the album for `PREVIEW_DELAY` shows it larger beside its card, from the thumbnail of 1600 pixels, placed by `placePreview`; for a mouse only, and gone when the pointer leaves, a key is typed or the page scrolls (`assets/hoverpreview.js`).
 A folder is moved from the album with what it holds, into a folder or to the top of a room, by the item's move: *Move folder* offers the places (`folderTargets`), and a folder is dragged onto a folder or the trail (`folderDrop` in `assets/photoparts.js`);
 into another room after a warning (ADR-0200).
 A folder or collection keeps an order of its slides set by hand, the first versions of its stacks (`Item.PictureOrder`, `PicturesOrdered` in the field `order`, not sealed, codec version 52): whoever may edit it moves pictures before another or to the end (`PUT /api/album/order/{ref}`, cleared with `DELETE`, `Session.PlacePictures`), stacks a caller does not read keeping their places;
