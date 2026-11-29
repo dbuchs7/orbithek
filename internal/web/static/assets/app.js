@@ -60,7 +60,7 @@ import { contextSection } from "./context.js";
 import { mentionCreator } from "./mentioncreate.js";
 import { shopView, catalogueCard, productCard, shopTypesCard } from "./shop.js";
 import { engineChoices } from "./shopparts.js";
-import { askConfirm, askText, tell } from "./dialogs.js";
+import { askConfirm, askText, tell, showDialog } from "./dialogs.js";
 
 const app = document.getElementById("app");
 const nav = document.getElementById("nav");
@@ -801,10 +801,7 @@ function formDialog(title, id, fields, submit, ok = t("common.create")) {
     });
     const name = title.replace(/…$/, "");
     const d = h("dialog", { class: "note-dialog", id, "aria-label": name }, h("div", { class: "drawing-bar" }, h("strong", { text: name })), f);
-    d.addEventListener("close", () => { d.remove(); resolve(result); });
-    document.body.append(d);
-    d.showModal();
-    f.querySelector("input, select")?.focus();
+    showDialog(d, { onClose: () => resolve(result), focus: f.querySelector("input, select") });
   });
 }
 
@@ -5968,13 +5965,7 @@ async function accessDialog(ref) {
   const d = h("dialog", { class: "note-dialog access-dialog", id: "access-dialog", "aria-labelledby": "access-title" },
     h("div", { class: "drawing-bar" }, h("strong", { id: "access-title", text: t("accessRequest.title") })),
     h("div", { class: "note-form" }, body, status, h("div", { class: "actions-row" }, ask, close)));
-  d.addEventListener("close", () => {
-    d.remove();
-    if (sent) route();
-  });
-  document.body.append(d);
-  d.showModal();
-  (ask || close).focus();
+  showDialog(d, { onClose: () => { if (sent) route(); }, focus: ask || close });
 }
 
 // accessRequestCard says, on the task of a request to read protected

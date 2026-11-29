@@ -15,6 +15,7 @@
 // sends it through this server to the engine's public route, which starts
 // the link's process as anyone with the link does (ADR-0148).
 import { h, when } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { get, post } from "./api.js";
 import { t } from "./i18n.js";
 import { asDMN13, fieldsOf, fillable, linkOf, prefillData, prefillSources, previewSchema, suggestPrefill, viewOf } from "./engineparts.js";
@@ -325,15 +326,9 @@ export function pickFromEngine(what) {
     const dialog = h("dialog", { class: "drawing bpmn-pick", "aria-label": title },
       h("div", { class: "drawing-bar" }, h("strong", { text: title }), close),
       h("div", { class: "bpmn-pick-body" }, h("label", { class: "field" }, t("bpmn.engine"), engines), search, back, status, list));
-    let done = false;
     let shown = [];
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(result);
-    };
+    let leaveDialog = () => {};
+    const finish = (result) => leaveDialog(result);
     // Each entry: its name, a line that tells it apart, and what choosing
     // it does.
     const filter = () => {
@@ -374,12 +369,10 @@ export function pickFromEngine(what) {
       isForm ? t("bpmn.noProcesses") : t("decision.none"));
     };
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
     search.addEventListener("input", filter);
     engines.addEventListener("change", load);
     back.addEventListener("click", load);
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     (async () => {
       try {
         const { engines: all } = await get("/api/engines");
@@ -532,20 +525,12 @@ export function editPrefill(a, fresh = false) {
     const dialog = h("dialog", { class: "drawing bpmn-pick", "aria-label": t("start.prefillTitle") },
       h("div", { class: "drawing-bar" }, h("strong", { text: t("start.prefillTitle") }), close),
       h("div", { class: "bpmn-pick-body" }, h("p", { class: "muted", text: t("start.prefillHelp") }), status, rows, h("div", { class: "pm-prefill-actions" }, ok)));
-    let done = false;
     let choices = [];
-    const finish = (out) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(out);
-    };
+    let leaveDialog = () => {};
+    const finish = (out) => leaveDialog(out);
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
     ok.addEventListener("click", () => finish(choices.filter(([, sel]) => sel.value).map(([key, sel]) => ({ field: key, from: sel.value }))));
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     (async () => {
       try {
         const { form: f } = await get(linkPath(a.engine, a.link));
@@ -581,15 +566,9 @@ export function pickStartLink() {
       h("div", { class: "drawing-bar" }, h("strong", { text: t("start.pickTitle") }), close),
       h("div", { class: "bpmn-pick-body" }, h("label", { class: "field" }, t("bpmn.engine"), engines), status, list,
         h("label", { class: "field" }, t("start.paste"), h("span", { class: "pm-start-paste" }, paste, use)), pasteError));
-    let done = false;
     let links = [];
-    const finish = (out) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(out);
-    };
+    let leaveDialog = () => {};
+    const finish = (out) => leaveDialog(out);
     const load = async () => {
       links = [];
       list.replaceChildren();
@@ -614,10 +593,8 @@ export function pickStartLink() {
       finish({ engine: engines.value, link, process: known?.process || "", name: known?.name || "" });
     });
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
     engines.addEventListener("change", load);
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     (async () => {
       try {
         const { engines: all } = await get("/api/engines");
