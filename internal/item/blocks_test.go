@@ -151,7 +151,7 @@ func TestTheTextOfACellTakesAColourAndASize(t *testing.T) {
 }
 
 // A list item and a task are indented up to MaxListIndent levels; other
-// blocks are not (ADR-draft-list-items-are-indented).
+// blocks are not (ADR-0271).
 func TestListItemsAreIndented(t *testing.T) {
 	s := setup(t)
 	page := mustItem(t)(s.Create("anna", NewItem{Space: "PLAT", Type: "page", Title: "p"}))

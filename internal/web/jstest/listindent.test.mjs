@@ -1,5 +1,5 @@
 // Unit tests of the levels of list items in the editor
-// (editor.js, ADR-draft-list-items-are-indented).
+// (editor.js, ADR-0271).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { docFromBlocks, blocksFromDoc, indentList, indentedBy, MAX_LIST_INDENT } from "../static/assets/editor.js";

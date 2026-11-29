@@ -1,4 +1,4 @@
-# ADR-DRAFT: List items are indented: a list holds lists
+# ADR-0271: List items are indented: a list holds lists
 
 - **Status:** Proposed
 - **Implementation:** Partial

@@ -61,7 +61,7 @@ func (h *htmlBuilder) page(p Page, base int, path map[item.ID]bool, embedDepth i
 		h.out.WriteString(`</table>`)
 	}
 	// The model's list items are a flat row, each on a level
-	// (ADR-draft-list-items-are-indented); they are written as lists
+	// (ADR-0271); they are written as lists
 	// inside lists. open holds the lists open now, the outermost first;
 	// each has an item open.
 	var open []string

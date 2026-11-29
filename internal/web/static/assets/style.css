@@ -220,7 +220,7 @@ table.history td { font-size: 13px; }
 .pm-editor > .ProseMirror { min-height: 6rem; padding: 12px 16px; outline: none; white-space: pre-wrap; word-wrap: break-word; font-variant-ligatures: none; counter-reset: ordered; }
 .pm-editor > .ProseMirror > * { margin: 6px 0; }
 /* List items are blocks in a row; each stands indent levels below the
-   first (ADR-draft-list-items-are-indented). A numbered item counts on
+   first (ADR-0271). A numbered item counts on
    its level: the count of a level begins again after an item of a
    higher level, after an item of its level that is not numbered, and
    after any block that is no list item. */

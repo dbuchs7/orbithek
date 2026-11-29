@@ -260,7 +260,7 @@ type converter struct {
 	firstH1 bool
 	// lists is how many lists are open around the block being converted:
 	// an item of a list inside an item stands a level below it
-	// (ADR-draft-list-items-are-indented).
+	// (ADR-0271).
 	lists int
 }
 
@@ -326,7 +326,7 @@ func (c *converter) block(n ast.Node, kind item.BlockKind, tone string) {
 // list writes a list's items as blocks in a row, as the body model holds
 // lists (ADR-0032): an item's first paragraph is the item, its further
 // blocks follow, and the items of a list inside it stand a level below
-// (ADR-draft-list-items-are-indented), as deep as the model holds. Inside
+// (ADR-0271), as deep as the model holds. Inside
 // a quote or a panel, an item keeps its marker as text, as pasted
 // Markdown does (ADR-0133).
 func (c *converter) list(l *ast.List, kind item.BlockKind, tone string) {

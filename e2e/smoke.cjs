@@ -7453,7 +7453,7 @@ function webSource() {
       check(await page.evaluate(async () => (await fetch("/api/trash/retention", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automatic: false, days: 0 }) })).ok), "the period is turned off again");
     }
 
-    step("lists: Tab and Shift+Tab move a list item a level, numbered items count by level, and the export keeps the levels (ADR-draft-list-items-are-indented)");
+    step("lists: Tab and Shift+Tab move a list item a level, numbered items count by level, and the export keeps the levels (ADR-0271)");
     {
       await page.goto(base + "/");
       const outline = await page.evaluate(async () => {

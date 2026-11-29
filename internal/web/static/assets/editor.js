@@ -48,7 +48,7 @@ const textAttrs = { ...bid, mentions: { default: [] } };
 const alignAttrs = { ...textAttrs, align: { default: "" } };
 
 // MAX_LIST_INDENT is the deepest a list item or a task is indented, as the
-// server's MaxListIndent (ADR-draft-list-items-are-indented).
+// server's MaxListIndent (ADR-0271).
 export const MAX_LIST_INDENT = 5;
 const listAttrs = { ...textAttrs, indent: { default: 0 } };
 const listIndent = (n) => Math.max(0, Math.min(MAX_LIST_INDENT, Number(n) || 0));
@@ -97,7 +97,7 @@ export const schema = new Schema({
       toDOM: (n) => ["h" + (n.attrs.level + 1), { class: alignClass(n) }, 0], // h1 is the item's title
     },
     // A list item stands indent levels below the first level of its list
-    // (ADR-draft-list-items-are-indented); an item pasted from a list
+    // (ADR-0271); an item pasted from a list
     // inside a list takes the level it had there.
     bullet: { group: "block", content: "inline*", attrs: listAttrs, parseDOM: [{ tag: "ul > li", getAttrs: (dom) => ({ indent: pastedIndent(dom) }) }],
       toDOM: (n) => ["div", { class: "pm-li pm-bullet", "data-indent": String(n.attrs.indent) }, 0] },

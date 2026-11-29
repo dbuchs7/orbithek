@@ -378,7 +378,7 @@ function textBlock(base, raw, ctx, prefix = "") {
 // becomes quotes (or panels for an alert, as GitHub writes them) and list
 // items keep their marker as text.
 // depth is the level of the list being emitted: a list inside an item
-// stands one level below it (ADR-draft-list-items-are-indented), as deep
+// stands one level below it (ADR-0271), as deep
 // as the model holds; deeper lists stay at the deepest level.
 const MAX_INDENT = 5;
 function emit(nodes, out, quote, ctx, depth = 0) {

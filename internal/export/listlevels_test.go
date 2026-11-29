@@ -12,7 +12,7 @@ import (
 )
 
 // A list with levels is written as lists inside lists, in every format
-// (ADR-draft-list-items-are-indented).
+// (ADR-0271).
 func levelsDoc() Document {
 	li := func(kind item.BlockKind, text string, indent int) item.Block {
 		return item.Block{Kind: kind, Text: text, Indent: indent}

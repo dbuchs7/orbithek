@@ -439,7 +439,7 @@ type docxBuilder struct {
 	media   []media
 	ordered int // ordered lists so far; each gets its own numbering
 	// orderedLevels is the level each ordered list stands on, in the
-	// order of their numberings (ADR-draft-list-items-are-indented).
+	// order of their numberings (ADR-0271).
 	orderedLevels []int
 	shapes        int
 	// rel starts the IDs of relationships, mediaPrefix the names of
@@ -552,7 +552,7 @@ func (b *docxBuilder) page(out *strings.Builder, p Page, base int, path map[item
 	// seq is the numbering of the numbered list running on each level: a
 	// numbered item goes on counting with the one before it on its level
 	// while only deeper items stand between them
-	// (ADR-draft-list-items-are-indented).
+	// (ADR-0271).
 	var seq [item.MaxListIndent + 1]int
 	defer b.open(b.d, p)()
 	for _, bl := range p.Body {
@@ -1086,7 +1086,7 @@ func bulletAbstract(id int) string {
 
 // orderedAbstract is the numbered list's abstract numbering: a level for
 // each depth, each further in by half an inch and counting on its own
-// (ADR-draft-list-items-are-indented). The first level is as a list of
+// (ADR-0271). The first level is as a list of
 // one level was before.
 func orderedAbstract(id int) string {
 	var lvls strings.Builder

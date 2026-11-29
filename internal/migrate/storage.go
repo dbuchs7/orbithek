@@ -194,7 +194,7 @@ func (c *converter) element(se xml.StartElement, start int) error {
 		}
 		c.open(kind)
 		// An item of a list inside an item stands a level below it
-		// (ADR-draft-list-items-are-indented).
+		// (ADR-0271).
 		// Inside a panel an item is a panel's paragraph and has no level.
 		if c.cur.Kind == item.BulletItem || c.cur.Kind == item.OrderedItem {
 			c.cur.Indent = min(max(len(c.lists)-1, 0), item.MaxListIndent)

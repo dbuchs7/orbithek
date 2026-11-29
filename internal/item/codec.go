@@ -246,7 +246,7 @@ import (
 //     Versions 1 to 74 are still read; their items keep their types.
 //   - 76: the block field Indent, the level of a list item or a task
 //     below the first level of its list, sealed with the body
-//     (ADR-draft-list-items-are-indented).
+//     (ADR-0271).
 //     Versions 1 to 75 are still read; their lists have one level.
 const CodecVersion = 76
 

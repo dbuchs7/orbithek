@@ -250,7 +250,7 @@ type Block struct {
 	// Indent is how many levels a list item or a task stands below the
 	// first level of its list, 0 to MaxListIndent: an item belongs to the
 	// nearest item before it of a lower level, as an outline does
-	// (ADR-draft-list-items-are-indented). Other blocks have none.
+	// (ADR-0271). Other blocks have none.
 	Indent int `json:",omitempty"`
 	// Checked is whether a task is done; Tone is a panel's tone (ADR-0042).
 	Checked bool   `json:",omitempty"`
@@ -358,7 +358,7 @@ type Block struct {
 }
 
 // MaxListIndent is the deepest a list item or a task is indented below
-// the first level of its list (ADR-draft-list-items-are-indented): six
+// the first level of its list (ADR-0271): six
 // levels in all, as far as a text is read as a list and not as a tree.
 const MaxListIndent = 5
 

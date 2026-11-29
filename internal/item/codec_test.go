@@ -1973,7 +1973,7 @@ func searchBlockLog(t *testing.T) []Event {
 }
 
 // indentLog writes a list with levels, so the golden files pin the block
-// field Indent (ADR-draft-list-items-are-indented).
+// field Indent (ADR-0271).
 func indentLog(t *testing.T) []Event {
 	s := setup(t)
 	noErr(t, s.GrantRole("admin", "PLAT", "anna", Editor))

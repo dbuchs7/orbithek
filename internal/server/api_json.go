@@ -204,7 +204,7 @@ type blockJSON struct {
 	// (ADR-0239).
 	Depth int `json:"depth,omitempty"`
 	// Indent is the level of a list item or a task below the first level
-	// of its list, 1 to 5 (ADR-draft-list-items-are-indented).
+	// of its list, 1 to 5 (ADR-0271).
 	Indent int `json:"indent,omitempty"`
 	// HideTypes are the types a list of child pages leaves out
 	// (ADR-0240).

@@ -163,7 +163,7 @@ func (m *mdBuilder) page(p Page, base int, path map[item.ID]bool, embedDepth int
 	// nums are the numbers of the last numbered items, by level; deep says
 	// that the last item stood below the first level, so the next one
 	// belongs to the same list whatever its kind
-	// (ADR-draft-list-items-are-indented).
+	// (ADR-0271).
 	var nums [item.MaxListIndent + 1]int
 	deep := false
 	defer m.open(m.d, p)()
