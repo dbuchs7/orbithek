@@ -78,7 +78,7 @@ func TestAChangeThatIsNotPersistedDoesNotHappen(t *testing.T) {
 
 func TestDecodeRejectsWhatItCannotReadExactly(t *testing.T) {
 	cases := map[string]string{
-		"newer format":       `[{"v":75,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
+		"newer format":       `[{"v":76,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
 		"no format version":  `[{"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
 		"unknown field":      `[{"v":1,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated","colour":"red"}]`,
 		"unknown role":       `[{"v":1,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"RoleGranted","role":"owner"}]`,
@@ -211,8 +211,9 @@ func TestPersistedFormatIsStable(t *testing.T) {
 	starmaps := starmapBlockLog(t)
 	decks := slidesLog(t)
 	searches := searchBlockLog(t)
+	retyped := retypeLog(t)
 	kinds := map[EventKind]bool{}
-	for _, e := range slices.Concat(log, rich, comments, tree, blocks, labels, files, watches, inline, access, provenance, sizes, holds, layout, kanbans, spaces, catalog, columns, names, secrets, erasure, album, removal, video, retention, tasklist, lists, diagrams, look, lanes, views, engines, sketches, starts, linked, queried, sections, tasks, moments, templates, series, drawingComments, notes, photos, places, renames, geotags, moves, albumVideos, faces, slideOrders, fingerprints, times, turned, highlights, itemViews, kinds55, styledTables, shareFiles, sounds, depths, deepLists, numbered, numberedTypes, hidden, starmaps, decks, searches) {
+	for _, e := range slices.Concat(log, rich, comments, tree, blocks, labels, files, watches, inline, access, provenance, sizes, holds, layout, kanbans, spaces, catalog, columns, names, secrets, erasure, album, removal, video, retention, tasklist, lists, diagrams, look, lanes, views, engines, sketches, starts, linked, queried, sections, tasks, moments, templates, series, drawingComments, notes, photos, places, renames, geotags, moves, albumVideos, faces, slideOrders, fingerprints, times, turned, highlights, itemViews, kinds55, styledTables, shareFiles, sounds, depths, deepLists, numbered, numberedTypes, hidden, starmaps, decks, searches, retyped) {
 		kinds[e.Kind] = true
 	}
 	for _, k := range allEventKinds {
@@ -341,6 +342,8 @@ func TestPersistedFormatIsStable(t *testing.T) {
 		{"events.current.slides.plain.golden.jsonl", nil, decks},
 		{"events.current.searchblock.golden.jsonl", fakeSealer{}, searches},
 		{"events.current.searchblock.plain.golden.jsonl", nil, searches},
+		{"events.current.retype.golden.jsonl", fakeSealer{}, retyped},
+		{"events.current.retype.plain.golden.jsonl", nil, retyped},
 	}
 	for _, c := range cases {
 		name, sl, log := c.name, c.sl, c.log
@@ -1966,6 +1969,18 @@ func searchBlockLog(t *testing.T) []Event {
 	return s.Log()
 }
 
+// retypeLog changes a task into a decision, so the golden files pin the
+// kind ItemRetyped and the field fromType
+// (ADR-0267).
+func retypeLog(t *testing.T) []Event {
+	s := setup(t)
+	noErr(t, s.GrantRole("admin", "PLAT", "anna", Editor))
+	anna := s.As("anna")
+	task := mustItem(t)(anna.Create(NewItem{Space: "PLAT", Type: "task", Title: "Choose a database", Properties: Props{"priority": "low", "assignee": "anna"}}))
+	noErr(t, anna.Retype(task.ID, "decision", Props{"deciders": "anna, ben"}))
+	return s.Log()
+}
+
 // starmapBlockLog places two starmaps in a text, one of the item's
 // room narrowed as far as it goes and one of every room, so the golden
 // files pin the block kind starmap and its fields
@@ -2597,6 +2612,7 @@ func (failingSealer) Seal(ID, []byte, []byte) ([]byte, error) { return nil, erro
 func (failingSealer) Open(ID, []byte, []byte) ([]byte, error) { return nil, errors.New("no") }
 
 var allEventKinds = []EventKind{
+	ItemRetyped,
 	TypeDefined, TypeRemoved, SpaceCreated, ItemCreated, TitleSet, PropertySet, Transitioned, ItemMoved,
 	BodyCommitted, RelationAdded, RelationRemoved, ItemTrashed, ItemRestored, ItemPurged,
 	ItemRedacted, GroupMemberAdded, RoleGranted, SystemRoleGranted, RestrictionSet,

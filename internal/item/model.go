@@ -679,6 +679,11 @@ const (
 	// ItemsOrdered sets the order of the items of a label's page by hand,
 	// or clears it: Order names the items in their order (ADR-0204).
 	ItemsOrdered EventKind = "ItemsOrdered"
+	// ItemRetyped changes the type an item is of
+	// (ADR-0267): TypeName and TypeVersion are
+	// the new type, FromType the one it was of, Props every property it
+	// holds from then on and To its state, empty without a workflow.
+	ItemRetyped EventKind = "ItemRetyped"
 )
 
 // TemplateRef names a version of a Word template (ADR-0167).
@@ -712,8 +717,9 @@ type Event struct {
 	TypeDef     *TypeDef // TypeDefined
 	Space       string   // SpaceCreated, ItemCreated, ItemMoved, SpaceTrashed, SpaceRestored, SpacePurged
 	SpaceName   string   // SpaceCreated, SpaceRenamed
-	TypeName    string   // ItemCreated, TypeRemoved
-	TypeVersion int      // ItemCreated
+	TypeName    string   // ItemCreated, TypeRemoved, ItemRetyped
+	TypeVersion int      // ItemCreated, ItemRetyped
+	FromType    string   // ItemRetyped: the type the item was of
 	Parent      ID       // ItemCreated, ItemMoved
 	// Order is the new order of the children of Parent (or the top of
 	// Space) after an ItemMoved that placed the item (ADR-0041); nil keeps
@@ -767,7 +773,7 @@ type Event struct {
 // comment text included (ADR-0035).
 func (e Event) HasContent() bool {
 	switch e.Kind {
-	case ItemCreated, TitleSet, PropertySet, BodyCommitted, ItemImported, CommentAdded, CommentEdited, LabelsSet, AttachmentAdded,
+	case ItemCreated, ItemRetyped, TitleSet, PropertySet, BodyCommitted, ItemImported, CommentAdded, CommentEdited, LabelsSet, AttachmentAdded,
 		AttachmentLabelled, AttachmentRetentionSet, AttachmentNotesSet, AttachmentPlaceSet, AttachmentTakenSet, AttachmentTurned, AttachmentRenamed, AttachmentMovedIn, AttachmentFacesSet, HoldSet, HoldReleased,
 		AttachmentLinked, AttachmentRelinked, AttachmentRestored:
 		return true

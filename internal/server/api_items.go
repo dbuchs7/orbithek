@@ -70,6 +70,8 @@ func itemRoutes(d Deps) []Route {
 		{Method: get, Pattern: "/api/labels", Summary: "The labels of readable items with how many carry each (space; q: holding it; tasks: count only items whose type has a workflow), most used first; pairs adds how many carry two of them at once", Handler: http.HandlerFunc(h.listLabels)},
 		{Method: put, Pattern: "/api/items/{ref}/properties/{field}", Summary: "Set a property; null unsets it", Handler: http.HandlerFunc(h.setProperty), Request: propertyRequest{}, Response: itemAnswer{}},
 		{Method: post, Pattern: "/api/items/{ref}/transitions", Summary: "Perform a workflow transition", Handler: http.HandlerFunc(h.transition), Request: transitionRequest{}, Response: itemAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/type/plan", Summary: "What changing the item to another type would do: the fields kept and dropped, the required fields still empty and the state it would be in; changes nothing (ADR-0267)", Handler: http.HandlerFunc(h.planType), Request: typeRequest{}, Response: typePlan{}},
+		{Method: put, Pattern: "/api/items/{ref}/type", Summary: "Change the item to another type: values the new type's fields of the same name and kind take are kept, the others dropped, properties sets fields of the new type; the state is kept when the new workflow has it (ADR-0267)", Handler: http.HandlerFunc(h.setType), Request: typeRequest{}, Response: itemAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/body", Summary: "Commit a new version of the body", Handler: http.HandlerFunc(h.commitBody)},
 		{Method: post, Pattern: "/api/items/{ref}/move", Summary: "Move the item and its subtree; with before, also place it among its new siblings", Handler: http.HandlerFunc(h.move), Request: moveRequest{}, Response: itemAnswer{}},
 		{Method: post, Pattern: "/api/items/{ref}/embedded", Summary: "Create an item embedded at the end of this item's body", Handler: http.HandlerFunc(h.createEmbedded), Request: newItemJSON{}, Response: itemAnswer{}},
@@ -1128,6 +1130,22 @@ type (
 	transitionRequest struct {
 		Name string `json:"name"`
 	}
+	// typeRequest names the type an item changes to and values for that
+	// type's fields.
+	typeRequest struct {
+		Type       string                     `json:"type"`
+		Properties map[string]json.RawMessage `json:"properties,omitempty"`
+	}
+	// typePlan is what a change of type would do.
+	typePlan struct {
+		Type        string   `json:"type"`
+		TypeVersion int      `json:"typeVersion"`
+		Kept        []string `json:"kept"`
+		Dropped     []string `json:"dropped"`
+		Missing     []string `json:"missing"`
+		State       string   `json:"state,omitempty"`
+		StateKept   bool     `json:"stateKept,omitempty"`
+	}
 	moveRequest struct {
 		Space  string  `json:"space"`
 		Parent item.ID `json:"parent"`
@@ -1182,6 +1200,55 @@ func (h itemHandlers) setProperty(w http.ResponseWriter, r *http.Request) {
 		props := item.Props{field: v}
 		itemRefs(x, td, props)
 		return x.SetProperty(it.ID, field, props[field])
+	})
+}
+
+// typeChange reads the values a change of type gives for the new type's
+// fields, item references by ID or key.
+func (req typeRequest) props(x *item.Session, s *item.Store) (item.Props, error) {
+	td := s.Type(req.Type)
+	props, err := coerceProps(td, req.Properties)
+	if err != nil {
+		return nil, err
+	}
+	itemRefs(x, td, props)
+	return props, nil
+}
+
+func (h itemHandlers) planType(w http.ResponseWriter, r *http.Request) {
+	var req typeRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	h.readStore(w, r, func(x *item.Session, s *item.Store) (any, error) {
+		it, err := resolveItem(x, r.PathValue("ref"))
+		if err != nil {
+			return nil, err
+		}
+		props, err := req.props(x, s)
+		if err != nil {
+			return nil, err
+		}
+		plan, err := x.PlanRetype(it.ID, req.Type, props)
+		if err != nil {
+			return nil, err
+		}
+		return typePlan{Type: plan.Type, TypeVersion: plan.TypeVersion, Kept: nonNilSlice(plan.Kept), Dropped: nonNilSlice(plan.Dropped),
+			Missing: nonNilSlice(plan.Missing), State: plan.State, StateKept: plan.StateKept}, nil
+	})
+}
+
+func (h itemHandlers) setType(w http.ResponseWriter, r *http.Request) {
+	var req typeRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	h.change(w, r, func(x *item.Session, s *item.Store, it item.Item) error {
+		props, err := req.props(x, s)
+		if err != nil {
+			return err
+		}
+		return x.Retype(it.ID, req.Type, props)
 	})
 }
 

@@ -338,6 +338,21 @@ var tools = []tool{
 		}},
 	{Name: "transition", Description: "Perform a workflow transition, e.g. finish.", Method: "POST", Path: "/api/items/{ref}/transitions",
 		Params: []param{refParam, {"name", str, inBody, true, "The transition's name."}}},
+	{Name: "plan_type_change", Description: "Tell what changing an item to another type would do, without changing it: the fields whose values are kept and dropped, " +
+		"the required fields of the new type still empty, and the state the item would be in.",
+		Method: "POST", Path: "/api/items/{ref}/type/plan", Params: []param{
+			refParam,
+			{"type", str, inBody, true, "The type the item would change to, e.g. decision."},
+			{"properties", object, inBody, false, "Values for fields of the new type, by field name. " + fieldValues},
+		}},
+	{Name: "change_type", Description: "Change an item to another type, e.g. a task into a decision. The item stays the item: its ID, key, place, text, files, comments, labels and history are kept. " +
+		"Values that the new type's fields of the same name and kind take are kept, the others are lost; the state is kept when the new type's workflow has it, else the item begins at that workflow's first state. " +
+		"Read plan_type_change first. Refused for web links, daily notes, labels' pages, the album's folders and collections and items another system manages.",
+		Method: "PUT", Path: "/api/items/{ref}/type", Params: []param{
+			refParam,
+			{"type", str, inBody, true, "The type the item changes to."},
+			{"properties", object, inBody, false, "Values for fields of the new type, by field name; every field it requires that would be empty must be given. " + fieldValues},
+		}},
 	{Name: "commit_body", Description: "Replace the item's body with a new version; the earlier one stays in the history. " +
 		"Refused while people edit it in a live session, and when it holds protected passages your caller may not read. To add to the end of a body, use append_to_body. " + blockFormat,
 		Method: "PUT", Path: "/api/items/{ref}/body", Params: []param{refParam, {"blocks", array, inBody, true, "The body's blocks."},
