@@ -41,6 +41,11 @@ type RetypePlan struct {
 	// workflow. StateKept says that it is the state the item is in now.
 	State     string
 	StateKept bool
+	// StateMissing is the item's state when the new type's workflow lacks
+	// it: the change is refused until the item is in a state both
+	// workflows have (ADR-draft-a-change-of-type-keeps-the-state). A state
+	// changes only through a transition (D3).
+	StateMissing string
 }
 
 // retyped works out the change of a live item to the type named: its plan,
@@ -129,9 +134,16 @@ func (s *Store) retyped(it *Item, name string, given Props) (RetypePlan, Props, 
 		return RetypePlan{}, nil, err
 	}
 	if td.Workflow != nil {
+		// An item that had no state begins the workflow, as a new item
+		// of the type does; one that has a state keeps it or stays as it
+		// is.
 		plan.State = td.Workflow.Initial
-		if it.State != "" && slices.Contains(td.Workflow.States, it.State) {
+		switch {
+		case it.State == "":
+		case slices.Contains(td.Workflow.States, it.State):
 			plan.State, plan.StateKept = it.State, true
+		default:
+			plan.State, plan.StateMissing = "", it.State
 		}
 	}
 	return plan, props, nil
@@ -187,9 +199,9 @@ func (s *Store) PlanRetype(id ID, name string, given Props) (RetypePlan, error) 
 
 // Retype changes a live item to the type named. Values the new type's
 // fields of the same name and kind take are kept, the others dropped;
-// given sets fields of the new type. The item keeps its state when the
-// new type's workflow has it and begins at that workflow's first state
-// otherwise.
+// given sets fields of the new type. The item keeps its state; when the
+// new type's workflow lacks it, the change is refused, and an item
+// without a state begins the new workflow at its first state.
 func (s *Store) Retype(actor string, id ID, name string, given Props) error {
 	it, err := s.live(id)
 	if err != nil {
@@ -198,6 +210,9 @@ func (s *Store) Retype(actor string, id ID, name string, given Props) error {
 	plan, props, err := s.retyped(it, name, given)
 	if err != nil {
 		return err
+	}
+	if plan.StateMissing != "" {
+		return invalid("the type %s has no state %q; move %s to a state both types have first", plan.Type, plan.StateMissing, it.Key)
 	}
 	if len(plan.Missing) > 0 {
 		return invalid("the type %s requires %s", plan.Type, strings.Join(plan.Missing, ", "))

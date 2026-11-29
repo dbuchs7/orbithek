@@ -4,6 +4,6 @@
 [{"v":"current","seq":4,"at":"2026-10-16T09:00:04Z","actor":"admin","kind":"SpaceCreated","space":"PLAT","spaceName":"PLAT space"}]
 [{"v":"current","seq":5,"at":"2026-10-16T09:00:05Z","actor":"admin","kind":"SpaceCreated","space":"OPS","spaceName":"OPS space"}]
 [{"v":"current","seq":6,"at":"2026-10-16T09:00:06Z","actor":"admin","kind":"RoleGranted","space":"PLAT","principal":"anna","role":"editor"}]
-[{"v":"current","seq":7,"at":"2026-10-16T09:00:07Z","actor":"anna","kind":"ItemCreated","item":"id001","batch":7,"space":"PLAT","typeName":"task","typeVersion":1,"title":"Choose a database","props":{"assignee":{"t":"s","v":"anna"},"priority":{"t":"s","v":"low"}}}]
+[{"v":"current","seq":7,"at":"2026-10-16T09:00:07Z","actor":"anna","kind":"ItemCreated","item":"id001","batch":7,"space":"PLAT","typeName":"page","typeVersion":1,"title":"Choose a database","props":{"owner":{"t":"s","v":"anna"}}}]
 [{"v":"current","seq":8,"at":"2026-10-16T09:00:07Z","actor":"anna","kind":"Watched","item":"id001","batch":7,"principal":"anna"}]
-[{"v":"current","seq":9,"at":"2026-10-16T09:00:08Z","actor":"anna","kind":"ItemRetyped","item":"id001","typeName":"decision","typeVersion":1,"fromType":"task","props":{"deciders":{"t":"s","v":"anna, ben"}},"to":"proposed"}]
+[{"v":"current","seq":9,"at":"2026-10-16T09:00:08Z","actor":"anna","kind":"ItemRetyped","item":"id001","typeName":"decision","typeVersion":1,"fromType":"page","props":{"deciders":{"t":"s","v":"anna, ben"}},"to":"proposed"}]

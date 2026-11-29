@@ -2002,6 +2002,7 @@ export default {
   "retype.submit": "Change type",
   "retype.kept": "Kept: {fields}",
   "retype.dropped": "Lost, as the new type has no such field or does not take the value: {fields}",
+  "retype.stateMissing": "The type {type} has no state “{state}”. Move the item to a state both types have first, then change its type.",
   "retype.stateKept": "Stays in the state {state}.",
   "retype.stateFirst": "Begins at the state {state}.",
   "retype.stateGone": "The new type has no states; {state} goes.",

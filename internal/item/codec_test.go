@@ -1985,15 +1985,17 @@ func indentLog(t *testing.T) []Event {
 	return s.Log()
 }
 
-// retypeLog changes a task into a decision, so the golden files pin the
+// retypeLog changes a page into a decision, so the golden files pin the
 // kind ItemRetyped and the field fromType
 // (ADR-0267).
 func retypeLog(t *testing.T) []Event {
 	s := setup(t)
 	noErr(t, s.GrantRole("admin", "PLAT", "anna", Editor))
 	anna := s.As("anna")
-	task := mustItem(t)(anna.Create(NewItem{Space: "PLAT", Type: "task", Title: "Choose a database", Properties: Props{"priority": "low", "assignee": "anna"}}))
-	noErr(t, anna.Retype(task.ID, "decision", Props{"deciders": "anna, ben"}))
+	// A page has no state, so it begins the decision's workflow; a task
+	// in a state a decision lacks would be refused.
+	page := mustItem(t)(anna.Create(NewItem{Space: "PLAT", Type: "page", Title: "Choose a database", Properties: Props{"owner": "anna"}}))
+	noErr(t, anna.Retype(page.ID, "decision", Props{"deciders": "anna, ben"}))
 	return s.Log()
 }
 

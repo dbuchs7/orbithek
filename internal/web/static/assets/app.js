@@ -5633,6 +5633,12 @@ async function retypeForm(box, item) {
     try {
       const p = await post(`/api/items/${item.id}/type/plan`, { type: typeSelect.value });
       const line = (key, list) => list.length ? h("p", { class: key === "retype.dropped" ? "notice" : "muted", text: t(key, { fields: list.join(", ") }) }) : null;
+      // A state the new type lacks refuses the change: a state changes
+      // only through a transition (ADR-draft-a-change-of-type-keeps-the-state).
+      if (p.stateMissing) {
+        mount(told, h("p", { class: "notice", id: "retype-state-missing", text: t("retype.stateMissing", { state: p.stateMissing, type: p.type }) }));
+        return;
+      }
       const state = p.state ? t(p.stateKept ? "retype.stateKept" : "retype.stateFirst", { state: p.state })
         : item.state ? t("retype.stateGone", { state: item.state }) : "";
       mount(told, line("retype.kept", p.kept), line("retype.dropped", p.dropped), state ? h("p", { class: "muted", text: state }) : null);
