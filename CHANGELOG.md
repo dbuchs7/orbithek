@@ -12,7 +12,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 - An item changes its type and stays the item: **Change type…** on its page, `PUT /api/items/{ref}/type` and the MCP tools `plan_type_change` and `change_type` (ADR-0267, #454). A change is refused when the new type's workflow lacks the item's state (ADR-0273).
 - The album shows a picture larger while the mouse rests on it (#455).
-- A person puts their rooms in an order of their own, by dragging a tile or with Ctrl+Shift and an arrow key; it is kept with the account (ADR-0268, #456).
+- A person puts their rooms in an order of their own, by dragging a tile or with Ctrl+Shift and an arrow key; it is kept with the account (ADR-0268, #456). **Arrange** shows arrows that move a room on a touch screen, and **Reset order** goes back to the order the rooms come in (ADR-draft-rooms-are-arranged-by-touch-too).
 - The trash keeps items for a period administrators set, off until they do: overdue items are removed for good every night; a room's trash says until when each entry is kept (ADR-0270).
 - A room's administrators set how long its own trash keeps items — as the site does, for a period of its own, or until someone deletes them — and an entry is marked in its last days, with a notice on the room's page. **API:** `GET` and `PUT /api/spaces/{space}/trash/retention`; entries of `GET /api/spaces/{space}/trash` carry `until` and `soon` (ADR-0276).
 - A list holds lists: Tab and Shift+Tab move a list item or a task a level, up to six; Markdown, imported pages and the PDF, Word and Markdown exports keep the levels. **API:** a list item or a task may carry `indent` (ADR-0271).

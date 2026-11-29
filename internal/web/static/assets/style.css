@@ -1507,6 +1507,14 @@ section.hold .chip, #governance .chip { font-size: 11px; padding: 1px 8px; borde
 .favourite-star:hover, .favourite-star[aria-pressed="true"] { color: var(--accent); }
 .favourite-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .space-tiles .favourite-star { position: absolute; right: 10px; bottom: 10px; }
+/* The buttons that move a room while arranging (ADR-draft-rooms-are-arranged-by-touch-too):
+   large enough for a finger. */
+.space-movers { display: inline-flex; gap: 6px; }
+.space-move { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; font-size: 18px; line-height: 1; }
+#spaces-arrange[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.space-tiles .space-movers { position: absolute; left: 10px; bottom: 10px; }
+.space-tiles.arranging > li .space-tile { padding-bottom: 64px; }
+.space-list .space-movers { display: flex; margin-top: 8px; }
 .space-list .favourite-col { width: 2.5em; text-align: center; }
 .space-icon { flex: none; border-radius: 8px; object-fit: contain; background: var(--surface); }
 .space-icon-24 { width: 24px; height: 24px; border-radius: 5px; }

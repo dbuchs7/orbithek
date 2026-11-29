@@ -4599,6 +4599,25 @@ function webSource() {
     await page.click("#spaces-tiles");
     await page.waitForSelector("#spaces-overview .space-tile");
     check(JSON.stringify(await tileKeys()) === JSON.stringify(before), "unmarked, the space is back in its place");
+    // Arranged with the arrows, which a finger reaches, and back to the
+    // order the spaces come in (ADR-draft-rooms-are-arranged-by-touch-too).
+    await page.click("#spaces-arrange");
+    await page.waitForSelector("#spaces-arrange[aria-pressed=true]");
+    check(await page.isDisabled(`[data-space-key="${before[0]}"] .space-move[data-move=back]`), "the first space moves no further back");
+    await page.click(`[data-space-key="${before[0]}"] .space-move[data-move=on]`);
+    await page.waitForFunction((k) => document.querySelectorAll("#spaces-overview .space-tiles > li .space-key")[1]?.textContent === k, before[0]);
+    // The arrow keeps the focus, once the order is saved.
+    await page.waitForFunction(() => document.activeElement?.classList.contains("space-move"));
+    await page.reload(); // kept with the account
+    await page.waitForSelector("#spaces-overview .space-tile");
+    check((await tileKeys())[1] === before[0], "the order made with the arrows is kept");
+    await page.click("#spaces-arrange");
+    answer = true; // dropping one's order asks first
+    await page.click("#spaces-order-reset");
+    await page.waitForFunction((k) => document.querySelector("#spaces-overview .space-tiles > li .space-key")?.textContent === k, before[0]);
+    check(JSON.stringify(await tileKeys()) === JSON.stringify(before), "reset, the spaces come in their order again");
+    await page.click("#spaces-arrange");
+    await page.waitForSelector("#spaces-order-reset", { state: "detached" });
     check((await page.request.delete(base + "/api/spaces/ZFAV")).ok(), "the second space goes to the trash");
     check((await page.request.post(base + "/api/spaces/ZFAV/purge", { data: { confirm: "ZFAV" } })).ok(), "and is deleted for good");
     await page.click("#account-button");

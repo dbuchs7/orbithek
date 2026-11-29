@@ -95,6 +95,12 @@ export default {
   "spaces.favouriteCol": "Favorit",
   "spaces.favouriteYes": "Favorit",
   "spaces.favouriteNo": "Kein Favorit",
+  "spaces.arrange": "Anordnen",
+  "spaces.arrangeNote": "Einen Raum mit seinen Pfeilen verschieben oder ziehen. Favoriten bleiben vorn.",
+  "spaces.moveBack": "Nach vorn verschieben",
+  "spaces.moveOn": "Nach hinten verschieben",
+  "spaces.orderReset": "Reihenfolge zurücksetzen",
+  "spaces.orderResetConfirm": "Zur Reihenfolge zurückkehren, in der die Räume kommen? Die eigene Reihenfolge wird verworfen; Favoriten bleiben.",
 
   "space.board": "Board: {type}",
   "space.items": { "one": "{n} Eintrag", "other": "{n} Einträge" },
