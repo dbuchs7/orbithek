@@ -32,6 +32,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - **+ New** is offered to administrators and to whoever edits some room; a person who may create nowhere is no longer led to a form that cannot be sent.
 - README, the security policy and the agents' guide say what the project is now: in beta — usable, while interfaces and formats may still change between releases; fixes go out with the next release.
 - Closing a dialog returns the focus to where it was, in every dialog of the app (ADR-0281).
+- The server starts faster with a long history: the log is decoded on every core — in a measurement with 100,000 events about a third less on four cores (ADR-draft-a-start-decodes-the-log-on-every-core).
 
 ### Fixed
 
