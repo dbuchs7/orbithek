@@ -90,7 +90,7 @@ func (db *DB) Snapshot() (files []SnapshotFile, err error) {
 	if err == nil && db.keys.master.Current != nil {
 		// Under a master key the backup takes the keys along as they are,
 		// not as the file holds them: a backup is read with its
-		// passphrase alone (ADR-draft-a-backup-is-read-with-its-passphrase).
+		// passphrase alone (ADR-0274).
 		var data []byte
 		if data, err = db.keys.plain(); err == nil {
 			r := bytes.NewReader(data)

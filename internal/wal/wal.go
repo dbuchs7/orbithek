@@ -278,7 +278,7 @@ func frame(payload []byte) []byte {
 
 // Bytes is a log holding the records given, as a file of it would read:
 // for a copy of a log that is made in memory, such as the keys a backup
-// takes along (ADR-draft-a-backup-is-read-with-its-passphrase).
+// takes along (ADR-0274).
 func Bytes(records [][]byte) ([]byte, error) {
 	out := slices.Clone(header)
 	for _, r := range records {

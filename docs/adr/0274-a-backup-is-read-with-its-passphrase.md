@@ -1,4 +1,4 @@
-# ADR-DRAFT: A backup is read with its passphrase alone, also under a master key
+# ADR-0274: A backup is read with its passphrase alone, also under a master key
 
 - **Status:** Proposed
 - **Implementation:** Partial

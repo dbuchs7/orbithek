@@ -71,7 +71,7 @@ func TestCommandsReadTheMasterKey(t *testing.T) {
 // as they are, inside its own encryption: it is read with its passphrase
 // alone, what it restored opens without the master key, and a start with
 // a master key puts the restored keys under it again
-// (ADR-draft-a-backup-is-read-with-its-passphrase).
+// (ADR-0274).
 func TestABackupUnderAMasterKeyIsReadWithItsPassphrase(t *testing.T) {
 	backup.Iterations = 1000
 	key, err := storage.NewMasterKey()
