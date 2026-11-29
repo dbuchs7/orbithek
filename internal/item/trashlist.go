@@ -69,12 +69,22 @@ const TrashActor = "trash"
 // in the trash, that were trashed at or before the time given, oldest
 // first: what a retention period that ended then removes.
 func (s *Store) Overdue(before time.Time) []ID {
+	return s.OverdueBy(func(string) (time.Time, bool) { return before, true })
+}
+
+// OverdueBy is Overdue with a time of its own for each space; a space
+// before reports false for keeps everything.
+func (s *Store) OverdueBy(before func(space string) (time.Time, bool)) []ID {
 	var out []ID
 	for _, it := range s.items {
 		if it.Presence != Trashed || it.trashedBy == 0 || !s.HasSpace(it.Space) {
 			continue
 		}
-		if e := s.log[it.trashedBy-1]; e.Item == it.ID && !e.At.After(before) {
+		e := s.log[it.trashedBy-1]
+		if e.Item != it.ID {
+			continue
+		}
+		if t, ok := before(it.Space); ok && !e.At.After(t) {
 			out = append(out, it.ID)
 		}
 	}
@@ -83,12 +93,12 @@ func (s *Store) Overdue(before time.Time) []ID {
 }
 
 // EmptyTrash purges, as TrashActor, every root of the trash that was
-// trashed at or before the time given, with what was trashed with it, at
-// most limit roots, oldest first. It returns how many roots and how many
-// items went. Each root is one batch: a failure leaves those before it
-// purged.
-func (s *Store) EmptyTrash(before time.Time, limit int) (roots, items int, err error) {
-	for _, id := range s.Overdue(before) {
+// trashed at or before the time before gives for its space, with what was
+// trashed with it, at most limit roots, oldest first. It returns how many
+// roots and how many items went. Each root is one batch: a failure leaves
+// those before it purged.
+func (s *Store) EmptyTrash(before func(space string) (time.Time, bool), limit int) (roots, items int, err error) {
+	for _, id := range s.OverdueBy(before) {
 		if roots >= limit {
 			break
 		}

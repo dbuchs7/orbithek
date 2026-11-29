@@ -288,3 +288,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0273](0273-a-change-of-type-keeps-the-state.md) | A change of type keeps the state, and is refused when it cannot | Proposed | Partial |
 | [0274](0274-a-backup-is-read-with-its-passphrase.md) | A backup is read with its passphrase alone, also under a master key | Proposed | Partial |
 | [0275](0275-a-pull-request-says-what-changes.md) | The manual check asks for a line in the changelog | Proposed | Partial |
+| [0276](0276-a-rooms-trash-keeps-its-own-time.md) | A room's trash keeps its own time, and says what goes soon | Proposed | Partial |

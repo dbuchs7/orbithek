@@ -107,6 +107,10 @@ type trashEntryJSON struct {
 	By     string          `json:"by"`
 	Below  int             `json:"below"`
 	May    map[string]bool `json:"may"`
+	// Until is when the server removes it for good, while a period is in
+	// effect in the space; Soon marks the days before that.
+	Until *time.Time `json:"until,omitempty"`
+	Soon  bool       `json:"soon,omitempty"`
 }
 
 // spaceTrash lists what lies in a space's trash, so that an item put
@@ -126,10 +130,17 @@ func (h itemHandlers) spaceTrash(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
+		days := h.d.DB.Site.TrashDays(r.PathValue("space"), false)
+		now := time.Now()
 		out := []trashEntryJSON{}
 		for _, e := range page {
-			out = append(out, trashEntryJSON{ID: e.Item.ID, Key: e.Item.Key, Title: e.Item.Title, Type: e.Item.Type, Parent: e.Item.Parent,
-				At: e.At, By: e.By, Below: e.Below, May: map[string]bool{"restore": e.MayRestore, "purge": e.MayPurge}})
+			j := trashEntryJSON{ID: e.Item.ID, Key: e.Item.Key, Title: e.Item.Title, Type: e.Item.Type, Parent: e.Item.Parent,
+				At: e.At, By: e.By, Below: e.Below, May: map[string]bool{"restore": e.MayRestore, "purge": e.MayPurge}}
+			if days > 0 {
+				until, soon := trashUntil(e.At, days, now)
+				j.Until, j.Soon = &until, soon
+			}
+			out = append(out, j)
 		}
 		res["items"] = out
 		return res, nil

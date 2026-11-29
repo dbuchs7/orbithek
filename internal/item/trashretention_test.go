@@ -10,6 +10,9 @@ import (
 // with what was trashed with it, and nothing else
 // (ADR-0270).
 func TestEmptyTrashPurgesWhatIsOverdue(t *testing.T) {
+	at := func(t time.Time) func(string) (time.Time, bool) {
+		return func(string) (time.Time, bool) { return t, true }
+	}
 	s := setup(t)
 	old := mustItem(t)(s.Create("anna", NewItem{Space: "PLAT", Type: "page", Title: "old"}))
 	child := mustItem(t)(s.Create("anna", NewItem{Space: "PLAT", Type: "page", Title: "child", Parent: old.ID}))
@@ -27,12 +30,12 @@ func TestEmptyTrashPurgesWhatIsOverdue(t *testing.T) {
 	if got := s.Overdue(oldAt); !slices.Equal(got, []ID{alone.ID, old.ID}) {
 		t.Fatalf("overdue = %v, want the two roots trashed by then, oldest first", got)
 	}
-	roots, items, err := s.EmptyTrash(oldAt, 1)
+	roots, items, err := s.EmptyTrash(at(oldAt), 1)
 	noErr(t, err)
 	if roots != 1 || items != 1 {
 		t.Fatalf("with a limit of one: %d roots, %d items", roots, items)
 	}
-	roots, items, err = s.EmptyTrash(oldAt, 10)
+	roots, items, err = s.EmptyTrash(at(oldAt), 10)
 	noErr(t, err)
 	if roots != 1 || items != 2 {
 		t.Fatalf("the rest: %d roots, %d items", roots, items)
