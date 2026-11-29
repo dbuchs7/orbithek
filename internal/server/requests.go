@@ -1,7 +1,7 @@
 package server
 
 // The requests of routes whose handlers read them into a type of their
-// own (ADR-0011, ADR-draft-the-description-is-held-against-the-answers):
+// own (ADR-0011, ADR-0282):
 // each was a type without a name inside its handler and is named here, so
 // that the description can say what the route takes. The handler reads
 // into this type, so the two cannot differ.

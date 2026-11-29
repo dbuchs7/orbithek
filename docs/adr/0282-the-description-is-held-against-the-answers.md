@@ -1,4 +1,4 @@
-# ADR-DRAFT: The API's description is held against what the tests see
+# ADR-0282: The API's description is held against what the tests see
 
 - **Status:** Proposed
 - **Implementation:** Partial

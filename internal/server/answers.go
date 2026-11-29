@@ -1,7 +1,7 @@
 package server
 
 // The answers of routes whose handlers build them member by member
-// (ADR-draft-the-description-is-held-against-the-answers): each type names
+// (ADR-0282): each type names
 // the members such an answer has and their types, so that the description
 // can say them (ADR-0011). The handlers do not write these types yet; the
 // tests hold every answer they see against them, so a member a handler

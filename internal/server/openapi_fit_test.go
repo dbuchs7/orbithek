@@ -16,7 +16,7 @@ import (
 // request a test makes of a described route is held against those types.
 // An answer with a field the Response type does not know, or a request the
 // server took that the Request type does not hold, fails the test that
-// made it (ADR-draft-the-description-is-held-against-the-answers).
+// made it (ADR-0282).
 
 // fitting wraps the handler of the routes so that every exchange is
 // checked against the types its route names.
