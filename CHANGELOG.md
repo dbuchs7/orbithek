@@ -1,0 +1,59 @@
+# Changelog
+
+What changed in Orbithek from release to release, for the people who use it and the people who run it.
+The newest release is first. Each entry names its pull request; the decision records ([`docs/adr/`](docs/adr/README.md)) say why.
+How this file is kept is recorded in ADR-draft-a-changelog-in-the-repository.
+
+Releases before 0.21.7 are described on the project's [release pages](https://github.com/dbuchs7/orbithek/releases).
+
+## Unreleased
+
+### Added
+
+- An item changes its type and stays the item: **Change type…** on its page, `PUT /api/items/{ref}/type` and the MCP tools `plan_type_change` and `change_type` (ADR-0267, #454).
+- The album shows a picture larger while the mouse rests on it (#455).
+
+## 0.21.7 — 2026-11-28
+
+### Security
+
+- A sign-in attempt is counted before its password is checked, so parallel attempts no longer pass the limit; wrong current passwords count too (#442).
+- A suspended account's calendar feed and live streams end (#443).
+- Connectors, Git files and process engines connect only to the addresses that were checked (#444).
+- What one may not read answers as what is not there, in keys, trees and queries (#445).
+- A change made with a session is taken only from the server's own pages (#446).
+- Making a token and changing the mail address ask for the password again. **API:** `POST /api/tokens` needs a session and the password; a token no longer makes a token (#447).
+- A room's own types cannot take the names the server defines types under (#448).
+- Reading a calendar with recurring events and converting deeply nested Markdown are bounded (#449).
+- A connector's credential goes only to its saved source; what an administrator has the server try is in the audit trail (#450).
+- Smaller hardenings of address checks, MCP path arguments and sign-ins in progress (#451).
+
+### Added
+
+- A room's trash lists what was moved there, so it is found again (ADR-0021, #426).
+- Search compares a letter with a diacritic as the letter without it (ADR-0265, #430).
+- A process is placed on a live whiteboard; `/metrics` counts live whiteboards (#437).
+- An item is shown where it is made, and a signing key is replaced, from the UI (#438).
+- Who holds a process engine's task is a user field of its item (#439).
+- The API's description holds request and response schemas, derived from the handlers' types (#440).
+- The shop shows what an order's position waits for, withdraws one position and shows a catalogue's logo (#441).
+- The browser's tab is named by the view and the instance (ADR-0266, #452).
+
+### Changed
+
+- A failed request is worded for the reader: the kind of failure in their language, people by name (ADR-0017, #427).
+- Taking back a system role, a group membership or an assistant's approval asks first (#428).
+- What the caller may not do is not offered: copying, commenting on a passage, a new task, importing notes (#429).
+- Questions are asked in the app's own dialogs; their buttons say what they do and mark what cannot be undone (#432, #433).
+- What is typed is kept when a page is drawn again; a status message comes into sight (#434).
+- One action has one name: sign in, assign to me, move to trash, one Cancel (#435).
+- Dates, loading and saving are written the same way in every view (#436).
+
+### Fixed
+
+- A password change for an account deleted meanwhile no longer stops the server from starting (#420).
+- Copying or restoring an item leaves behind slides no text shows; a kept slide is told from its folder's picture by its file (ADR-0260, #421, #422).
+- A far offset in the album, a reset link for a suspended account, and a reset link that vanished (#423).
+- The editor sends what was typed last when it is left; Back after Done does not open it again (#424).
+- A username taken again inherits no mentions; a role granted during a deletion is taken back (#425).
+- A committed binary and seven unused catalogue texts are removed; the Markdown guide is corrected on table cells (#431).
