@@ -28,6 +28,9 @@ hr { border: 0; border-top: 1px solid #bfbfbf; margin: 1em 0; }
 .panel p { margin: 0; }
 .tone-info { background: #e8f0fe; } .tone-note { background: #f3eefc; } .tone-warning { background: #fff6e0; } .tone-tip { background: #e9f6ec; } .tone-error { background: #fdecea; }
 ul.tasks { list-style: none; padding-left: 1em; }
+/* A level of a list with no item of its own holds only the list below it
+   (ADR-draft-list-items-are-indented). */
+li.bare { list-style: none; }
 .toc { list-style: none; padding-left: 0; color: #374151; } .toc .level-2 { padding-left: 1.5em; } .toc .level-3 { padding-left: 3em; }
 /* The numbers of numbered headings (ADR-0241). */
 .num { font-variant-numeric: tabular-nums; }

@@ -60,18 +60,40 @@ func (h *htmlBuilder) page(p Page, base int, path map[item.ID]bool, embedDepth i
 		}
 		h.out.WriteString(`</table>`)
 	}
-	list := ""
+	// The model's list items are a flat row, each on a level
+	// (ADR-draft-list-items-are-indented); they are written as lists
+	// inside lists. open holds the lists open now, the outermost first;
+	// each has an item open.
+	var open []string
+	shut := func(to int) {
+		for len(open) > to {
+			h.printf("</li></%s>", strings.Fields(open[len(open)-1])[0])
+			open = open[:len(open)-1]
+		}
+	}
 	defer h.open(h.d, p)()
 	for _, bl := range p.Body {
 		want := map[item.BlockKind]string{item.BulletItem: "ul", item.OrderedItem: "ol", item.TaskItem: "ul class=\"tasks\""}[bl.Kind]
-		if want != list {
-			if list != "" {
-				h.printf("</%s>", strings.Fields(list)[0])
+		if want == "" {
+			shut(0)
+		} else {
+			level := min(max(bl.Indent, 0), item.MaxListIndent)
+			shut(level + 1)
+			switch {
+			case len(open) == level+1 && open[level] == want:
+				h.out.WriteString("</li>") // the item before it, of the same list
+			case len(open) == level+1:
+				shut(level) // another kind of list begins on this level
 			}
-			if want != "" {
+			// A level with no item of its own holds the list below it.
+			for len(open) < level {
+				h.printf(`<%s><li class="bare">`, want)
+				open = append(open, want)
+			}
+			if len(open) == level {
 				h.printf("<%s>", want)
+				open = append(open, want)
 			}
-			list = want
 		}
 		if bl.Kind == item.Embed {
 			h.embed(bl, base, path, embedDepth)
@@ -79,9 +101,7 @@ func (h *htmlBuilder) page(p Page, base int, path map[item.ID]bool, embedDepth i
 		}
 		h.block(bl, p, base, h.take(bl))
 	}
-	if list != "" {
-		h.printf("</%s>", strings.Fields(list)[0])
-	}
+	shut(0)
 }
 
 // embed writes an embedded item in a frame: its name, facts and body, or
@@ -127,14 +147,16 @@ func (h *htmlBuilder) block(bl item.Block, p Page, base int, num string) {
 			text = `<span class="num">` + html.EscapeString(num) + `</span> ` + text
 		}
 		h.printf("<h%d%s>%s</h%d>", level, cls, text, level)
+	// A list item is left open: a list a level below it goes inside it,
+	// and page closes it.
 	case item.BulletItem, item.OrderedItem:
-		h.printf("<li>%s</li>", text)
+		h.printf("<li>%s", text)
 	case item.TaskItem:
 		box := "☐"
 		if bl.Checked {
 			box = "☑"
 		}
-		h.printf(`<li><span class="box">%s</span> %s</li>`, box, text)
+		h.printf(`<li><span class="box">%s</span> %s`, box, text)
 	case item.Quote:
 		h.printf("<blockquote%s>%s</blockquote>", cls, text)
 	case item.CodeBlock:

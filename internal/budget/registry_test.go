@@ -100,6 +100,7 @@ var classified = map[string]string{
 	"internal/server.maxKeptVectors":                   "a bound of the face vectors kept in memory for suggestions (ADR-0194), at most a few hundred bytes a picture; past it they are read again, so nothing a caller claims grows with it",
 	"internal/storage.maxFaceVectorBytes":              "the size of a file of face vectors (ADR-0194), fixed by MaxFaces and the 128 numbers of a face; written by this server, not a caller's upload",
 	"internal/storage/faces.go:maxFaceVectorBytes + 1": "the same bound, where the file is read",
+	"internal/item.MaxListIndent":                      "the shape of a list (ADR-draft-list-items-are-indented): how deep an item is indented, like a heading's level",
 	"internal/item.MaxChildrenDepth":                   "the shape of a list of child pages (ADR-0239): how many levels it names by number, like a heading's level; how many pages it shows is the budget ChildPages",
 	"internal/item.MaxHiddenTypes":                     "the shape of a list of child pages (ADR-0240): how many types it leaves out, a list a person chooses, like the columns of a view",
 	"internal/item.MaxSlides":                          "the shape of a slide deck in a text (ADR-0260): how many slides it keeps, files of its own item, which the budget of an item's files bounds as well",

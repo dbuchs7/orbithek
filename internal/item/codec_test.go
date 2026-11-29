@@ -78,7 +78,7 @@ func TestAChangeThatIsNotPersistedDoesNotHappen(t *testing.T) {
 
 func TestDecodeRejectsWhatItCannotReadExactly(t *testing.T) {
 	cases := map[string]string{
-		"newer format":       `[{"v":76,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
+		"newer format":       `[{"v":77,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
 		"no format version":  `[{"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
 		"unknown field":      `[{"v":1,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated","colour":"red"}]`,
 		"unknown role":       `[{"v":1,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"RoleGranted","role":"owner"}]`,
@@ -212,8 +212,9 @@ func TestPersistedFormatIsStable(t *testing.T) {
 	decks := slidesLog(t)
 	searches := searchBlockLog(t)
 	retyped := retypeLog(t)
+	indented := indentLog(t)
 	kinds := map[EventKind]bool{}
-	for _, e := range slices.Concat(log, rich, comments, tree, blocks, labels, files, watches, inline, access, provenance, sizes, holds, layout, kanbans, spaces, catalog, columns, names, secrets, erasure, album, removal, video, retention, tasklist, lists, diagrams, look, lanes, views, engines, sketches, starts, linked, queried, sections, tasks, moments, templates, series, drawingComments, notes, photos, places, renames, geotags, moves, albumVideos, faces, slideOrders, fingerprints, times, turned, highlights, itemViews, kinds55, styledTables, shareFiles, sounds, depths, deepLists, numbered, numberedTypes, hidden, starmaps, decks, searches, retyped) {
+	for _, e := range slices.Concat(log, rich, comments, tree, blocks, labels, files, watches, inline, access, provenance, sizes, holds, layout, kanbans, spaces, catalog, columns, names, secrets, erasure, album, removal, video, retention, tasklist, lists, diagrams, look, lanes, views, engines, sketches, starts, linked, queried, sections, tasks, moments, templates, series, drawingComments, notes, photos, places, renames, geotags, moves, albumVideos, faces, slideOrders, fingerprints, times, turned, highlights, itemViews, kinds55, styledTables, shareFiles, sounds, depths, deepLists, numbered, numberedTypes, hidden, starmaps, decks, searches, retyped, indented) {
 		kinds[e.Kind] = true
 	}
 	for _, k := range allEventKinds {
@@ -344,6 +345,8 @@ func TestPersistedFormatIsStable(t *testing.T) {
 		{"events.current.searchblock.plain.golden.jsonl", nil, searches},
 		{"events.current.retype.golden.jsonl", fakeSealer{}, retyped},
 		{"events.current.retype.plain.golden.jsonl", nil, retyped},
+		{"events.current.indent.golden.jsonl", fakeSealer{}, indented},
+		{"events.current.indent.plain.golden.jsonl", nil, indented},
 	}
 	for _, c := range cases {
 		name, sl, log := c.name, c.sl, c.log
@@ -1966,6 +1969,19 @@ func searchBlockLog(t *testing.T) []Event {
 		{Kind: SearchBlock, Scope: ScopeBelow, Ref: handbook.ID},
 		{Kind: SearchBlock, Scope: ScopeTree, Label: "how-to", ItemType: "page"},
 	}}))
+	return s.Log()
+}
+
+// indentLog writes a list with levels, so the golden files pin the block
+// field Indent (ADR-draft-list-items-are-indented).
+func indentLog(t *testing.T) []Event {
+	s := setup(t)
+	noErr(t, s.GrantRole("admin", "PLAT", "anna", Editor))
+	anna := s.As("anna")
+	page := mustItem(t)(anna.Create(NewItem{Space: "PLAT", Type: "page", Title: "Shopping"}))
+	noErr(t, anna.CommitBody(page.ID, Doc{Blocks: []Block{
+		{Kind: BulletItem, Text: "Drinks"}, {Kind: BulletItem, Text: "Tea", Indent: 1}, {Kind: OrderedItem, Text: "Green", Indent: 2},
+		{Kind: TaskItem, Text: "Order more", Indent: MaxListIndent, Checked: true}}}))
 	return s.Log()
 }
 

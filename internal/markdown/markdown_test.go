@@ -110,7 +110,7 @@ hard break.
 			{Type: item.MarkItalic, Start: 5, End: 8}, {Type: item.MarkBold, Start: 9, End: 12}, {Type: item.MarkStrike, Start: 13, End: 17},
 			{Type: item.MarkCode, Start: 18, End: 22}, {Type: item.MarkLink, Start: 27, End: 33, Href: "https://example.org/x"}}},
 		{Kind: item.BulletItem, Text: "bullet"},
-		{Kind: item.BulletItem, Text: "nested"},
+		{Kind: item.BulletItem, Text: "nested", Indent: 1},
 		{Kind: item.OrderedItem, Text: "first"},
 		{Kind: item.OrderedItem, Text: "second"},
 		{Kind: item.TaskItem, Text: "open"},

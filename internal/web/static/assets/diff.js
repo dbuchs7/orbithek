@@ -8,11 +8,13 @@ import { childDepthName, childTypesName } from "./childpages.js";
 // line is a block as one line of text, with a marker for its kind.
 export function line(b) {
   const text = b.text || "";
+  // A list item shows its level, so moving it a level is seen as a change.
+  const level = "    ".repeat(b.indent || 0);
   switch (b.kind) {
     case "heading": return "#".repeat(b.level || 1) + " " + text;
-    case "bullet": return "• " + text;
-    case "ordered": return "1. " + text;
-    case "task": return (b.checked ? "☑ " : "☐ ") + text;
+    case "bullet": return level + "• " + text;
+    case "ordered": return level + "1. " + text;
+    case "task": return level + (b.checked ? "☑ " : "☐ ") + text;
     case "quote": return "> " + text;
     case "panel": return `[${b.tone}] ` + text;
     case "table": return text.split("\n").map((r) => "| " + r.split("\t").join(" | ") + " |").join("\n");

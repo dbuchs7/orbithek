@@ -219,11 +219,41 @@ table.history td { font-size: 13px; }
 .pm-editor > .ProseMirror > .pm-embed-text:first-child > .pm-embed-body > .pm-embed-alone .pm-editor > .ProseMirror > :first-child { margin-top: 0; }
 .pm-editor > .ProseMirror { min-height: 6rem; padding: 12px 16px; outline: none; white-space: pre-wrap; word-wrap: break-word; font-variant-ligatures: none; counter-reset: ordered; }
 .pm-editor > .ProseMirror > * { margin: 6px 0; }
-.pm-editor > .ProseMirror > :not(.pm-ordered) { counter-reset: ordered; }
+/* List items are blocks in a row; each stands indent levels below the
+   first (ADR-draft-list-items-are-indented). A numbered item counts on
+   its level: the count of a level begins again after an item of a
+   higher level, after an item of its level that is not numbered, and
+   after any block that is no list item. */
+.pm-editor > .ProseMirror > :not(.pm-li) { counter-reset: ol0 ol1 ol2 ol3 ol4 ol5; }
+.pm-li:not(.pm-ordered)[data-indent="0"] { counter-reset: ol0 ol1 ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="0"] { counter-increment: ol0; counter-reset: ol1 ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="0"]::before { content: counter(ol0) "."; }
+.pm-li[data-indent="1"] { margin-left: 1.6rem; }
+.pm-li:not(.pm-ordered)[data-indent="1"] { counter-reset: ol1 ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="1"] { counter-increment: ol1; counter-reset: ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="1"]::before { content: counter(ol1) "."; }
+.pm-li[data-indent="2"] { margin-left: 3.2rem; }
+.pm-li:not(.pm-ordered)[data-indent="2"] { counter-reset: ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="2"] { counter-increment: ol2; counter-reset: ol3 ol4 ol5; }
+.pm-ordered[data-indent="2"]::before { content: counter(ol2) "."; }
+.pm-li[data-indent="3"] { margin-left: 4.8rem; }
+.pm-li:not(.pm-ordered)[data-indent="3"] { counter-reset: ol3 ol4 ol5; }
+.pm-ordered[data-indent="3"] { counter-increment: ol3; counter-reset: ol4 ol5; }
+.pm-ordered[data-indent="3"]::before { content: counter(ol3) "."; }
+.pm-li[data-indent="4"] { margin-left: 6.4rem; }
+.pm-li:not(.pm-ordered)[data-indent="4"] { counter-reset: ol4 ol5; }
+.pm-ordered[data-indent="4"] { counter-increment: ol4; counter-reset: ol5; }
+.pm-ordered[data-indent="4"]::before { content: counter(ol4) "."; }
+.pm-li[data-indent="5"] { margin-left: 8.0rem; }
+.pm-li:not(.pm-ordered)[data-indent="5"] { counter-reset: ol5; }
+.pm-ordered[data-indent="5"] { counter-increment: ol5; }
+.pm-ordered[data-indent="5"]::before { content: counter(ol5) "."; }
 .pm-bullet { padding-left: 1.4rem; position: relative; }
 .pm-bullet::before { content: "•"; position: absolute; left: 0.4rem; }
-.pm-ordered { padding-left: 1.8rem; position: relative; counter-increment: ordered; }
-.pm-ordered::before { content: counter(ordered) "."; position: absolute; left: 0.2rem; }
+.pm-bullet[data-indent="1"]::before, .pm-bullet[data-indent="4"]::before { content: "◦"; }
+.pm-bullet[data-indent="2"]::before, .pm-bullet[data-indent="5"]::before { content: "▪"; }
+.pm-ordered { padding-left: 1.8rem; position: relative; }
+.pm-ordered::before { position: absolute; left: 0.2rem; }
 .pm-editor blockquote { border-left: 3px solid var(--border-strong); padding-left: 12px; color: var(--muted); }
 .pm-editor pre { background: var(--bg); padding: 8px 12px; border-radius: 6px; overflow-x: auto; }
 .pm-unsupported { border: 1px dashed var(--danger); border-radius: 6px; }

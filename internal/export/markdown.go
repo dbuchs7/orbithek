@@ -160,32 +160,43 @@ func (m *mdBuilder) page(p Page, base int, path map[item.ID]bool, embedDepth int
 		parts = append(parts, strings.Join(lines, "\n"))
 	}
 	var list item.BlockKind // the kind of list the last part holds, if any
-	n := 0                  // the number of the last item of a numbered list
+	// nums are the numbers of the last numbered items, by level; deep says
+	// that the last item stood below the first level, so the next one
+	// belongs to the same list whatever its kind
+	// (ADR-draft-list-items-are-indented).
+	var nums [item.MaxListIndent + 1]int
+	deep := false
 	defer m.open(m.d, p)()
 	for _, bl := range p.Body {
 		marker := map[item.BlockKind]string{item.BulletItem: "- ", item.TaskItem: "- [ ] "}[bl.Kind]
+		level := min(max(bl.Indent, 0), item.MaxListIndent)
 		switch bl.Kind {
 		case item.OrderedItem:
-			if list != item.OrderedItem {
-				n = 0
-			}
-			n++
-			marker = fmt.Sprintf("%d. ", n)
-		case item.TaskItem:
-			if bl.Checked {
+			nums[level]++
+			marker = fmt.Sprintf("%d. ", nums[level])
+		case item.BulletItem, item.TaskItem:
+			nums[level] = 0
+			if bl.Kind == item.TaskItem && bl.Checked {
 				marker = "- [x] "
 			}
 		}
 		if marker != "" {
-			line := marker + indent(inlineMarkdown(bl.Text, bl.Marks), len(marker))
-			if list == bl.Kind {
+			for l := level + 1; l < len(nums); l++ {
+				nums[l] = 0
+			}
+			// Four spaces a level stand below a bullet and below a number.
+			pad := strings.Repeat("    ", level)
+			line := pad + marker + indent(inlineMarkdown(bl.Text, bl.Marks), len(pad)+len(marker))
+			if list == bl.Kind || (list != "" && (level > 0 || deep)) {
 				parts[len(parts)-1] += "\n" + line
 			} else {
 				parts = append(parts, line)
 			}
-			list = bl.Kind
+			list, deep = bl.Kind, level > 0
 			continue
 		}
+		nums = [item.MaxListIndent + 1]int{}
+		deep = false
 		list = ""
 		if bl.Kind == item.Embed {
 			parts = append(parts, m.embed(bl, base, path, embedDepth)...)

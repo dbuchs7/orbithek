@@ -247,6 +247,11 @@ type Block struct {
 	// 1 to 3; 0 lists every level (ADR-0237).
 	Level int    `json:",omitempty"`
 	Marks []Mark `json:",omitempty"`
+	// Indent is how many levels a list item or a task stands below the
+	// first level of its list, 0 to MaxListIndent: an item belongs to the
+	// nearest item before it of a lower level, as an outline does
+	// (ADR-draft-list-items-are-indented). Other blocks have none.
+	Indent int `json:",omitempty"`
 	// Checked is whether a task is done; Tone is a panel's tone (ADR-0042).
 	Checked bool   `json:",omitempty"`
 	Tone    string `json:",omitempty"`
@@ -351,6 +356,11 @@ type Block struct {
 	// (ADR-0264).
 	Scope string `json:",omitempty"`
 }
+
+// MaxListIndent is the deepest a list item or a task is indented below
+// the first level of its list (ADR-draft-list-items-are-indented): six
+// levels in all, as far as a text is read as a list and not as a tree.
+const MaxListIndent = 5
 
 // MaxChildrenDepth is the most levels a list of child pages names by
 // number, and ChildrenAll is the depth that shows every level
