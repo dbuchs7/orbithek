@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/dbuchs7/orbithek/internal/auth"
+	"github.com/dbuchs7/orbithek/internal/budget"
 	"github.com/dbuchs7/orbithek/internal/item"
 	"github.com/dbuchs7/orbithek/internal/migrate"
 	"github.com/dbuchs7/orbithek/internal/storage"
@@ -117,11 +118,26 @@ func importCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		fmt.Fprintln(stderr, "import:", err)
 		return 1
 	}
+	// The files attached in the source and its history
+	// (ADR-draft-an-import-brings-comments-files-and-history).
+	var files migrate.FileReport
+	if snap.HasFiles() {
+		fetch, err := migrate.CloudFetcher(*site, email, token, nil)
+		if err != nil {
+			fmt.Fprintln(stderr, "import:", err)
+			return 1
+		}
+		files = migrate.StoreFiles(ctx, db, snap, m, fetch, migrate.Options{Actor: importActor, DryRun: *dryRun}, budget.Get().AttachmentBytes)
+		rep.Problems = append(rep.Problems, files.Problems...)
+	}
 	what := "imported"
 	if *dryRun {
 		what = "dry run, nothing written"
 	}
 	fmt.Fprintf(stdout, "%s: %d pages and issues created, %d updated, %d unchanged; %d roles granted\n", what, rep.Created, rep.Updated, rep.Unchanged, rep.Granted)
+	if files.Stored+files.Unchanged > 0 {
+		fmt.Fprintf(stdout, "files: %d stored, %d there already\n", files.Stored, files.Unchanged)
+	}
 	all := append(problems, rep.Problems...)
 	if len(all) > 0 {
 		fmt.Fprintf(stdout, "%d problems:\n", len(all))

@@ -42,6 +42,18 @@ func atlassianSite(t *testing.T) *httptest.Server {
 		case r.URL.Path == "/wiki/rest/api/content/2/restriction/byOperation/read":
 			answer(map[string]any{"restrictions": map[string]any{"user": map[string]any{"results": []any{map[string]any{"accountId": "acc-anna"}}},
 				"group": map[string]any{"results": []any{map[string]any{"name": "dev team"}}}}})
+		// What was said below the first page, attached to it, and its versions.
+		case r.URL.Path == "/wiki/api/v2/pages/1/footer-comments":
+			answer(map[string]any{"results": []any{map[string]any{"id": "c1", "version": map[string]any{"createdAt": "2026-10-02T08:00:00.000Z", "authorId": "acc-anna"},
+				"body": map[string]any{"storage": map[string]any{"value": "<p>Please add the rota.</p>"}}}}})
+		case r.URL.Path == "/wiki/api/v2/pages/1/attachments":
+			answer(map[string]any{"results": []any{map[string]any{"id": "att1", "title": "rota.csv", "fileSize": 9, "downloadLink": "/download/attachments/1/rota.csv"}}})
+		case r.URL.Path == "/wiki/api/v2/pages/1/versions":
+			answer(map[string]any{"results": []any{map[string]any{"number": 1, "createdAt": "2026-10-01T12:00:00.000Z", "authorId": "acc-anna", "message": "First"}}})
+		case r.URL.Path == "/wiki/download/attachments/1/rota.csv":
+			_, _ = w.Write([]byte("mon,anna\n"))
+		case strings.HasPrefix(r.URL.Path, "/wiki/api/v2/pages/"):
+			answer(none)
 		case strings.HasPrefix(r.URL.Path, "/wiki/rest/api/content/"):
 			answer(map[string]any{"restrictions": map[string]any{"user": none, "group": none}})
 		case r.URL.Path == "/rest/api/3/field":
@@ -124,6 +136,20 @@ func TestAnAtlassianSiteIsImportedByAConnector(t *testing.T) {
 		if want := []string{anna, "@engineering"}; it.Title == "Private" && !slices.Equal(it.Restriction.Read, want) {
 			t.Errorf("the restriction names %v, want %v", it.Restriction.Read, want)
 		}
+	}
+	// What was said below the page and attached to it came along, with
+	// the source's history as a file; the person the account is mapped to
+	// is named.
+	var home item.Item
+	f.db.Read(func(s *item.Store) { home, _ = s.FindByOrigin("confluence", pages[0].Origin.Instance, "1") })
+	var names []string
+	for _, a := range home.Attachments {
+		names = append(names, a.Name)
+	}
+	slices.Sort(names)
+	if len(home.Comments) != 1 || !strings.HasSuffix(home.Comments[0].Text, " · 2026-10-02 08:00 UTC · Confluence comment c1\n\nPlease add the rota.") ||
+		!slices.Equal(names, []string{"History in Confluence.md", "rota.csv"}) {
+		t.Errorf("comments %+v, files %v", home.Comments, names)
 	}
 	// People may not change what the connector keeps in step.
 	if err := f.db.Write(func(s *item.Store) error { return s.As(anna).SetTitle(pages[0].ID, "Mine") }); err == nil {
@@ -217,7 +243,7 @@ func TestManyProblemsAreCounted(t *testing.T) {
 	for i := range problemsShown + 5 {
 		snap.Pages = append(snap.Pages, migrate.SrcPage{ID: strings.Repeat("x", i+1), Space: "NOPE", Title: "t"})
 	}
-	res, err := writeAtlassian(f.db, c, snap, true)
+	res, err := writeAtlassian(context.Background(), f.db, c, snap, nil, true)
 	if err != nil || len(res.Problems) != problemsShown || !strings.HasPrefix(res.Problems[problemsShown-1], "and ") {
 		t.Fatalf("%d problems, the last %q: %v", len(res.Problems), res.Problems[len(res.Problems)-1], err)
 	}

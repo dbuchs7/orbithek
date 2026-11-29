@@ -9,6 +9,8 @@
 // same seam.
 package migrate
 
+import "time"
+
 // Snapshot is the canonical source model of one Atlassian site.
 type Snapshot struct {
 	// Instance identifies the site, e.g. its host name. Together with the
@@ -86,6 +88,11 @@ type SrcIssue struct {
 	Links       []SrcLink
 	Version     string
 	Raw         string
+	// What people said and attached, and what changed over time
+	// (ADR-draft-an-import-brings-comments-files-and-history).
+	Comments    []SrcComment
+	Attachments []SrcAttachment
+	History     []SrcChange
 }
 
 // SrcLink is a Jira issue link to another issue, by external ID.
@@ -106,4 +113,40 @@ type SrcPage struct {
 	EditAllowList []string
 	Version       string
 	Raw           string
+	// Footer comments, attached files and the page's versions
+	// (ADR-draft-an-import-brings-comments-files-and-history).
+	Comments    []SrcComment
+	Attachments []SrcAttachment
+	History     []SrcChange
+}
+
+// SrcComment is a comment on an issue or a page. Body is plain text;
+// Author a source account, AuthorName its name where the source tells it.
+type SrcComment struct {
+	ID         string
+	Author     string
+	AuthorName string
+	Created    time.Time
+	Body       string
+}
+
+// SrcAttachment is a file attached to an issue or a page: what the source
+// says of it, and where its content is read. The content is fetched when
+// the files are stored (StoreFiles), not with the snapshot.
+type SrcAttachment struct {
+	ID   string
+	Name string
+	Size int64
+	// URL is the address of the content: absolute on the source site, or
+	// a path of it.
+	URL string
+}
+
+// SrcChange is one entry of the source's history: a field of an issue
+// that changed, or a version of a page. What is the change in words.
+type SrcChange struct {
+	At         time.Time
+	Author     string
+	AuthorName string
+	What       string
 }
