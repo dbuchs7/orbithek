@@ -474,6 +474,7 @@ AGENTS.md          this guide (canonical)
 CLAUDE.md          pointer to this guide for Claude agents
 LICENSE            AGPL-3.0-only (ADR-0002)
 THIRD_PARTY_NOTICES.md licenses of the modules in the binary; shipped with every release
+CHANGELOG.md      what changes from release to release, for those who use and run it (ADR-0269)
 README.md          what the project is and how to run it
 SECURITY.md        how to report a vulnerability privately
 go.mod             module github.com/dbuchs7/orbithek
@@ -555,6 +556,9 @@ Update this section whenever a top-level directory is added.
    - Present the strongest form of every rejected option before rejecting it, and list what the decision could not settle under *Open questions*.
 6. **Keep changes small and focused.** One concern per pull request;
    no drive-by refactoring.
+7. **Say what changes in [`CHANGELOG.md`](CHANGELOG.md).** A pull request that changes what people or operators see or rely on adds one line under *Unreleased*, beneath `Security`, `Added`, `Changed`, `Fixed` or `Removed`: what changes for them, in the product's own terms, with the decision record if there is one, and a change of an interface marked in bold (`**API:**`).
+   Refactoring, tests and records without an effect need none.
+   Heading *Unreleased* with a version is part of cutting a release and the maintainer's (ADR-0269).
 
 ## Parallel pull requests and merge conflicts
 
