@@ -43,7 +43,7 @@ type RetypePlan struct {
 	StateKept bool
 	// StateMissing is the item's state when the new type's workflow lacks
 	// it: the change is refused until the item is in a state both
-	// workflows have (ADR-draft-a-change-of-type-keeps-the-state). A state
+	// workflows have (ADR-0273). A state
 	// changes only through a transition (D3).
 	StateMissing string
 }

@@ -35,7 +35,7 @@ func TestRetypeKeepsWhatTheNewTypeTakes(t *testing.T) {
 	noErr(t, anna.Transition(task.ID, "start"))
 
 	// The bug's workflow has no "in progress": the item must first be in
-	// a state both have (ADR-draft-a-change-of-type-keeps-the-state).
+	// a state both have (ADR-0273).
 	plan, err := anna.PlanRetype(task.ID, "bug", nil)
 	noErr(t, err)
 	if plan.StateMissing != "in progress" || plan.State != "" || plan.StateKept {

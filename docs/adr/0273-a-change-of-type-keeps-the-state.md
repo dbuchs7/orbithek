@@ -1,4 +1,4 @@
-# ADR-DRAFT: A change of type keeps the state, and is refused when it cannot
+# ADR-0273: A change of type keeps the state, and is refused when it cannot
 
 - **Status:** Proposed
 - **Implementation:** Partial

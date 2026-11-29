@@ -21,7 +21,7 @@ func TestAnItemChangesItsTypeThroughTheAPI(t *testing.T) {
 		"properties":{"priority":"low","estimate":3}}`, http.StatusCreated)
 	id := field(created, "item", "id").(string)
 	// The bug's workflow has no "open": the change is refused until the
-	// task is in a state both have (ADR-draft-a-change-of-type-keeps-the-state).
+	// task is in a state both have (ADR-0273).
 	if early := b.expect("POST", "/api/items/"+id+"/type/plan", `{"type":"bug"}`, http.StatusOK); early["stateMissing"] != "open" {
 		t.Fatalf("plan in a state the new type lacks: %v", early)
 	}
