@@ -183,6 +183,8 @@ var classified = map[string]string{
 		"far more than anyone holds a role in",
 	"internal/site.MaxTrashDays": "the shape of a setting (ADR-0270): how long the trash keeps items is a number of days an administrator sets, " +
 		"and ten years is where a period stops being one",
+	"internal/migrate.maxImportedFiles": "the pace of an import (ADR-0280), not a limit on what is kept: one run stores so many files of the source and the next goes on, " +
+		"as a file stored is not fetched again; each file is bounded by AttachmentBytes",
 	"internal/auth.maxFavourites": "the shape of one's preferences (ADR-0145), like the length of a username: favourites are space keys, " +
 		"which only an administrator creates, so the list cannot outgrow the spaces",
 	"internal/wal.MaxRecord": "part of the event log format: a server must read every record a server wrote, " +
