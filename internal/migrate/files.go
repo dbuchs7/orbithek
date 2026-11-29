@@ -12,7 +12,7 @@ import (
 	"github.com/dbuchs7/orbithek/internal/item"
 )
 
-// The files of an import (ADR-draft-an-import-brings-comments-files-and-history):
+// The files of an import (ADR-0280):
 // what was attached to an issue or a page in the source becomes a file of
 // the item, and the source's history of it a text file beside them. They
 // are stored after Run, outside the store's lock: a file's content goes

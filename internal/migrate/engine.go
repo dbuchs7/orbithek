@@ -606,7 +606,7 @@ func commentMark(system, id string) string { return system + " comment " + id }
 // wrote it in the source, when, and which comment it is, then its text.
 // The comment itself is written by the import, now; the store's history
 // says what happened here, and is not made to say what happened elsewhere
-// (ADR-draft-an-import-brings-comments-files-and-history).
+// (ADR-0280).
 func (e *engine) commentText(system string, c SrcComment) string {
 	when := "at an unknown time"
 	if !c.Created.IsZero() {

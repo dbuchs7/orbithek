@@ -225,7 +225,7 @@ func (r *cloudReader) each(ctx context.Context, path string, fn func(json.RawMes
 }
 
 // said reads what people said below a page, attached to it and how it
-// changed (ADR-draft-an-import-brings-comments-files-and-history): its
+// changed (ADR-0280): its
 // footer comments, its attachments and its versions.
 func (r *cloudReader) said(ctx context.Context, p *SrcPage, space string, users map[string]bool) error {
 	ref := "confluence page " + p.ID + " (" + p.Title + ")"

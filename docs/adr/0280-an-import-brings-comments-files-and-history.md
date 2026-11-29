@@ -1,4 +1,4 @@
-# ADR-DRAFT: An import brings comments, files and the source's history
+# ADR-0280: An import brings comments, files and the source's history
 
 - **Status:** Proposed
 - **Implementation:** Partial

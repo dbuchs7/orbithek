@@ -89,7 +89,7 @@ type SrcIssue struct {
 	Version     string
 	Raw         string
 	// What people said and attached, and what changed over time
-	// (ADR-draft-an-import-brings-comments-files-and-history).
+	// (ADR-0280).
 	Comments    []SrcComment
 	Attachments []SrcAttachment
 	History     []SrcChange
@@ -114,7 +114,7 @@ type SrcPage struct {
 	Version       string
 	Raw           string
 	// Footer comments, attached files and the page's versions
-	// (ADR-draft-an-import-brings-comments-files-and-history).
+	// (ADR-0280).
 	Comments    []SrcComment
 	Attachments []SrcAttachment
 	History     []SrcChange

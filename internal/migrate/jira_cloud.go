@@ -568,7 +568,7 @@ type jiraHistory struct {
 }
 
 // said reads what people said about an issue, attached to it and changed
-// on it (ADR-draft-an-import-brings-comments-files-and-history): the
+// on it (ADR-0280): the
 // comments and attachments in its fields and the changelog asked for with
 // it, and the pages after the first where the issue has more.
 func (r *jiraReader) said(ctx context.Context, is *SrcIssue, raw json.RawMessage) error {

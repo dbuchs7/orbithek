@@ -23,7 +23,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - A list holds lists: Tab and Shift+Tab move a list item or a task a level, up to six; Markdown, imported pages and the PDF, Word and Markdown exports keep the levels. **API:** a list item or a task may carry `indent` (ADR-0271).
 - A master key protects the keys at rest: with `OT_MASTER_KEY` or `OT_MASTER_KEY_FILE` every item's key is stored encrypted, and the data directory does not open without it; `orbithek master-key` makes one (ADR-0272). A backup made by the server is read with its passphrase alone, also under a master key (ADR-0274).
 - The shop draws order forms with a field that searches the engine's directory: matches are listed while typing, and the order carries the ID chosen. An order opens alone at an address of its own (ADR-0279).
-- An import from Jira or Confluence brings what was said and attached: comments become comments that name their author and time in the source, attachments become files of the item, and the source's history — an issue's changelog, a page's versions — a text file beside them. A run again brings only what is new (ADR-0023, ADR-draft-an-import-brings-comments-files-and-history).
+- An import from Jira or Confluence brings what was said and attached: comments become comments that name their author and time in the source, attachments become files of the item, and the source's history — an issue's changelog, a page's versions — a text file beside them. A run again brings only what is new (ADR-0023, ADR-0280).
 
 ### Changed
 

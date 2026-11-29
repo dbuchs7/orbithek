@@ -119,7 +119,7 @@ func importCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		return 1
 	}
 	// The files attached in the source and its history
-	// (ADR-draft-an-import-brings-comments-files-and-history).
+	// (ADR-0280).
 	var files migrate.FileReport
 	if snap.HasFiles() {
 		fetch, err := migrate.CloudFetcher(*site, email, token, nil)

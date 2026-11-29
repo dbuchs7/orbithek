@@ -80,7 +80,7 @@ func writeAtlassian(ctx context.Context, db *storage.DB, c site.Connector, snap 
 	res.Entries, res.New, res.Changed, res.Unchanged = rep.Created+rep.Updated+rep.Unchanged, rep.Created, rep.Updated, rep.Unchanged
 	// The files attached in the source and its history, stored after the
 	// items, outside the store's lock
-	// (ADR-draft-an-import-brings-comments-files-and-history).
+	// (ADR-0280).
 	if snap.HasFiles() {
 		files := migrate.StoreFiles(ctx, db, snap, m, fetch, opt, budget.Get().AttachmentBytes)
 		rep.Problems = append(rep.Problems, files.Problems...)

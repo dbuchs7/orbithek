@@ -14,7 +14,7 @@ import (
 
 // These tests read comments, attachments and history from stand-ins that
 // answer as the documentation of the Atlassian Cloud APIs describes them
-// (ADR-draft-an-import-brings-comments-files-and-history). They have not
+// (ADR-0280). They have not
 // been run against a real site.
 
 func openDB(t *testing.T) *storage.DB {
