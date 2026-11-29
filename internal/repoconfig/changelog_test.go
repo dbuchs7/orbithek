@@ -11,7 +11,7 @@ import (
 // TestChangelogKeepsItsShape: CHANGELOG.md begins with what is not yet
 // released, lists releases newest first with their dates, and sorts
 // entries under the few headings it knows, each entry one line of a list
-// (ADR-draft-a-changelog-in-the-repository).
+// (ADR-0269).
 func TestChangelogKeepsItsShape(t *testing.T) {
 	data, err := os.ReadFile("../../CHANGELOG.md")
 	if err != nil {

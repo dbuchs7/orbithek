@@ -1,4 +1,4 @@
-# ADR-DRAFT: A changelog kept in the repository
+# ADR-0269: A changelog kept in the repository
 
 - **Status:** Proposed
 - **Implementation:** Partial

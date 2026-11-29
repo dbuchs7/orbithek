@@ -2,7 +2,7 @@
 
 What changed in Orbithek from release to release, for the people who use it and the people who run it.
 The newest release is first. Each entry names its pull request; the decision records ([`docs/adr/`](docs/adr/README.md)) say why.
-How this file is kept is recorded in ADR-draft-a-changelog-in-the-repository.
+How this file is kept is recorded in ADR-0269.
 
 Releases before 0.21.7 are described on the project's [release pages](https://github.com/dbuchs7/orbithek/releases).
 
@@ -12,6 +12,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 - An item changes its type and stays the item: **Change type…** on its page, `PUT /api/items/{ref}/type` and the MCP tools `plan_type_change` and `change_type` (ADR-0267, #454).
 - The album shows a picture larger while the mouse rests on it (#455).
+- A person puts their rooms in an order of their own, by dragging a tile or with Ctrl+Shift and an arrow key; it is kept with the account (ADR-0268, #456).
 
 ## 0.21.7 — 2026-11-28
 
