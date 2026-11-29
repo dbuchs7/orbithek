@@ -1457,6 +1457,14 @@ section.hold .chip, #governance .chip { font-size: 11px; padding: 1px 8px; borde
 /* Every tile is the same size, with or without an icon: the head keeps
    the icon's height, and every row of tiles is as tall as the tallest. */
 .space-tiles { grid-auto-rows: 1fr; }
+/* A space's tile or row is dragged into an order of one's own: the one
+   dragged fades, and a line marks the side it would land on. */
+.spaces [draggable="true"] { cursor: grab; }
+.spaces .dragging { opacity: .45; }
+.space-tiles > li.drop-before { box-shadow: -4px 0 0 var(--accent); }
+.space-tiles > li.drop-after { box-shadow: 4px 0 0 var(--accent); }
+.space-list tr.drop-before > td { box-shadow: inset 0 3px 0 var(--accent); }
+.space-list tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--accent); }
 .space-tiles > li { display: flex; }
 .space-tiles .space-tile { flex: 1; }
 .space-tiles .space-tile-head { min-height: 48px; }

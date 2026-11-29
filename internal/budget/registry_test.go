@@ -178,6 +178,8 @@ var classified = map[string]string{
 	"internal/extcal.maxPending":                                   "a guard of begun Google connections (ADR-0174), as EngineConnectsPending is for engines: each expires after ten minutes",
 	"internal/extcal.maxRedirects":                                 "a guard of following a calendar service's redirects (ADR-0174), not a choice",
 	"internal/server.maxEventDays":                                 "the shape of a request for another service's entries (ADR-0174): a calendar shows at most a few weeks",
+	"internal/auth.maxOrderedSpaces": "the shape of one's preferences (ADR-0268), like maxFavourites: an order names space keys, each once, " +
+		"far more than anyone holds a role in",
 	"internal/auth.maxFavourites": "the shape of one's preferences (ADR-0145), like the length of a username: favourites are space keys, " +
 		"which only an administrator creates, so the list cannot outgrow the spaces",
 	"internal/wal.MaxRecord": "part of the event log format: a server must read every record a server wrote, " +

@@ -2,6 +2,7 @@
 // data through the HTTP API. Plain ES modules, no build step.
 import { api, get, post, put, del, download, upload, ApiError, setNamer } from "./api.js";
 import { day, h, mount, when } from "./dom.js";
+import { orderedSpaces } from "./spaceorder.js";
 import { createEditor, isSafeLink, setSecretClass, setVeiledContent } from "./editor.js";
 import { drawingProcesses } from "./bpmn.js";
 import { protectChoices } from "./protect.js";
@@ -2736,6 +2737,9 @@ const spacesLayout = {
   set(v) { try { localStorage.setItem("ot.spaces", v); } catch { /* the choice lasts for this page only */ } },
 };
 
+// draggedSpace is the space whose tile or row is being dragged.
+let draggedSpace = null;
+
 // spacesOverview shows the spaces as tiles or as a list, with a switch.
 // The spaces one marked as favourites come first, in both (ADR-0145); a
 // star on each tile and row marks and unmarks them.
@@ -2762,6 +2766,67 @@ function spacesOverview(spaces) {
       } });
     const ordered = [...spaces.filter((s) => s.favourite), ...spaces.filter((s) => !s.favourite)];
     const favourite = (s) => (s.favourite ? t("spaces.favouriteYes") : t("spaces.favouriteNo"));
+    // A person puts their spaces in an order of their own by dragging a
+    // tile or a row, or with Ctrl+Shift and an arrow key; favourites stay
+    // first, so a space moves among the favourites or among the others.
+    // The order is kept with the account
+    // (ADR-0268).
+    const place = async (key, before) => {
+      const next = orderedSpaces(ordered, key, before);
+      if (!next) return;
+      spaces.splice(0, spaces.length, ...next);
+      draw(layout);
+      box.querySelector(`[data-space-key="${CSS.escape(key)}"] a`)?.focus();
+      try {
+        await put("/api/me/spaces/order", { spaces: next.map((x) => x.key) });
+      } catch (err) {
+        tell(err.message);
+      }
+    };
+    const movable = (el, s) => {
+      el.setAttribute("data-space-key", s.key);
+      el.draggable = true;
+      const half = (e) => {
+        const r = el.getBoundingClientRect();
+        return layout === "list" ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
+      };
+      const clear = () => el.classList.remove("drop-before", "drop-after");
+      el.addEventListener("dragstart", (e) => {
+        draggedSpace = s;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", s.name);
+        el.classList.add("dragging");
+      });
+      el.addEventListener("dragend", () => { draggedSpace = null; el.classList.remove("dragging"); });
+      el.addEventListener("dragover", (e) => {
+        if (!draggedSpace || draggedSpace.key === s.key || Boolean(draggedSpace.favourite) !== Boolean(s.favourite)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        const after = half(e);
+        el.classList.toggle("drop-after", after);
+        el.classList.toggle("drop-before", !after);
+      });
+      el.addEventListener("dragleave", clear);
+      el.addEventListener("drop", (e) => {
+        if (!draggedSpace || draggedSpace.key === s.key || Boolean(draggedSpace.favourite) !== Boolean(s.favourite)) return;
+        e.preventDefault();
+        clear();
+        const at = ordered.indexOf(s);
+        place(draggedSpace.key, half(e) ? ordered[at + 1]?.key || "" : s.key);
+      });
+      el.addEventListener("keydown", (e) => {
+        if (!e.ctrlKey || !e.shiftKey || !e.key.startsWith("Arrow")) return;
+        const back = e.key === "ArrowLeft" || e.key === "ArrowUp";
+        const group = ordered.filter((x) => Boolean(x.favourite) === Boolean(s.favourite));
+        const other = group[group.indexOf(s) + (back ? -1 : 1)];
+        if (!other) return;
+        e.preventDefault();
+        place(s.key, back ? other.key : ordered[ordered.indexOf(other) + 1]?.key || "");
+      });
+      // The link inside would be dragged as a link instead.
+      for (const a of el.querySelectorAll("a, img")) a.draggable = false;
+      return el;
+    };
     box.replaceChildren(
       h("div", { class: "spaces-bar" },
         h("div", { class: "segmented", role: "group", "aria-label": t("home.layout") }, toggle("tiles", t("home.tiles")), toggle("list", t("home.list"))),
@@ -2769,17 +2834,17 @@ function spacesOverview(spaces) {
       filtered(layout === "list"
         ? h("table", { class: "spaces space-list" },
           h("tr", {}, h("th", { class: "favourite-col", "aria-label": t("spaces.favouriteCol") }), h("th", { text: t("field.name") }), h("th", { text: t("admin.key") }), h("th", { text: t("admin.role") })),
-          ordered.map((s) => h("tr", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
+          ordered.map((s) => movable(h("tr", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
             h("td", { class: "favourite-col" }, star(s)),
-            h("td", {}, h("a", { href: href(s), class: "space-link" }, spaceIcon(s, 24), h("span", { text: s.name }))),
+            h("td", {}, h("a", { href: href(s), class: "space-link", "aria-keyshortcuts": "Control+Shift+ArrowUp Control+Shift+ArrowDown" }, spaceIcon(s, 24), h("span", { text: s.name }))),
             h("td", { class: "muted", text: s.key }),
-            h("td", {}, h("span", { class: "badge", text: roleText(s.role) })))))
-        : h("ul", { class: "space-tiles spaces" }, ordered.map((s) => h("li", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
-          h("a", { href: href(s), class: "space-tile" },
+            h("td", {}, h("span", { class: "badge", text: roleText(s.role) }))), s)))
+        : h("ul", { class: "space-tiles spaces" }, ordered.map((s) => movable(h("li", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
+          h("a", { href: href(s), class: "space-tile", "aria-keyshortcuts": "Control+Shift+ArrowLeft Control+Shift+ArrowRight" },
             h("span", { class: "space-tile-head" }, h("span", { class: "space-key", text: s.key }), s.icon ? spaceIcon(s, 48) : ""),
             h("strong", { text: s.name }),
             h("span", { class: "badge", text: roleText(s.role) })),
-          star(s)))),
+          star(s)), s))),
       { id: "spaces", label: t("spaces.title"), choices: [{ key: "role", label: t("admin.role") }, { key: "favourite", label: t("spaces.favouriteCol") }] }));
   };
   draw(spacesLayout.get());
