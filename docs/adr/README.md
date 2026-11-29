@@ -293,3 +293,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0278](0278-an-svg-is-a-drawing-and-a-request-tells-nothing.md) | A request for an account tells nothing, and an SVG is a drawing | Proposed | Partial |
 | [0279](0279-the-shop-shows-one-order-and-searches-directories.md) | The shop draws a directory search itself and gives an order an address | Proposed | Partial |
 | [0280](0280-an-import-brings-comments-files-and-history.md) | An import brings comments, files and the source's history | Proposed | Partial |
+| [0281](0281-every-dialog-opens-and-closes-alike.md) | Every dialog opens and closes alike | Proposed | Partial |
