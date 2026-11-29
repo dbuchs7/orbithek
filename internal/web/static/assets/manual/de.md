@@ -136,6 +136,7 @@ Shift+Klick auf einen Link zu einem anderen Eintrag, oder **Daneben** bei einem 
 Mit **Bearbeiten** wird der Text bearbeitet, mit **Fertig** abgeschlossen. Änderungen werden laufend gespeichert; die Statuszeile zeigt *Wird gespeichert…* und danach *Alle Änderungen gespeichert.* Die Werkzeugleiste bietet:
 
 - die Blockart: Absatz, Überschrift 1 bis 3, Aufzählungspunkt, nummerierter Punkt, Aufgabe, Zitat, Codeblock sowie Info-, Hinweis-, Warn-, Tipp- und Fehlerbox;
+- **Listenpunkt einrücken (Tab)** und **Listenpunkt eine Ebene höher (Shift+Tab)**: Eine Liste enthält Listen. Tab rückt einen Aufzählungspunkt, einen nummerierten Punkt oder eine Aufgabe eine Ebene unter den Punkt davor, Shift+Tab eine Ebene höher, bis zu sechs Ebenen; mehrere markierte Punkte rücken gemeinsam. Nummerierte Punkte zählen auf jeder Ebene für sich. Enter behält die Ebene, und Enter auf einem leeren Punkt rückt ihn eine Ebene höher. In einer Liste verlässt Tab den Text nicht. Listen behalten ihre Ebenen, wenn Markdown eingefügt oder importiert wird, und in den Exporten als PDF, Word und Markdown;
 - Fett, Kursiv, Unterstreichen, Durchstreichen, Hervorheben, Code im Text und Ausrichtung;
 - **Schriftfarbe** und **Grösse** für den Text eines Absatzes, einer Überschrift, eines Listenpunkts, einer Aufgabe, eines Zitats oder einer Box: den markierten Text oder das, was man am Cursor als Nächstes tippt; ein Codeblock behält Farbe und Grösse des Textes;
 - **Link** (Ctrl+K): eine Webadresse oder eine Seite bzw. Aufgabe, gesucht nach ihrem Titel;

@@ -149,3 +149,31 @@ func TestTheTextOfACellTakesAColourAndASize(t *testing.T) {
 		}
 	}
 }
+
+// A list item and a task are indented up to MaxListIndent levels; other
+// blocks are not (ADR-0271).
+func TestListItemsAreIndented(t *testing.T) {
+	s := setup(t)
+	page := mustItem(t)(s.Create("anna", NewItem{Space: "PLAT", Type: "page", Title: "p"}))
+	ok := Doc{Blocks: []Block{
+		{Kind: BulletItem, Text: "a"}, {Kind: BulletItem, Text: "b", Indent: 1}, {Kind: OrderedItem, Text: "c", Indent: 2},
+		{Kind: TaskItem, Text: "d", Indent: MaxListIndent}, {Kind: BulletItem, Text: "e", Indent: 3},
+	}}
+	noErr(t, s.CommitBody("anna", page.ID, ok))
+	got := mustItem(t)(s.Get(page.ID)).Body.Blocks
+	for i, want := range []int{0, 1, 2, MaxListIndent, 3} {
+		if got[i].Indent != want {
+			t.Errorf("block %d: indent %d, want %d", i, got[i].Indent, want)
+		}
+	}
+	for name, b := range map[string]Block{
+		"a paragraph":  {Kind: Paragraph, Text: "x", Indent: 1},
+		"a heading":    {Kind: Heading, Text: "x", Indent: 1},
+		"too deep":     {Kind: BulletItem, Text: "x", Indent: MaxListIndent + 1},
+		"below nought": {Kind: OrderedItem, Text: "x", Indent: -1},
+	} {
+		if err := s.CommitBody("anna", page.ID, Doc{Blocks: []Block{b}}); !errors.Is(err, ErrValidation) {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+}

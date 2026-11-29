@@ -136,6 +136,7 @@ Shift+click on a link to another item, or **Beside** next to an entry of the con
 Choose **Edit** to edit the text and **Done** to finish. Changes are saved continuously; the status line shows *Saving…* and then *All changes saved.* The toolbar offers:
 
 - the block kind: paragraph, heading 1 to 3, bulleted, numbered and task items, quote, code block, and info, note, warning, tip and error panels;
+- **Indent the list item (Tab)** and **Move the list item up a level (Shift+Tab)**: a list holds lists. Tab moves a bulleted item, a numbered item or a task a level below the item before it, Shift+Tab a level up, up to six levels; several chosen items move together. Numbered items count on each level by themselves. Enter keeps the level, and Enter on an empty item moves it up a level. In a list, Tab does not leave the text. Lists keep their levels when Markdown is pasted or imported, and in the PDF, Word and Markdown exports;
 - bold, italic, underline, strike-through, highlight, inline code and alignment;
 - **Text colour** and **Size** for the text of a paragraph, a heading, a list item, a task, a quote or a panel: the selected text, or what you type next at the cursor; a code block keeps the text's own colour and size;
 - **Link** (Ctrl+K): a web address, or a page or task found by its title;

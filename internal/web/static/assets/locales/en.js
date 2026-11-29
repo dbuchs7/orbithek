@@ -352,6 +352,8 @@ export default {
   "editor.blockKind": "Block kind",
   "editor.body": "Body",
   "editor.bold": "Bold (Ctrl+B)",
+  "editor.indent": "Indent the list item (Tab)",
+  "editor.outdent": "Move the list item up a level (Shift+Tab)",
   "editor.bullet": "Bulleted item",
   "editor.code": "Code",
   "editor.codeBlock": "Code block",

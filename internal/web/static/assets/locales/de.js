@@ -350,6 +350,8 @@ export default {
   "editor.blockKind": "Blockart",
   "editor.body": "Inhalt",
   "editor.bold": "Fett (Ctrl+B)",
+  "editor.indent": "Listenpunkt einrücken (Tab)",
+  "editor.outdent": "Listenpunkt eine Ebene höher (Shift+Tab)",
   "editor.bullet": "Aufzählungspunkt",
   "editor.code": "Code",
   "editor.codeBlock": "Codeblock",

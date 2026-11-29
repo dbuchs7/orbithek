@@ -7453,6 +7453,45 @@ function webSource() {
       check(await page.evaluate(async () => (await fetch("/api/trash/retention", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automatic: false, days: 0 }) })).ok), "the period is turned off again");
     }
 
+    step("lists: Tab and Shift+Tab move a list item a level, numbered items count by level, and the export keeps the levels (ADR-0271)");
+    {
+      await page.goto(base + "/");
+      const outline = await page.evaluate(async () => {
+        const r = await fetch("/api/items", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ space: "PLAT", type: "task", title: "An outline", properties: { priority: "low" } }) });
+        return (await r.json()).item;
+      });
+      await page.goto(base + "/#/item/" + outline.key + "?edit");
+      await page.waitForSelector(".ProseMirror[contenteditable=true]");
+      await page.locator(".ProseMirror[contenteditable=true]").click();
+      await page.keyboard.type("1. Fruit");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Apples");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Green");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab"); // no deeper than one level below the item before it
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Pears");
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Vegetables");
+      await page.click(".pm-toolbar button.pm-indent >> nth=0"); // the button moves it up as Shift+Tab does
+      const shown = await page.$$eval(".ProseMirror .pm-li", (els) => els.map((e) => `${e.dataset.indent} ${e.textContent}`).join(" | "));
+      check(shown === "0 Fruit | 1 Apples | 2 Green | 1 Pears | 0 Vegetables", "the items stand on their levels: " + shown);
+      check(await page.evaluate(() => Boolean(document.activeElement.closest(".ProseMirror"))), "Tab in a list stays in the text");
+      await page.waitForFunction(async (id) => {
+        const body = (await (await fetch("/api/items/" + id)).json()).item.body;
+        return body.length === 5 && body.map((b) => b.indent || 0).join("") === "01210";
+      }, outline.id);
+      await page.click("#edit-done");
+      await page.waitForSelector(".ProseMirror .pm-ordered[data-indent='2']");
+      // The export writes the text as it is committed: after Done.
+      await page.waitForFunction(async (id) => (await (await fetch(`/api/items/${id}/export/md`)).text())
+        .includes("1. Fruit\n    1. Apples\n        1. Green\n    2. Pears\n2. Vegetables"), outline.id);
+    }
+
     step("drafts: what is typed and not yet sent stays when the page is drawn again after a change");
     {
       await page.goto(base + "/");

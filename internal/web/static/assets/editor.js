@@ -46,6 +46,20 @@ const textAttrs = { ...bid, mentions: { default: [] } };
 // alignment is a class, as the content security policy refuses style
 // attributes; pasted text keeps an alignment it states.
 const alignAttrs = { ...textAttrs, align: { default: "" } };
+
+// MAX_LIST_INDENT is the deepest a list item or a task is indented, as the
+// server's MaxListIndent (ADR-0271).
+export const MAX_LIST_INDENT = 5;
+const listAttrs = { ...textAttrs, indent: { default: 0 } };
+const listIndent = (n) => Math.max(0, Math.min(MAX_LIST_INDENT, Number(n) || 0));
+
+// pastedIndent is the level of a pasted list item: how many list items it
+// lies inside.
+function pastedIndent(dom) {
+  let n = 0;
+  for (let el = dom.parentElement?.closest?.("li"); el; el = el.parentElement?.closest?.("li")) n++;
+  return listIndent(n);
+}
 const alignClass = (n) => (n.attrs.align ? "pm-align-" + n.attrs.align : null);
 const pastedAlign = (dom) => {
   const a = dom.style?.textAlign || dom.getAttribute("align") || "";
@@ -82,13 +96,19 @@ export const schema = new Schema({
       parseDOM: [1, 2, 3, 4, 5, 6].map((l) => ({ tag: "h" + l, getAttrs: (dom) => ({ level: Math.min(l, 3), align: pastedAlign(dom) }) })),
       toDOM: (n) => ["h" + (n.attrs.level + 1), { class: alignClass(n) }, 0], // h1 is the item's title
     },
-    bullet: { group: "block", content: "inline*", attrs: textAttrs, parseDOM: [{ tag: "ul > li" }], toDOM: () => ["div", { class: "pm-bullet" }, 0] },
-    ordered: { group: "block", content: "inline*", attrs: textAttrs, parseDOM: [{ tag: "ol > li" }], toDOM: () => ["div", { class: "pm-ordered" }, 0] },
+    // A list item stands indent levels below the first level of its list
+    // (ADR-0271); an item pasted from a list
+    // inside a list takes the level it had there.
+    bullet: { group: "block", content: "inline*", attrs: listAttrs, parseDOM: [{ tag: "ul > li", getAttrs: (dom) => ({ indent: pastedIndent(dom) }) }],
+      toDOM: (n) => ["div", { class: "pm-li pm-bullet", "data-indent": String(n.attrs.indent) }, 0] },
+    ordered: { group: "block", content: "inline*", attrs: listAttrs, parseDOM: [{ tag: "ol > li", getAttrs: (dom) => ({ indent: pastedIndent(dom) }) }],
+      toDOM: (n) => ["div", { class: "pm-li pm-ordered", "data-indent": String(n.attrs.indent) }, 0] },
     quote: { group: "block", content: "inline*", attrs: alignAttrs, parseDOM: [{ tag: "blockquote" }], toDOM: (n) => ["blockquote", { class: alignClass(n) }, 0] },
     code_block: { group: "block", content: "text*", marks: "", code: true, defining: true, attrs: bid, parseDOM: [{ tag: "pre", preserveWhitespace: "full" }], toDOM: () => ["pre", ["code", 0]] },
     // ADR-0042. A task's checkbox and a table's cells are drawn by node
     // views (createEditor); toDOM is what a copy carries.
-    task: { group: "block", content: "inline*", attrs: { ...textAttrs, checked: { default: false } }, toDOM: (n) => ["div", { class: "pm-task", "data-checked": String(n.attrs.checked) }, 0] },
+    task: { group: "block", content: "inline*", attrs: { ...listAttrs, checked: { default: false } },
+      toDOM: (n) => ["div", { class: "pm-li pm-task", "data-checked": String(n.attrs.checked), "data-indent": String(n.attrs.indent) }, 0] },
     panel: { group: "block", content: "inline*", attrs: { ...alignAttrs, tone: { default: "info" } }, toDOM: (n) => ["div", { class: ["pm-panel", alignClass(n)].filter(Boolean).join(" "), "data-tone": n.attrs.tone }, 0] },
     // A horizontal rule between blocks (ADR-0059).
     divider: { group: "block", atom: true, selectable: true, attrs: bid, parseDOM: [{ tag: "hr" }], toDOM: () => ["hr", { class: "pm-divider" }] },
@@ -339,6 +359,7 @@ function plainNode(b, embeds) {
   const attrs = plain ? { bid: id } : { bid: id, mentions: b.mentions || [] };
   if (type === schema.nodes.heading) attrs.level = b.level || 1;
   if (type === schema.nodes.task) attrs.checked = Boolean(b.checked);
+  if (type.spec.attrs?.indent) attrs.indent = listIndent(b.indent);
   if (type === schema.nodes.panel) attrs.tone = b.tone || "info";
   if (type.spec.attrs?.align) attrs.align = b.align || "";
   return type.create(attrs, inlineContent(b.text || "", plain ? [] : b.marks || []));
@@ -474,6 +495,7 @@ function plainBlock(node) {
   if (marks.length) b.marks = marks;
   if (mentions.size) b.mentions = [...mentions];
   if (node.type === schema.nodes.task && node.attrs.checked) b.checked = true;
+  if (node.attrs.indent) b.indent = node.attrs.indent;
   if (node.type === schema.nodes.panel) b.tone = node.attrs.tone;
   if (node.attrs.align) b.align = node.attrs.align;
   return b;
@@ -514,10 +536,52 @@ const listItem = (state, dispatch) => {
   const { $from, empty } = state.selection;
   const node = $from.parent;
   if (!empty || !continued().includes(node.type)) return false;
-  // Enter on an empty item ends the list; otherwise the next item keeps the kind.
-  if (node.content.size === 0) return setBlockType(schema.nodes.paragraph)(state, dispatch);
-  return splitBlockAs((n) => ({ type: n.type, attrs: n.type === schema.nodes.panel ? { tone: n.attrs.tone } : {} }))(state, dispatch);
+  // Enter on an empty item moves it up a level, and at the first level
+  // ends the list; otherwise the next item keeps the kind and the level.
+  if (node.content.size === 0) return node.attrs.indent ? indentList(-1)(state, dispatch) : setBlockType(schema.nodes.paragraph)(state, dispatch);
+  return splitBlockAs((n) => ({ type: n.type, attrs: n.type === schema.nodes.panel ? { tone: n.attrs.tone } : n.attrs.indent ? { indent: n.attrs.indent } : {} }))(state, dispatch);
 };
+
+// isListNode says whether a node is a list item or a task.
+const isListNode = (node) => Boolean(node?.type.spec.attrs?.indent);
+
+// indentedBy is the level a list item takes when moved by levels: within
+// 0 and MAX_LIST_INDENT, and at most one below the block before the
+// items moved, so that an item always has an item it belongs to; above
+// is that block's level, or -1 when it is no list item.
+export function indentedBy(indent, by, above) {
+  return Math.max(0, Math.min(indent + by, MAX_LIST_INDENT, by > 0 ? above + 1 : MAX_LIST_INDENT));
+}
+
+// indentList moves the list items and tasks the selection touches a
+// level down (1) or up (-1). It answers true whenever the selection is in
+// a list, moved or not, so that Tab there never leaves the text.
+export function indentList(by) {
+  return (state, dispatch) => {
+    const { $from, $to } = state.selection;
+    if ($from.depth < 1 || !isListNode($from.node(1))) return false;
+    const first = $from.index(0), last = $to.index(0);
+    const before = first > 0 ? state.doc.child(first - 1) : null;
+    let above = isListNode(before) ? before.attrs.indent : -1;
+    let tr = state.tr, pos = $from.before(1), changed = false;
+    for (let i = first; i <= last; i++) {
+      const node = state.doc.child(i);
+      if (isListNode(node)) {
+        const next = indentedBy(node.attrs.indent, by, above);
+        if (next !== node.attrs.indent) {
+          tr = tr.setNodeMarkup(pos, null, { ...node.attrs, indent: next });
+          changed = true;
+        }
+        above = next;
+      } else {
+        above = -1;
+      }
+      pos += node.nodeSize;
+    }
+    if (changed && dispatch) dispatch(tr.scrollIntoView());
+    return true;
+  };
+}
 
 function plugins() {
   const block = (type, attrs) => (re) => textblockTypeInputRule(re, type, attrs);
@@ -542,6 +606,7 @@ function plugins() {
       "Mod-u": toggleMark(schema.marks.underline), "Mod-Shift-x": toggleMark(schema.marks.strike), "Mod-Shift-h": toggleMark(schema.marks.highlight),
       "Mod-Shift-l": setAlign(""), "Mod-Shift-e": setAlign("center"), "Mod-Shift-r": setAlign("right"), "Mod-Shift-j": setAlign("justify"),
       Enter: chainCommands(listItem, baseKeymap.Enter),
+      Tab: indentList(1), "Shift-Tab": indentList(-1),
     }),
     keymap(baseKeymap),
   ];
@@ -617,11 +682,12 @@ const selectable = { stopEvent: (ev) => Boolean(ev.target.closest?.("a, button, 
 function taskView(node, view, getPos) {
   const box = h("input", { type: "checkbox", "aria-label": t("editor.taskDone") });
   const text = h("span", { class: "pm-task-text" });
-  const dom = h("div", { class: "pm-task" }, h("span", { class: "pm-task-box", contenteditable: "false" }, box), text);
+  const dom = h("div", { class: "pm-li pm-task" }, h("span", { class: "pm-task-box", contenteditable: "false" }, box), text);
   const show = () => {
     box.checked = node.attrs.checked;
     box.disabled = !view.editable;
     dom.dataset.checked = String(node.attrs.checked);
+    dom.dataset.indent = String(node.attrs.indent);
   };
   box.addEventListener("change", () => {
     const pos = getPos();
@@ -2690,9 +2756,12 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     .map(([a, title, icon]) => toggle(title, alignIcon(icon), setAlign(a), (st) => alignOf(st) === a));
   const listButton = (kind, label, title) => h("button", { type: "button", title, "aria-label": title, text: label, onclick: () => {
     const node = schema.nodes[kind];
-    const inIt = view.state.selection.$from.parent.type === node;
-    run(setBlockType(inIt ? schema.nodes.paragraph : node))();
+    const here = view.state.selection.$from.parent;
+    const inIt = here.type === node;
+    // An item made another kind of item keeps its level.
+    run(inIt ? setBlockType(schema.nodes.paragraph) : setBlockType(node, here.attrs.indent ? { indent: here.attrs.indent } : null))();
   } });
+  const indentButton = (by, label, title) => h("button", { type: "button", class: "pm-indent", title, "aria-label": title, text: label, onclick: () => run(indentList(by))() });
   // Numbering the headings is a setting of the whole text
   // (ADR-0241): onNumbered, given by a live session,
   // stores it for everyone at once; until it answers, the text shows what
@@ -2740,7 +2809,8 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     group(...markButtons.map((b) => b.el)),
     group(...textStyles.map((s) => s.el)),
     group(...alignButtons.map((b) => b.el)),
-    group(listButton("bullet", "•", t("editor.bullet")), listButton("ordered", "1.", t("editor.ordered")), listButton("task", "☑", t("editor.task"))),
+    group(listButton("bullet", "•", t("editor.bullet")), listButton("ordered", "1.", t("editor.ordered")), listButton("task", "☑", t("editor.task")),
+      indentButton(-1, "⇤", t("editor.outdent")), indentButton(1, "⇥", t("editor.indent"))),
     group(numberButton.el),
     group(
       h("button", { type: "button", id: "pm-link", title: t("assist.linkTitle"), "aria-label": t("assist.linkTitle"), text: t("editor.link"), onclick: () => aids.openLink(view) }),

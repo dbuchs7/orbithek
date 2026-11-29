@@ -1668,6 +1668,9 @@ func checkBlock(b Block, self ID) error {
 	if b.Kind != Heading && b.Kind != TOC && b.Level != 0 || b.Level < 0 || b.Level > 3 {
 		return invalid("level %d: only headings have a level, and a table of contents the deepest level it lists, 1 to 3", b.Level)
 	}
+	if b.Indent != 0 && (b.Kind != BulletItem && b.Kind != OrderedItem && b.Kind != TaskItem || b.Indent < 0 || b.Indent > MaxListIndent) {
+		return invalid("indent %d: only a list item or a task is indented, 1 to %d levels below the first", b.Indent, MaxListIndent)
+	}
 	if b.Depth != 0 && b.Kind != StarmapBlock && (b.Kind != Children || b.Depth != ChildrenAll && (b.Depth < 2 || b.Depth > MaxChildrenDepth)) {
 		return invalid("depth %d: only a list of child pages has a depth, 2 to %d levels or %d for every level; one level is 0, and a starmap the reach of its item's neighbourhood", b.Depth, MaxChildrenDepth, ChildrenAll)
 	}

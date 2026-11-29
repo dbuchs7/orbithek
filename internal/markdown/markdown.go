@@ -258,6 +258,10 @@ type converter struct {
 	pictures []Picture
 	// firstH1 is whether the first block written is a heading of level 1.
 	firstH1 bool
+	// lists is how many lists are open around the block being converted:
+	// an item of a list inside an item stands a level below it
+	// (ADR-0271).
+	lists int
 }
 
 // blocks converts the block children of n. kind is the kind a paragraph
@@ -319,12 +323,16 @@ func (c *converter) block(n ast.Node, kind item.BlockKind, tone string) {
 	}
 }
 
-// list writes a list's items as flat blocks, as the body model holds
+// list writes a list's items as blocks in a row, as the body model holds
 // lists (ADR-0032): an item's first paragraph is the item, its further
-// blocks follow, and a list inside it continues the flat list. Inside a
-// quote or a panel, an item keeps its marker as text, as pasted Markdown
-// does (ADR-0133).
+// blocks follow, and the items of a list inside it stand a level below
+// (ADR-0271), as deep as the model holds. Inside
+// a quote or a panel, an item keeps its marker as text, as pasted
+// Markdown does (ADR-0133).
 func (c *converter) list(l *ast.List, kind item.BlockKind, tone string) {
+	level := min(c.lists, item.MaxListIndent)
+	c.lists++
+	defer func() { c.lists-- }()
 	itemKind := item.BulletItem
 	if l.IsOrdered() {
 		itemKind = item.OrderedItem
@@ -367,6 +375,9 @@ func (c *converter) list(l *ast.List, kind item.BlockKind, tone string) {
 				}
 				if k == item.Panel {
 					b.Tone = tone
+				}
+				if kind == item.Paragraph {
+					b.Indent = level
 				}
 				if !r.empty() || k == item.TaskItem {
 					c.out = append(c.out, b)

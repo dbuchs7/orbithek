@@ -49,7 +49,7 @@ type tool struct {
 // blockFormat describes the body format to agents, so they can write a
 // page without reading one first.
 const blockFormat = "A body is a list of blocks, each an object with kind and text. Kinds: paragraph, " +
-	"heading (level 1-3), bullet and ordered (one block per list item), task (checked true or false), quote, code, " +
+	"heading (level 1-3), bullet and ordered (one block per list item), task (checked true or false; a list item or a task may have indent 1-5, the levels it stands below the first level of its list, an item belonging to the nearest item before it of a lower level), quote, code, " +
 	"panel (tone info, note, warning, tip or error), table (text holds rows separated by \\n and cells by \\t; the first row " +
 	"is the header; marks format text inside one cell each, and there also {\"type\": \"color\", \"value\": a tone} and {\"type\": \"size\", \"value\": small, large or larger}; widths: a width in pixels per column, 24-2000 or 0 for what its text takes; heights: a least height in pixels per row, 16-1000 or 0; " +
 	"cells: a list of {\"row\": 0, \"col\": 1, \"fill\": a tone, \"border\": a tone} in the order of rows and columns, counted from 0 with the header row, " +
