@@ -43,6 +43,7 @@ func itemRoutes(d Deps) []Route {
 		{Method: get, Pattern: "/api/spaces", Summary: "List the spaces one holds a role in", Handler: http.HandlerFunc(h.listSpaces)},
 		{Method: post, Pattern: "/api/spaces", Summary: "Create a space (administrators)", Handler: http.HandlerFunc(h.createSpace)},
 		{Method: put, Pattern: "/api/spaces/{space}/favourite", Summary: "Mark a space one holds a role in as one's favourite; favourites come first on the start page", Handler: http.HandlerFunc(h.markFavourite)},
+		{Method: put, Pattern: "/api/me/spaces/order", Summary: "Keep the order one puts one's spaces in, by key; spaces come in it wherever they are listed, those it does not name after them; an empty list goes back to the order they come in (ADR-draft-a-person-orders-their-rooms)", Handler: http.HandlerFunc(h.orderSpaces), Request: spaceOrderRequest{}},
 		{Method: del, Pattern: "/api/spaces/{space}/favourite", Summary: "Unmark a space as one's favourite", Handler: http.HandlerFunc(h.unmarkFavourite)},
 		{Method: put, Pattern: "/api/spaces/{space}/roles/{principal}", Summary: "Grant a space role to a user ID or @group (space administrators)", Handler: http.HandlerFunc(h.grantRole)},
 		{Method: put, Pattern: "/api/groups/{group}/members/{principal}", Summary: "Add a member to a group (administrators)", Handler: http.HandlerFunc(h.addMember)},
@@ -360,8 +361,64 @@ func (h itemHandlers) listSpaces(w http.ResponseWriter, r *http.Request) {
 			out = append(out, spaceJSON{Key: sp.Key, Name: sp.Name, Role: roleName(x.Role(sp.Key)), Icon: spaceIconTag(h.d.DB.Site, sp.Key),
 				Favourite: slices.Contains(favourites, sp.Key)})
 		}
+		inOwnOrder(out, h.d.DB.Accounts.SpaceOrder(auth.UserID(who(r))))
 		return map[string]any{"spaces": out}, nil
 	})
+}
+
+// inOwnOrder puts spaces in the order a person gave them
+// (ADR-draft-a-person-orders-their-rooms): those the order names first,
+// as it names them, the others after them as they came.
+func inOwnOrder(spaces []spaceJSON, order []string) {
+	if len(order) == 0 {
+		return
+	}
+	at := make(map[string]int, len(order))
+	for i, key := range order {
+		at[key] = i
+	}
+	place := func(sp spaceJSON) int {
+		if i, ok := at[sp.Key]; ok {
+			return i
+		}
+		return len(order)
+	}
+	slices.SortStableFunc(spaces, func(a, b spaceJSON) int { return cmp.Compare(place(a), place(b)) })
+}
+
+// spaceOrderRequest is the order a person puts their spaces in.
+type spaceOrderRequest struct {
+	Spaces []string `json:"spaces"`
+}
+
+// orderSpaces keeps a person's order of spaces with their account. Keys
+// of spaces one holds no role in are left out without a word: such a
+// space does not exist for the caller (D10).
+func (h itemHandlers) orderSpaces(w http.ResponseWriter, r *http.Request) {
+	var req spaceOrderRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	held := map[string]bool{}
+	h.d.DB.Read(func(s *item.Store) {
+		for _, sp := range s.As(who(r)).Spaces() {
+			held[sp.Key] = true
+		}
+	})
+	var order []string
+	for _, key := range req.Spaces {
+		if held[key] {
+			order = append(order, key)
+		}
+	}
+	switch err := h.d.DB.Accounts.SetSpaceOrder(auth.UserID(who(r)), order); {
+	case errors.Is(err, auth.ErrInvalid):
+		writeError(w, http.StatusBadRequest, err.Error())
+	case err != nil:
+		h.fail(w, err)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 // markFavourite and unmarkFavourite keep the spaces a person marked as

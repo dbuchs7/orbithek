@@ -153,6 +153,9 @@ type user struct {
 	// favourites are the keys of the spaces the user marked as favourites,
 	// in the order they were marked (ADR-0145).
 	favourites []string
+	// spaceOrder is the order the user put spaces in, by key; empty for
+	// the order they come in (ADR-draft-a-person-orders-their-rooms).
+	spaceOrder []string
 	// views are the calendar views the user saved, with their feeds
 	// (ADR-0168).
 	views []viewRecord
@@ -250,7 +253,9 @@ type event struct {
 	Reason  string `json:"reason,omitempty"`
 	// OAuth names the application of an OAuth event (ADR-0068).
 	OAuth *oauthRecord `json:"oauth,omitempty"`
-	// Spaces are the keys of a FavouritesSet, the whole list (ADR-0145).
+	// Spaces are the keys of a FavouritesSet, the whole list (ADR-0145),
+	// or of a SpaceOrderSet, the whole order
+	// (ADR-draft-a-person-orders-their-rooms).
 	Spaces []string `json:"spaces,omitempty"`
 	// Views are a user's saved calendar views of a CalendarViewsSet, the
 	// whole list with their feeds' hashes (ADR-0168).
@@ -297,6 +302,10 @@ const (
 	// favouritesSet records the spaces a user marked as favourites, the
 	// whole list (ADR-0145).
 	favouritesSet = "FavouritesSet"
+	// spaceOrderSet records the order a user put spaces in, the whole
+	// list; an empty one clears it
+	// (ADR-draft-a-person-orders-their-rooms).
+	spaceOrderSet = "SpaceOrderSet"
 	// calendarViewsSet records the calendar views a user saved, the whole
 	// list (ADR-0168).
 	calendarViewsSet = "CalendarViewsSet"
@@ -370,6 +379,12 @@ func (a *Accounts) apply(e event) error {
 			return fmt.Errorf("favourites of unknown user %s", e.User)
 		}
 		u.favourites = slices.Clone(e.Spaces)
+	case spaceOrderSet:
+		u, ok := a.users[e.User]
+		if !ok {
+			return fmt.Errorf("space order of unknown user %s", e.User)
+		}
+		u.spaceOrder = slices.Clone(e.Spaces)
 	case calendarViewsSet:
 		return a.applyViews(e)
 	case dailyRoomSet:
