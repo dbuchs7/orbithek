@@ -140,8 +140,8 @@ func TestEvaluate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
-		if r.Visible() != tc.visible || r.OK() != tc.ok || len(r.Missing) != tc.missing {
-			t.Errorf("%s: visible %v, ok %v, missing %q", tc.name, r.Visible(), r.OK(), r.Missing)
+		if ok := r.ManualOK() && r.PicturesOK(); r.Visible() != tc.visible || ok != tc.ok || len(r.Missing) != tc.missing {
+			t.Errorf("%s: visible %v, ok %v, missing %q", tc.name, r.Visible(), ok, r.Missing)
 		}
 	}
 
@@ -205,5 +205,57 @@ func TestPicturesNotNeeded(t *testing.T) {
 	}
 	if got := PicturesNotNeeded("Pictures: not needed\nManual: not needed — x\n"); got != "" {
 		t.Errorf("a line without a reason gives %q", got)
+	}
+}
+
+// TestChangelog: Check D. A pull request that changes what ships changes
+// the changelog or gives a reason; tests, documents and the repository's
+// own checks call for none.
+func TestChangelog(t *testing.T) {
+	ships := map[string]bool{
+		"internal/item/album.go":            true,
+		"cmd/orbithek/main.go":              true,
+		Assets + "app.js":                   true,
+		Manuals + "en.md":                   true,
+		"compose.yaml":                      true,
+		"Dockerfile":                        true,
+		"internal/item/album_test.go":       false,
+		"internal/item/testdata/v1.golden":  false,
+		"internal/manualcheck/changelog.go": false,
+		"internal/repoconfig/x.go":          false,
+		"cmd/manualcheck/main.go":           false,
+		"docs/adr/0001-x.md":                false,
+		"e2e/smoke.cjs":                     false,
+		"README.md":                         false,
+		".github/workflows/ci.yml":          false,
+		"internal/web/jstest/a.test.mjs":    false,
+		Changelog:                           false,
+	}
+	for p, want := range ships {
+		if Ships(p) != want {
+			t.Errorf("Ships(%q) = %v, want %v", p, !want, want)
+		}
+	}
+
+	cases := []struct {
+		name string
+		c    Change
+		ok   bool
+	}{
+		{"documents only", Change{Changed: []string{"README.md", "docs/adr/0001-x.md"}}, true},
+		{"code without a line", Change{Changed: []string{"internal/item/album.go"}}, false},
+		{"code with a line", Change{Changed: []string{"internal/item/album.go", Changelog}}, true},
+		{"code with a reason", Change{Changed: []string{"internal/item/album.go"}, Body: "x\nChangelog: not needed - a refactoring\n"}, true},
+		{"a line without a reason", Change{Changed: []string{"internal/item/album.go"}, Body: "Changelog: not needed\n"}, false},
+		{"another check's reason", Change{Changed: []string{"internal/item/album.go"}, Body: "Manual: not needed — x\n"}, false},
+	}
+	for _, tc := range cases {
+		r, err := Evaluate(tc.c)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if r.ChangelogOK() != tc.ok {
+			t.Errorf("%s: ChangelogOK = %v, shipped %q", tc.name, r.ChangelogOK(), r.Shipped)
+		}
 	}
 }

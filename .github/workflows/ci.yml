@@ -231,6 +231,10 @@ jobs:
   # (manual/img/sources.txt) takes it again, or its description says
   # "Pictures: not needed — <reason>"
   # (ADR-0254).
+  # Check D: a pull request that changes what ships (the server's code, the
+  # UI it serves, Dockerfile, compose.yaml) changes CHANGELOG.md, or its
+  # description says "Changelog: not needed — <reason>"
+  # (ADR-draft-a-pull-request-says-what-changes).
   manual:
     name: Manual (user-visible changes)
     if: github.event_name == 'pull_request'
@@ -249,8 +253,9 @@ jobs:
       # The description is passed through the environment and a file, never
       # interpolated into the script, so its text cannot run as shell code.
       #
-      # MANUAL_MODE is `enforce`: a missing manual (Check B) or a picture
-      # not taken again (Check C) fails the job, and as a required check it
+      # MANUAL_MODE is `enforce`: a missing manual (Check B), a picture
+      # not taken again (Check C) or a missing line of the changelog
+      # (Check D, which the maintainer asked for on 2026-11-29) fails the job, and as a required check it
       # blocks the merge until the pull request changes them or its
       # description gives the reason (`edited` re-runs the job). The
       # maintainer switched it from `advisory` on 2026-11-26 (ADR-0185,
