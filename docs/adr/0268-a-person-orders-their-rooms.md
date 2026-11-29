@@ -1,4 +1,4 @@
-# ADR-DRAFT: A person puts their rooms in an order of their own
+# ADR-0268: A person puts their rooms in an order of their own
 
 - **Status:** Proposed
 - **Implementation:** Partial

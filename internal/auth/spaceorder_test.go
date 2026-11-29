@@ -8,7 +8,7 @@ import (
 
 // TestSpaceOrderIsKeptPerUserAndSurvivesReload: a person's order of
 // spaces is theirs alone, recorded once, given back after a reload and
-// cleared by an empty one (ADR-draft-a-person-orders-their-rooms).
+// cleared by an empty one (ADR-0268).
 func TestSpaceOrderIsKeptPerUserAndSurvivesReload(t *testing.T) {
 	a, j, _ := newAccounts(t)
 	anna, err := a.CreateUser("anna", "anna's password")

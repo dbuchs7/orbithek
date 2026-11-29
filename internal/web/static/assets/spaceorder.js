@@ -1,5 +1,5 @@
 // The order a person puts their spaces in
-// (ADR-draft-a-person-orders-their-rooms).
+// (ADR-0268).
 
 // orderedSpaces is the list of spaces, favourites first, after the space
 // named key moved right before the one named before, or to the end of its

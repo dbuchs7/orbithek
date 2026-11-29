@@ -9,7 +9,7 @@ import (
 // A person puts their spaces in an order of their own: the list of
 // spaces comes in it for them alone, spaces the order does not name
 // follow, and a space one holds no role in is neither kept nor told of
-// (ADR-draft-a-person-orders-their-rooms).
+// (ADR-0268).
 func TestAPersonOrdersTheirSpaces(t *testing.T) {
 	w := newWorld(t)
 	for _, key := range []string{"OPS", "HR", "SECRET"} {

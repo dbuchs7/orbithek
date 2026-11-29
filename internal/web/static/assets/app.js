@@ -2770,7 +2770,7 @@ function spacesOverview(spaces) {
     // tile or a row, or with Ctrl+Shift and an arrow key; favourites stay
     // first, so a space moves among the favourites or among the others.
     // The order is kept with the account
-    // (ADR-draft-a-person-orders-their-rooms).
+    // (ADR-0268).
     const place = async (key, before) => {
       const next = orderedSpaces(ordered, key, before);
       if (!next) return;

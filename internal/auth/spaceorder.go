@@ -10,7 +10,7 @@ import (
 const maxOrderedSpaces = 1000
 
 // SpaceOrder returns the keys of the spaces in the order a user put them
-// in (ADR-draft-a-person-orders-their-rooms), or nil when the user keeps
+// in (ADR-0268), or nil when the user keeps
 // the order the spaces come in. Whether the user still holds a role in
 // each is the caller's concern.
 func (a *Accounts) SpaceOrder(id UserID) []string {

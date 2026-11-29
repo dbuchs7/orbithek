@@ -280,3 +280,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0265](0265-search-folds-diacritics.md) | Search compares a letter with a diacritic as the letter without it | Proposed | Partial |
 | [0266](0266-the-tab-names-the-view.md) | The browser's tab names the view and the instance | Proposed | Partial |
 | [0267](0267-an-item-changes-its-type.md) | An item changes its type and stays the item | Proposed | Partial |
+| [0268](0268-a-person-orders-their-rooms.md) | A person puts their rooms in an order of their own | Proposed | Partial |

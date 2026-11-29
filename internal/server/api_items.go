@@ -43,7 +43,7 @@ func itemRoutes(d Deps) []Route {
 		{Method: get, Pattern: "/api/spaces", Summary: "List the spaces one holds a role in", Handler: http.HandlerFunc(h.listSpaces)},
 		{Method: post, Pattern: "/api/spaces", Summary: "Create a space (administrators)", Handler: http.HandlerFunc(h.createSpace)},
 		{Method: put, Pattern: "/api/spaces/{space}/favourite", Summary: "Mark a space one holds a role in as one's favourite; favourites come first on the start page", Handler: http.HandlerFunc(h.markFavourite)},
-		{Method: put, Pattern: "/api/me/spaces/order", Summary: "Keep the order one puts one's spaces in, by key; spaces come in it wherever they are listed, those it does not name after them; an empty list goes back to the order they come in (ADR-draft-a-person-orders-their-rooms)", Handler: http.HandlerFunc(h.orderSpaces), Request: spaceOrderRequest{}},
+		{Method: put, Pattern: "/api/me/spaces/order", Summary: "Keep the order one puts one's spaces in, by key; spaces come in it wherever they are listed, those it does not name after them; an empty list goes back to the order they come in (ADR-0268)", Handler: http.HandlerFunc(h.orderSpaces), Request: spaceOrderRequest{}},
 		{Method: del, Pattern: "/api/spaces/{space}/favourite", Summary: "Unmark a space as one's favourite", Handler: http.HandlerFunc(h.unmarkFavourite)},
 		{Method: put, Pattern: "/api/spaces/{space}/roles/{principal}", Summary: "Grant a space role to a user ID or @group (space administrators)", Handler: http.HandlerFunc(h.grantRole)},
 		{Method: put, Pattern: "/api/groups/{group}/members/{principal}", Summary: "Add a member to a group (administrators)", Handler: http.HandlerFunc(h.addMember)},
@@ -367,7 +367,7 @@ func (h itemHandlers) listSpaces(w http.ResponseWriter, r *http.Request) {
 }
 
 // inOwnOrder puts spaces in the order a person gave them
-// (ADR-draft-a-person-orders-their-rooms): those the order names first,
+// (ADR-0268): those the order names first,
 // as it names them, the others after them as they came.
 func inOwnOrder(spaces []spaceJSON, order []string) {
 	if len(order) == 0 {

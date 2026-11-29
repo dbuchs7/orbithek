@@ -154,7 +154,7 @@ type user struct {
 	// in the order they were marked (ADR-0145).
 	favourites []string
 	// spaceOrder is the order the user put spaces in, by key; empty for
-	// the order they come in (ADR-draft-a-person-orders-their-rooms).
+	// the order they come in (ADR-0268).
 	spaceOrder []string
 	// views are the calendar views the user saved, with their feeds
 	// (ADR-0168).
@@ -255,7 +255,7 @@ type event struct {
 	OAuth *oauthRecord `json:"oauth,omitempty"`
 	// Spaces are the keys of a FavouritesSet, the whole list (ADR-0145),
 	// or of a SpaceOrderSet, the whole order
-	// (ADR-draft-a-person-orders-their-rooms).
+	// (ADR-0268).
 	Spaces []string `json:"spaces,omitempty"`
 	// Views are a user's saved calendar views of a CalendarViewsSet, the
 	// whole list with their feeds' hashes (ADR-0168).
@@ -304,7 +304,7 @@ const (
 	favouritesSet = "FavouritesSet"
 	// spaceOrderSet records the order a user put spaces in, the whole
 	// list; an empty one clears it
-	// (ADR-draft-a-person-orders-their-rooms).
+	// (ADR-0268).
 	spaceOrderSet = "SpaceOrderSet"
 	// calendarViewsSet records the calendar views a user saved, the whole
 	// list (ADR-0168).
