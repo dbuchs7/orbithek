@@ -131,14 +131,14 @@ func (h itemHandlers) spaceTrash(w http.ResponseWriter, r *http.Request) {
 			return nil, err
 		}
 		days := h.d.DB.Site.TrashDays(r.PathValue("space"), false)
-		warn, now := site.TrashWarnDays(days), time.Now()
+		now := time.Now()
 		out := []trashEntryJSON{}
 		for _, e := range page {
 			j := trashEntryJSON{ID: e.Item.ID, Key: e.Item.Key, Title: e.Item.Title, Type: e.Item.Type, Parent: e.Item.Parent,
 				At: e.At, By: e.By, Below: e.Below, May: map[string]bool{"restore": e.MayRestore, "purge": e.MayPurge}}
 			if days > 0 {
-				until := e.At.AddDate(0, 0, days)
-				j.Until, j.Soon = &until, !now.Before(until.AddDate(0, 0, -warn))
+				until, soon := trashUntil(e.At, days, now)
+				j.Until, j.Soon = &until, soon
 			}
 			out = append(out, j)
 		}

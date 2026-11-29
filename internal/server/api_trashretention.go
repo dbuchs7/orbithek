@@ -95,6 +95,14 @@ func (h authHandlers) setTrashRetention(w http.ResponseWriter, r *http.Request) 
 // under a period of days.
 func trashDeadline(now time.Time, days int) time.Time { return now.AddDate(0, 0, -days) }
 
+// trashUntil is when an entry trashed at a time leaves the trash for good
+// under a period of days, and whether now lies in the days of warning
+// before that.
+func trashUntil(at time.Time, days int, now time.Time) (until time.Time, soon bool) {
+	until = at.AddDate(0, 0, days)
+	return until, !now.Before(until.AddDate(0, 0, -site.TrashWarnDays(days)))
+}
+
 func (h authHandlers) previewTrashRetention(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.adminOnly(w, r); !ok {
 		return
@@ -188,9 +196,8 @@ func (h itemHandlers) spaceTrashOf(r *http.Request, key string) (out spaceTrashA
 		if days == 0 {
 			return
 		}
-		soon := trashDeadline(now, days-out.WarnDays)
 		for _, e := range entries {
-			if !e.At.After(soon) {
+			if _, soon := trashUntil(e.At, days, now); soon {
 				out.DueSoon++
 			}
 		}

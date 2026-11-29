@@ -141,3 +141,17 @@ func TestARoomsTrashKeepsItsOwnTime(t *testing.T) {
 		t.Fatalf("the second item: %v", after)
 	}
 }
+
+// An entry goes soon in the days of warning before its removal, not before.
+func TestAnEntryGoesSoonInItsLastDays(t *testing.T) {
+	at := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		days, after int
+		soon        bool
+	}{{30, 0, false}, {30, 22, false}, {30, 23, true}, {30, 29, true}, {30, 31, true}, {8, 3, false}, {8, 4, true}} {
+		until, soon := trashUntil(at, c.days, at.AddDate(0, 0, c.after))
+		if !until.Equal(at.AddDate(0, 0, c.days)) || soon != c.soon {
+			t.Errorf("%d days, %d days on: until %v, soon %v", c.days, c.after, until, soon)
+		}
+	}
+}
