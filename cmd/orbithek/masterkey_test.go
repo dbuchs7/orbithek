@@ -17,7 +17,7 @@ import (
 // The commands read the master key from the environment: a data directory
 // protected by one is checked with it and refused without it, and
 // master-key prints a key the variables take
-// (ADR-draft-a-master-key-protects-the-keys-file).
+// (ADR-0272).
 func TestCommandsReadTheMasterKey(t *testing.T) {
 	var out, errOut bytes.Buffer
 	if code := run(context.Background(), []string{"master-key"}, &out, &errOut); code != 0 {
@@ -69,7 +69,7 @@ func TestCommandsReadTheMasterKey(t *testing.T) {
 // A backup of a data directory under a master key holds the keys as the
 // directory does: it restores with the passphrase, and what it restored
 // opens with the master key and not without it
-// (ADR-draft-a-master-key-protects-the-keys-file).
+// (ADR-0272).
 func TestABackupUnderAMasterKeyNeedsItToBeRead(t *testing.T) {
 	backup.Iterations = 1000
 	key, err := storage.NewMasterKey()

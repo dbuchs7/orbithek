@@ -33,7 +33,7 @@ func rawKeys(t *testing.T, dir string, mk MasterKeys) map[item.ID][]byte {
 
 // The keys file comes under a master key at the next start, is read only
 // with it, moves to another one and comes out from under it again
-// (ADR-draft-a-master-key-protects-the-keys-file).
+// (ADR-0272).
 func TestAMasterKeyProtectsTheKeysFile(t *testing.T) {
 	dir := t.TempDir()
 	db, _ := mustOpen(t, dir)

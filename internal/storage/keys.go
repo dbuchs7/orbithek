@@ -27,7 +27,7 @@ type keyRecord struct {
 	Add      map[item.ID][]byte `json:"add,omitempty"`
 	Shredded []item.ID          `json:"shredded,omitempty"`
 	// Wrapped are keys added, each encrypted under the master key Master
-	// names (ADR-draft-a-master-key-protects-the-keys-file); a record
+	// names (ADR-0272); a record
 	// holds keys in Add or in Wrapped, never both.
 	Wrapped map[item.ID][]byte `json:"wrapped,omitempty"`
 	Master  string             `json:"master,omitempty"`
@@ -42,7 +42,7 @@ type keyring struct {
 	pending  map[item.ID][]byte // created for the batch being sealed, not yet durable
 	unshred  []item.ID          // destroyed in memory, still to be removed from disk
 	// master are the master keys the file is and may be protected with
-	// (ADR-draft-a-master-key-protects-the-keys-file). stale counts the
+	// (ADR-0272). stale counts the
 	// keys the file holds otherwise than under master.Current: in the
 	// clear, or under the previous master key.
 	master MasterKeys

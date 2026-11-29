@@ -106,7 +106,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return mcpStdio(ctx, args, stdin, stdout, stderr)
 	case "master-key":
 		// A new master key for the keys file, to be kept apart from the
-		// data directory (ADR-draft-a-master-key-protects-the-keys-file).
+		// data directory (ADR-0272).
 		k, err := storage.NewMasterKey()
 		if err != nil {
 			fmt.Fprintln(stderr, "master-key:", err)

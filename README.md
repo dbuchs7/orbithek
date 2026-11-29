@@ -114,7 +114,7 @@ The backup is encrypted and holds everything, attached files included, and the k
 
 ### A master key for the keys at rest
 
-Every item's content is encrypted with a key of its own, and the keys lie in `keys.wal` in the data directory ([ADR-0026](docs/adr/0026-crypto-shredding-of-item-content.md)). Without a master key they lie there as they are: whoever copies the data directory — a disk, a volume's snapshot — reads everything. A master key (ADR-draft-a-master-key-protects-the-keys-file) stores each key encrypted, and is kept apart from the data directory:
+Every item's content is encrypted with a key of its own, and the keys lie in `keys.wal` in the data directory ([ADR-0026](docs/adr/0026-crypto-shredding-of-item-content.md)). Without a master key they lie there as they are: whoever copies the data directory — a disk, a volume's snapshot — reads everything. A master key (ADR-0272) stores each key encrypted, and is kept apart from the data directory:
 
 ```bash
 ./orbithek master-key > /run/secrets/orbithek-master-key     # 32 random bytes in base64; keep a copy somewhere safe

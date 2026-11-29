@@ -178,7 +178,7 @@ type Recovery struct {
 	// keys file held them otherwise than the master key asks: in the
 	// clear, or under the previous master key. MasterKey names the master
 	// key the keys file is protected with now, empty for none
-	// (ADR-draft-a-master-key-protects-the-keys-file).
+	// (ADR-0272).
 	Rewrapped int
 	MasterKey string
 }
@@ -199,7 +199,7 @@ type Options struct {
 	// Log receives every audit entry as a log line, too.
 	Log *slog.Logger
 	// Master are the master keys of the keys file
-	// (ADR-draft-a-master-key-protects-the-keys-file); nil reads them
+	// (ADR-0272); nil reads them
 	// from the environment, as every command does.
 	Master *MasterKeys
 }

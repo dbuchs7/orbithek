@@ -14,7 +14,7 @@ import (
 )
 
 // A master key protects the keys file at rest
-// (ADR-draft-a-master-key-protects-the-keys-file): every item's key is
+// (ADR-0272): every item's key is
 // stored encrypted under it, so that someone who copies the data
 // directory — a disk, a backup's files, a volume's snapshot — reads no
 // content without a key that is kept elsewhere. The master key comes from

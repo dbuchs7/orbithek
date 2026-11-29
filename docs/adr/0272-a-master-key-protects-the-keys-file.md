@@ -1,4 +1,4 @@
-# ADR-DRAFT: A master key protects the keys file at rest
+# ADR-0272: A master key protects the keys file at rest
 
 - **Status:** Proposed
 - **Implementation:** Partial
