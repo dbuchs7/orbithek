@@ -108,6 +108,7 @@ func itemRoutes(d Deps) []Route {
 	routes = append(routes, photoRoutes(h)...)
 	routes = append(routes, duplicateRoutes(h)...)
 	routes = append(routes, retentionRoutes(h)...)
+	routes = append(routes, trashRetentionRoutes(h)...)
 	routes = append(routes, noteRoutes(h)...)
 	routes = append(routes, noteImportRoutes(h)...)
 	routes = append(routes, watchRoutes(h)...)

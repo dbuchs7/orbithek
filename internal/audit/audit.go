@@ -120,6 +120,12 @@ const (
 	// versions by it, automatic or started by an administrator (ADR-0104).
 	AlbumRetentionChanged = "album.retention.change"
 	AlbumCleaned          = "album.clean"
+	// TrashRetentionChanged and TrashEmptied are changes to how long the
+	// trash keeps items and the runs that removed overdue ones for good,
+	// automatic or started by an administrator
+	// (ADR-0270).
+	TrashRetentionChanged = "trash.retention.change"
+	TrashEmptied          = "trash.empty"
 	// DiskSpaceChanged is a change to the thresholds of free space
 	// (ADR-0150).
 	DiskSpaceChanged = "disk.thresholds.change"

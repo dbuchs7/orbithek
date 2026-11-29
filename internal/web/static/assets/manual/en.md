@@ -232,7 +232,7 @@ The fields of an item stand in the panel at the side and are saved as soon as th
 - **Copy…** copies a page, optionally **With its child pages**.
   It is offered to whoever may create in some room; likewise commenting on a passage needs the right to edit the item, **New task** under Planning a room to create in, and importing notes the room's administration. What one may not do is not offered.
 - **Move to trash** removes an item from sight. It is possible only when no other item outside its subtree refers to it. From the trash it can be restored with **Restore**, or erased with **Delete for good**, which cannot be undone.
-  What was moved to the trash is listed under **Trash** in its room, newest first, with who moved it and when and how many items went with it; **Restore** and **Delete for good** are offered there too.
+  What was moved to the trash is listed under **Trash** in its room, newest first, with who moved it and when and how many items went with it; **Restore** and **Delete for good** are offered there too. The trash also says how long it keeps items: until someone deletes them for good, or — when the administration set a period — until the day shown beside each entry, after which they are removed for good by themselves.
 
 ### History and versions
 
@@ -766,6 +766,7 @@ Administrators find under **Administration**:
 - **Rooms**: create rooms, open their settings, move a room to the trash and restore or delete it for good;
 - **Item types**: create and change types in a form — name, text, fields with their kind and options, workflow with states and transitions (or simply *open → done*), start text and **Number the headings of new items** — for the whole installation or for one room; the type as JSON stays under **Advanced**. Types are also made from the ready-made templates;
 - **Backup** (also on a schedule to a directory, WebDAV, S3, FTPS or SFTP) and **Storage**;
+- **Trash: how long it keeps items**: by default the trash keeps everything. With a period of at least seven days and **Remove overdue items for good every day at 04:00 (server time)** turned on, the server removes every night what has lain in a room's trash longer, with everything moved with it; this cannot be undone. The card says how many entries the trash holds and how many would go now, and **Remove overdue items now** starts a run at once. Rooms in the trash are not touched;
 - **Calendars of other services**, **Album: older versions**, **File shares**, **Connectors** and **Process engines**.
   Under **File shares** an album folder is bound to a directory the operator allows or to an S3 bucket, read now (**Read now**, **Dry run**) or on its schedule.
   Whoever may read the folder sees every picture the server can read on the share; a run that would withdraw more than half of a share's pictures withdraws none until **Confirm withdrawals**.

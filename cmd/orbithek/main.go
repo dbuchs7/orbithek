@@ -207,6 +207,7 @@ func serve(ctx context.Context, args []string, stderr io.Writer) int {
 	defer ticker.Stop()
 	go expireAudit(ctx, db, log, ticker.C)
 	go cleanAlbum(ctx, db, log, dailyAt(ctx, albumCleanHour, time.Now))
+	go emptyTrash(ctx, db, log, dailyAt(ctx, trashEmptyHour, time.Now))
 
 	proxies, err := server.ParseTrustedProxies(os.Getenv("OT_TRUSTED_PROXIES"))
 	if err != nil {
@@ -634,6 +635,33 @@ func cleanAlbum(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-ch
 				log.Error("older versions of pictures not cleaned up", "err", err)
 			case len(done) > 0:
 				log.Info("cleaned up older versions of pictures", "pictures", len(done))
+			}
+		}
+	}
+}
+
+// trashEmptyHour is the hour of the server's local time at which overdue
+// items of the trash are removed, an hour after the album's clean-up.
+const trashEmptyHour = albumCleanHour + 1
+
+// emptyTrash removes for good, once a day at trashEmptyHour while the
+// trash's retention period is automatic, what has lain in the trash
+// longer than the period (ADR-0270).
+func emptyTrash(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-chan time.Time) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-tick:
+			if !db.Site.TrashRetention().Automatic {
+				continue
+			}
+			entries, items, err := server.EmptyTrash(db, item.TrashActor, now)
+			switch {
+			case err != nil:
+				log.Error("overdue items of the trash not removed", "err", err)
+			case entries > 0:
+				log.Info("removed overdue items of the trash", "entries", entries, "items", items)
 			}
 		}
 	}

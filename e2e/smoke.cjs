@@ -7421,6 +7421,35 @@ function webSource() {
       check(await page.evaluate(async (key) => (await (await fetch("/api/items/" + key)).json()).item.presence === "live", trashed), "restored from the trash, the item is live again");
     }
 
+    step("trash: administrators set how long it keeps items, and a room's trash says until when (ADR-0270)");
+    {
+      await page.goto(base + "/");
+      const kept = await page.evaluate(async () => {
+        const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+        const it = (await post("/api/items", { space: "PLAT", type: "task", title: "Kept for a while", properties: { priority: "low" } })).item;
+        await post(`/api/items/${it.id}/trash`);
+        return it.key;
+      });
+      await page.goto(base + "/#/trash/PLAT");
+      await page.waitForSelector("#trash-keeps.muted");
+      check((await page.textContent(`#trash tr[data-trashed="${kept}"] .trash-until`)) === "", "without a period the trash names no day");
+      await page.goto(base + "/#/admin");
+      await page.waitForSelector("#trash-retention-days");
+      await page.fill("#trash-retention-days", "14");
+      await page.check("#trash-retention-automatic");
+      answer = true; // turning the removal on is confirmed
+      await page.click("#trash-retention-save");
+      await page.waitForSelector("#trash-retention .notice.success");
+      await page.waitForFunction(() => /would be removed now/.test(document.querySelector("#trash-retention-preview")?.textContent || ""));
+      await page.goto(base + "/#/trash/PLAT");
+      await page.waitForSelector("#trash-keeps.notice");
+      check((await page.textContent(`#trash tr[data-trashed="${kept}"] .trash-until`)).startsWith("kept until "), "with a period every entry says until when it is kept");
+      const ran = await page.evaluate(async () => (await (await fetch("/api/trash/retention/run", { method: "POST" })).json()));
+      check(ran.entries === 0, "nothing trashed today is overdue");
+      // Off again: the rest of the run keeps its trash.
+      check(await page.evaluate(async () => (await fetch("/api/trash/retention", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automatic: false, days: 0 }) })).ok), "the period is turned off again");
+    }
+
     step("drafts: what is typed and not yet sent stays when the page is drawn again after a change");
     {
       await page.goto(base + "/");

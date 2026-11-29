@@ -136,6 +136,9 @@ type event struct {
 	Connector *Connector `json:"connector,omitempty"`
 	// AlbumRetention is set by AlbumRetentionSet (ADR-0104).
 	AlbumRetention *AlbumRetention `json:"albumRetention,omitempty"`
+	// TrashRetention is set by TrashRetentionSet
+	// (ADR-0270).
+	TrashRetention *TrashRetention `json:"trashRetention,omitempty"`
 	// DiskSpace is set by DiskSpaceSet (ADR-0150).
 	DiskSpace *diskspace.Thresholds `json:"diskSpace,omitempty"`
 	Type      string                `json:"type,omitempty"`
@@ -180,6 +183,7 @@ const (
 	connectorRemoved = "ConnectorRemoved"
 
 	albumRetentionSet = "AlbumRetentionSet"
+	trashRetentionSet = "TrashRetentionSet"
 
 	diskSpaceSet = "DiskSpaceSet"
 
@@ -222,6 +226,9 @@ type Settings struct {
 	connectors  map[string]Connector
 	// albumRetention is the album's default rule (ADR-0104).
 	albumRetention AlbumRetention
+	// trashRetention is how long the trash keeps items
+	// (ADR-0270).
+	trashRetention TrashRetention
 	// diskSpace are the thresholds of free space, nil for the defaults
 	// (ADR-0150).
 	diskSpace *diskspace.Thresholds
@@ -310,6 +317,11 @@ func (s *Settings) apply(e event) error {
 			return errors.New("an album retention event without a rule")
 		}
 		s.albumRetention = *e.AlbumRetention
+	case trashRetentionSet:
+		if e.TrashRetention == nil {
+			return errors.New("a trash retention event without a period")
+		}
+		s.trashRetention = *e.TrashRetention
 	case diskSpaceSet:
 		if e.DiskSpace == nil {
 			return errors.New("a disk space event without thresholds")
