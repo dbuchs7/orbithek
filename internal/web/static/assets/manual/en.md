@@ -230,13 +230,13 @@ The fields of an item stand in the panel at the side and are saved as soon as th
 - **Move…** puts a page with its child pages below another page or at the top of the room. Within a room, **Move up** and **Move down** change the order.
 - **Change type…** turns an item into one of another type, such as a task into a decision. It stays the same item, with its key, place, text, files, comments, labels and history. Before the change it lists what is kept and what is lost: a value is kept when the new type has a field of the same name and kind that takes it. Fields the new type requires are asked for. The state stays when the new type has it too; otherwise the item begins at the new type's first state. Web links, daily notes, labels' pages, the album's folders and collections and tasks of a process engine keep their type.
 - **Copy…** copies a page, optionally **With its child pages**.
-  It is offered to whoever may create in some room; likewise commenting on a passage needs the right to edit the item, **New task** under Planning a room to create in, and importing notes the room's administration. What one may not do is not offered.
+  It is offered to whoever may create in some room; likewise commenting on a passage needs the right to edit the item, **New task** under Planning and **+ New** at the top a room to create in, and importing notes the room's administration. What one may not do is not offered.
 - **Move to trash** removes an item from sight. It is possible only when no other item outside its subtree refers to it. From the trash it can be restored with **Restore**, or erased with **Delete for good**, which cannot be undone.
   What was moved to the trash is listed under **Trash** in its room, newest first, with who moved it and when and how many items went with it; **Restore** and **Delete for good** are offered there too. The trash also says how long it keeps items: until someone deletes them for good, or — when the administration set a period — until the day shown beside each entry, after which they are removed for good by themselves.
 
 ### History and versions
 
-**History** lists every change of an item, who made it and when. A version of the text shows its **Changes**; **Restore this version** brings an earlier text back as a new version. Nothing is lost by restoring.
+**History** lists every change of an item, who made it and when. Each change is named in your language, and the list can be narrowed by the kind of change and by who made it. A version of the text shows its **Changes**; **Restore this version** brings an earlier text back as a new version. Nothing is lost by restoring.
 
 ### Importing notes
 
