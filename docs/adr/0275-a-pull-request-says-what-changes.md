@@ -1,4 +1,4 @@
-# ADR-DRAFT: The manual check asks for a line in the changelog
+# ADR-0275: The manual check asks for a line in the changelog
 
 - **Status:** Proposed
 - **Implementation:** Partial

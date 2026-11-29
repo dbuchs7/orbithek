@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Check D (ADR-draft-a-pull-request-says-what-changes): a pull request
+// Check D (ADR-0275): a pull request
 // that changes what ships changes CHANGELOG.md, or says in its description
 // why it need not. The rule judges by files, not by meaning: what ships is
 // the server's code, the UI it serves and the files an operator starts it

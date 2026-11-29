@@ -17,7 +17,7 @@
 // language, or its description holds a line "Pictures: not needed —
 // <reason>".
 //
-// And Check D (ADR-draft-a-pull-request-says-what-changes): a pull request
+// And Check D (ADR-0275): a pull request
 // that changes what ships — the server's code, the UI it serves, the files
 // an operator starts it with — changes CHANGELOG.md, or its description
 // holds a line "Changelog: not needed — <reason>".
@@ -92,7 +92,7 @@ func main() {
 }
 
 // changelogHint is what the annotation of Check D says.
-const changelogHint = "This pull request changes what ships but not CHANGELOG.md. Add a line under Unreleased, or add a line \"Changelog: not needed — <reason>\" to the description (ADR-draft-a-pull-request-says-what-changes)."
+const changelogHint = "This pull request changes what ships but not CHANGELOG.md. Add a line under Unreleased, or add a line \"Changelog: not needed — <reason>\" to the description (ADR-0275)."
 
 // verdict says which checks a pull request passes.
 type verdict struct{ manual, pictures, changelog bool }

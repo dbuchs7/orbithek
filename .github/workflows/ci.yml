@@ -234,7 +234,7 @@ jobs:
   # Check D: a pull request that changes what ships (the server's code, the
   # UI it serves, Dockerfile, compose.yaml) changes CHANGELOG.md, or its
   # description says "Changelog: not needed — <reason>"
-  # (ADR-draft-a-pull-request-says-what-changes).
+  # (ADR-0275).
   manual:
     name: Manual (user-visible changes)
     if: github.event_name == 'pull_request'
