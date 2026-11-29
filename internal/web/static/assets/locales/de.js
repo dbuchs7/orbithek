@@ -1889,7 +1889,7 @@ export default {
   "signup.reason": "Bemerkung",
   "signup.reasonHint": "Wer Sie sind und wofür Sie das Konto benötigen",
   "signup.submit": "Antrag senden",
-  "signup.sent": "Ihr Antrag wurde gesendet. Die Administration entscheidet darüber; nach der Freigabe melden Sie sich mit dem gewählten Benutzernamen und Passwort an.",
+  "signup.sent": "Ihr Antrag wurde gesendet. Die Administration entscheidet darüber; nach der Freigabe melden Sie sich mit dem gewählten Benutzernamen und Passwort an. Ist der Benutzername bereits vergeben, wird der Antrag nicht aufbewahrt; fragen Sie bei der Administration nach, wenn Sie nichts hören.",
   "signup.back": "Zurück zur Anmeldung",
   "requests.title": "Kontoanträge",
   "requests.help": "Auf der Anmeldeseite kann ein Konto beantragt werden. Jeder Antrag wartet hier, bis eine Administratorin oder ein Administrator ihn freigibt, wodurch das Konto mit dem gewählten Passwort entsteht, oder ablehnt.",

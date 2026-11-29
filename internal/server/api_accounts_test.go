@@ -25,9 +25,16 @@ func TestAccountRequestsThroughTheAPI(t *testing.T) {
 	}
 
 	anon.expect("POST", "/api/signup", `{"username":"dana","password":"dana's password","email":"nope"}`, http.StatusBadRequest)
-	anon.expect("POST", "/api/signup", `{"username":"bert","password":"bert's password","email":"b@example.org"}`, http.StatusConflict)
-	anon.expect("POST", "/api/signup", ask, http.StatusAccepted)
-	anon.expect("POST", "/api/signup", ask, http.StatusConflict)
+	// A taken username is answered as a free one, and nothing is kept:
+	// asking tells nobody who has an account.
+	taken := anon.expect("POST", "/api/signup", `{"username":"bert","password":"bert's password","email":"b@example.org"}`, http.StatusAccepted)
+	if me := w.admin.expect("GET", "/api/me", "", http.StatusOK); me["requests"] != float64(0) {
+		t.Fatalf("a request for a taken username is kept: %v", me["requests"])
+	}
+	if free := anon.expect("POST", "/api/signup", ask, http.StatusAccepted); free["status"] != taken["status"] || len(free) != len(taken) {
+		t.Fatalf("the answers differ: %v, %v", free, taken)
+	}
+	anon.expect("POST", "/api/signup", ask, http.StatusAccepted) // asked twice: the second is not kept
 
 	w.bert.expect("GET", "/api/account-requests", "", http.StatusForbidden)
 	if me := w.admin.expect("GET", "/api/me", "", http.StatusOK); me["requests"] != float64(1) {

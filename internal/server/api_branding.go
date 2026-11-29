@@ -217,6 +217,12 @@ func (h authHandlers) setBrandingAsset(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, fmt.Sprintf("this file is %s, which the design's %s cannot be", mediaType, name))
 		return
 	}
+	if mediaType == "image/svg+xml" {
+		if err := checkSVG(data); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
 	if err := h.d.DB.Site.SetAsset(actor, name, mediaType, data); err != nil {
 		h.brandingFailed(w, err)
 		return

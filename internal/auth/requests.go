@@ -69,11 +69,13 @@ func (a *Accounts) RequestAccount(username, password, email, reason, addr string
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.nameTaken(username) {
-		return Request{}, fmt.Errorf("%w: username %q", ErrExists, username)
-	}
+	// The full list is told before the taken name, so that no answer
+	// depends on whether the username exists.
 	if len(a.requests) >= budget.Get().AccountRequests {
 		return Request{}, ErrFull
+	}
+	if a.nameTaken(username) {
+		return Request{}, fmt.Errorf("%w: username %q", ErrExists, username)
 	}
 	id, err := a.newID(16)
 	if err != nil {
