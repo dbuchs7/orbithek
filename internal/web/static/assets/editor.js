@@ -10,6 +10,7 @@ import {
   splitBlockAs, chainCommands, history, undo, redo, inputRules, textblockTypeInputRule, TextSelection,
 } from "../vendor/prosemirror.js";
 import { h, safeHref } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 import { anchorOf } from "./anchors.js";
 import { openDrawing, drawingName, isDrawing } from "./drawing.js";
@@ -2268,7 +2269,8 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     status.textContent = "";
     const problem = h("div", { class: "pm-record-status" });
     const dialog = h("dialog", { class: "pm-dialog pm-record", "aria-labelledby": "pm-record-title" });
-    const close = () => { if (dialog.open) dialog.close(); dialog.remove(); view.focus(); };
+    let leave = () => {};
+    const close = () => leave();
     const recorder = recorderControl(async (file) => {
       try {
         await placeSound(file);
@@ -2280,9 +2282,7 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     }, problem, { prefix: "pm-", autostart: true });
     dialog.append(h("h2", { id: "pm-record-title", text: t("editor.recordTitle") }), recorder, problem,
       h("div", { class: "pm-dialog-actions" }, h("button", { type: "button", class: "link", id: "pm-record-close", text: t("common.cancel"), onclick: close })));
-    dialog.addEventListener("cancel", (ev) => { ev.preventDefault(); close(); });
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: () => view.focus() }); // back to the text, however it closes
   };
   // A drawing (ADR-0053) is made in the drawing editor, stored as an
   // attachment that carries its scene, and shown like an image.
@@ -2467,7 +2467,8 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     status.textContent = "";
     const depth = h("select", { id: "pm-toc-depth", class: "pm-toc-depth" }, tocDepths().map(([v, label]) => h("option", { value: String(v), text: label, selected: v === 0 })));
     const dialog = h("dialog", { class: "pm-dialog pm-toc-dialog", "aria-labelledby": "pm-toc-title" });
-    const close = () => { if (dialog.open) dialog.close(); dialog.remove(); view.focus(); };
+    let leave = () => {};
+    const close = () => leave();
     const place = (ev) => {
       ev.preventDefault();
       const level = Number(depth.value);
@@ -2480,9 +2481,7 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
       h("p", { class: "muted", text: t("editor.tocDepthHint") }),
       h("div", { class: "pm-dialog-actions" }, h("button", { type: "submit", class: "primary", id: "pm-toc-ok", text: t("editor.tocPlace") }),
         h("button", { type: "button", class: "link", id: "pm-toc-cancel", text: t("common.cancel"), onclick: close }))));
-    dialog.addEventListener("cancel", (ev) => { ev.preventDefault(); close(); });
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: () => view.focus() }); // back to the text, however it closes
     depth.focus();
   };
   // childrenDialog asks how deep a new list of child pages goes and which
@@ -2499,7 +2498,8 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
         h("input", { type: "checkbox", value: name, checked: true }), " ", name)));
     });
     const dialog = h("dialog", { class: "pm-dialog pm-children-dialog", "aria-labelledby": "pm-children-title" });
-    const close = () => { if (dialog.open) dialog.close(); dialog.remove(); view.focus(); };
+    let leave = () => {};
+    const close = () => leave();
     const place = (ev) => {
       ev.preventDefault();
       const chosen = Number(depth.value);
@@ -2514,9 +2514,7 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
       h("p", { class: "muted", text: t("editor.childrenDepthHint") }),
       h("div", { class: "pm-dialog-actions" }, h("button", { type: "submit", class: "primary", id: "pm-children-ok", text: t("editor.tocPlace") }),
         h("button", { type: "button", class: "link", id: "pm-children-cancel", text: t("common.cancel"), onclick: close }))));
-    dialog.addEventListener("cancel", (ev) => { ev.preventDefault(); close(); });
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: () => view.focus() }); // back to the text, however it closes
     depth.focus();
   };
   // A new task, made as a child of this item, goes into the text as a
