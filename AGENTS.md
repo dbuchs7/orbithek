@@ -25,7 +25,7 @@ the first start creates an administrator; security events go to a persisted audi
 OpenID Connect single sign-on is optional (ADR-0030);
 administrators decide whether a first sign-in creates an account or only identities linked to an account sign in (`site.SignIn`), and a person links their existing account to an identity at a configured provider after giving the password again, which administrators may remove (`IdentityLinked`, `IdentityUnlinked`, `/api/me/identities`, `assets/identities.js`); a linked Google account offers its calendars, connected with Google proposing that account (`login_hint`, `linked=1`; ADR-0229).
 The single binary `cmd/orbithek` opens the data directory and serves the web UI, a liveness probe, the authentication API and the item API (ADR-0028, described at `/api/openapi.json`);
-a route that names the Go types of its request and response (`Route.Request`, `Route.Response`) has their schemas in that description, derived from the types (`internal/server/schema.go`, ADR-0011) — name them when adding or changing a route, so the description grows with the code;
+a route that names the Go types of its request and response (`Route.Request`, `Route.Response`) has their schemas in that description, derived from the types (`internal/server/schema.go`, ADR-0011) — name them when adding or changing a route, so the description grows with the code: the tests of `internal/server` hold every exchange they make against these types, and fail a route that takes or answers JSON without naming them (ADR-0282);
 it is released for every common platform and as a container image (ADR-0024).
 A buildless web UI (`internal/web`, ADR-0031) runs on top of the API;
 bodies are edited with ProseMirror, vendored as one pre-built bundle (ADR-0032);

@@ -17,13 +17,13 @@ import (
 func retentionRoutes(h itemHandlers) []Route {
 	a := authHandlers{d: h.d}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/album/retention", Summary: "The album's default rule for older versions of pictures: keep (newest versions kept, 0 no limit), days (versions younger kept, 0 no limit), automatic (applied every day)", Handler: http.HandlerFunc(h.albumRetention)},
-		{Method: http.MethodPut, Pattern: "/api/album/retention", Summary: "Set the album's default rule for older versions: automatic, keep, days (administrators)", Handler: http.HandlerFunc(a.setAlbumRetention)},
-		{Method: http.MethodGet, Pattern: "/api/album/retention/preview", Summary: "What the clean-up would remove now, by each picture's own rule or the default; keep and days try another default (administrators)", Handler: http.HandlerFunc(a.previewAlbumRetention)},
-		{Method: http.MethodPost, Pattern: "/api/album/retention/run", Summary: "Clean up every picture now by its own rule or the default (administrators)", Handler: http.HandlerFunc(a.runAlbumRetention)},
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/retention", Summary: "What a rule keeps and removes of a picture's versions: its own rule, or the default; keep and days try another", Handler: http.HandlerFunc(h.pictureRetention)},
-		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/retention", Summary: "Give a picture's versions a rule of their own (keep, days), or back to the default (default: true)", Handler: http.HandlerFunc(h.setPictureRetention)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/attachments/{id}/retention/clean", Summary: "Remove the versions of a picture its rule does not keep; keep and days use another rule this once; answers what was removed and the plan after", Handler: http.HandlerFunc(h.cleanPicture)},
+		{Method: http.MethodGet, Pattern: "/api/album/retention", Summary: "The album's default rule for older versions of pictures: keep (newest versions kept, 0 no limit), days (versions younger kept, 0 no limit), automatic (applied every day)", Handler: http.HandlerFunc(h.albumRetention), Response: albumRetentionAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/album/retention", Summary: "Set the album's default rule for older versions: automatic, keep, days (administrators)", Handler: http.HandlerFunc(a.setAlbumRetention), Response: setAlbumRetentionAnswer{}, Request: site.AlbumRetention{}},
+		{Method: http.MethodGet, Pattern: "/api/album/retention/preview", Summary: "What the clean-up would remove now, by each picture's own rule or the default; keep and days try another default (administrators)", Handler: http.HandlerFunc(a.previewAlbumRetention), Response: retentionPreview{}},
+		{Method: http.MethodPost, Pattern: "/api/album/retention/run", Summary: "Clean up every picture now by its own rule or the default (administrators)", Handler: http.HandlerFunc(a.runAlbumRetention), Response: map[string]int{}},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/retention", Summary: "What a rule keeps and removes of a picture's versions: its own rule, or the default; keep and days try another", Handler: http.HandlerFunc(h.pictureRetention), Response: planJSON{}},
+		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/retention", Summary: "Give a picture's versions a rule of their own (keep, days), or back to the default (default: true)", Handler: http.HandlerFunc(h.setPictureRetention), Response: planJSON{}, Request: setPictureRetentionRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/attachments/{id}/retention/clean", Summary: "Remove the versions of a picture its rule does not keep; keep and days use another rule this once; answers what was removed and the plan after", Handler: http.HandlerFunc(h.cleanPicture), Response: planJSON{}, Request: cleanPictureRequest{}},
 	}
 }
 
@@ -115,18 +115,8 @@ func (h authHandlers) previewAlbumRetention(w http.ResponseWriter, r *http.Reque
 		}
 		def = *rule
 	}
-	type entry struct {
-		Item    string `json:"item"`
-		Title   string `json:"title"`
-		Name    string `json:"name"`
-		Own     bool   `json:"own"`
-		Removes int    `json:"removes"`
-	}
-	out := struct {
-		Pictures []entry `json:"pictures"`
-		Stacks   int     `json:"stacks"`
-		Versions int     `json:"versions"`
-	}{Pictures: []entry{}}
+	type entry = retentionPreviewEntry
+	out := retentionPreview{Pictures: []entry{}}
 	h.d.DB.Read(func(s *item.Store) {
 		for id, plans := range s.PlanAllRetention(def, time.Now(), isPicture) {
 			it, err := s.Get(id)
@@ -263,11 +253,7 @@ func (h itemHandlers) pictureRetention(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) setPictureRetention(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Keep    int  `json:"keep"`
-		Days    int  `json:"days"`
-		Default bool `json:"default"`
-	}
+	var req setPictureRetentionRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -294,10 +280,7 @@ func (h itemHandlers) setPictureRetention(w http.ResponseWriter, r *http.Request
 }
 
 func (h itemHandlers) cleanPicture(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Keep *int `json:"keep"`
-		Days *int `json:"days"`
-	}
+	var req cleanPictureRequest
 	if r.ContentLength != 0 && !decode(w, r, &req) {
 		return
 	}
@@ -333,4 +316,22 @@ func (h itemHandlers) cleanPicture(w http.ResponseWriter, r *http.Request) {
 		}
 		return out, nil
 	})
+}
+
+// retentionPreview is what a rule of the album's versions would remove
+// (ADR-0104): the pictures it touches, and how many stacks and versions
+// would go.
+type retentionPreview struct {
+	Pictures []retentionPreviewEntry `json:"pictures"`
+	Stacks   int                     `json:"stacks"`
+	Versions int                     `json:"versions"`
+}
+
+// retentionPreviewEntry is one picture of a preview.
+type retentionPreviewEntry struct {
+	Item    string `json:"item"`
+	Title   string `json:"title"`
+	Name    string `json:"name"`
+	Own     bool   `json:"own"`
+	Removes int    `json:"removes"`
 }

@@ -18,9 +18,9 @@ func changeRoutes(h itemHandlers) []Route {
 		{Method: get, Pattern: "/api/changes", Summary: "The change feed: every event of any kind, by anyone, after the event after, on what one watches (an item, " +
 			"its ancestors, or a space, counting watches that held at the time) and on one's own roles, oldest first, at most limit (100 if absent); item is empty " +
 			"for an item one may not read now; last is the cursor to continue from; without after, no changes and the newest event; wait holds the request " +
-			"up to that many seconds until a change arrives", Handler: http.HandlerFunc(h.changes)},
+			"up to that many seconds until a change arrives", Handler: http.HandlerFunc(h.changes), Response: changesAnswer{}},
 		{Method: get, Pattern: "/api/me/roles", Summary: "One's own roles: the system roles held, and every space role granted, directly or through a group (via), " +
-			"one entry per grant, by space and via", Handler: http.HandlerFunc(h.ownRoles)},
+			"one entry per grant, by space and via", Handler: http.HandlerFunc(h.ownRoles), Response: ownRolesAnswer{}},
 	}
 }
 

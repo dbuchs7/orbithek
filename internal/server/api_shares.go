@@ -56,11 +56,11 @@ func NewShares(env func(string) string) *Shares {
 func shareRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/shares", Summary: "The file shares album folders show, with the directories the operator allows and whether each S3 share's keys are set (administrators)", Handler: http.HandlerFunc(h.shares)},
-		{Method: http.MethodPost, Pattern: "/api/shares", Summary: "Bind an album folder to a file share: ID, name, address (a directory of the server or s3://bucket/folder?endpoint=…&region=…), folder, link template, schedule (administrators)", Handler: http.HandlerFunc(h.addShare)},
-		{Method: http.MethodPut, Pattern: "/api/shares/{id}", Summary: "Change a file share's name, address, link template or schedule; its ID and folder stay (administrators)", Handler: http.HandlerFunc(h.setShare)},
+		{Method: http.MethodGet, Pattern: "/api/shares", Summary: "The file shares album folders show, with the directories the operator allows and whether each S3 share's keys are set (administrators)", Handler: http.HandlerFunc(h.shares), Response: sharesAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/shares", Summary: "Bind an album folder to a file share: ID, name, address (a directory of the server or s3://bucket/folder?endpoint=…&region=…), folder, link template, schedule (administrators)", Handler: http.HandlerFunc(h.addShare), Response: shareJSON{}, Request: site.Share{}},
+		{Method: http.MethodPut, Pattern: "/api/shares/{id}", Summary: "Change a file share's name, address, link template or schedule; its ID and folder stay (administrators)", Handler: http.HandlerFunc(h.setShare), Response: shareJSON{}, Request: site.Share{}},
 		{Method: http.MethodDelete, Pattern: "/api/shares/{id}", Summary: "Remove a file share with its entries and their previews; the folder stays (administrators)", Handler: http.HandlerFunc(h.removeShare)},
-		{Method: http.MethodPost, Pattern: "/api/shares/{id}/run", Summary: "Read a file share now, in the background; dryRun reads no file and records nothing; confirm makes withdrawals a run holds back (administrators)", Handler: http.HandlerFunc(h.runShare)},
+		{Method: http.MethodPost, Pattern: "/api/shares/{id}/run", Summary: "Read a file share now, in the background; dryRun reads no file and records nothing; confirm makes withdrawals a run holds back (administrators)", Handler: http.HandlerFunc(h.runShare), Request: runShareRequest{}},
 	}
 }
 
@@ -335,10 +335,7 @@ func (h authHandlers) runShare(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		DryRun  bool `json:"dryRun"`
-		Confirm bool `json:"confirm"`
-	}
+	var req runShareRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return

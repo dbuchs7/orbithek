@@ -81,7 +81,9 @@ func setupAuth(t *testing.T, opts ...func(*Deps)) (http.Handler, Deps) {
 		t.Fatal(err)
 	}
 	d.Collab = NewCollab(d.DB)
-	return Handler(Routes(d), d.DB.Accounts), d
+	// Every exchange with a described route is held against its types.
+	routes := Routes(d)
+	return fitting(t, routes, Handler(routes, d.DB.Accounts)), d
 }
 
 // publicAPI is every API route an anonymous caller may reach. Adding one is

@@ -15,7 +15,7 @@ func kanbanIconRoutes(d Deps) []Route {
 	h := itemHandlers{d: d}
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/kanbans/{id}/icon", Summary: "A kanban's picture or logo; not found when it has none", Handler: http.HandlerFunc(h.kanbanIcon)},
-		{Method: http.MethodPut, Pattern: "/api/spaces/{space}/kanbans/{id}/icon", Summary: "Set a kanban's picture or logo: PNG, JPEG, GIF, WebP or SVG as application/octet-stream (editors)", Handler: http.HandlerFunc(h.setKanbanIcon)},
+		{Method: http.MethodPut, Pattern: "/api/spaces/{space}/kanbans/{id}/icon", Summary: "Set a kanban's picture or logo: PNG, JPEG, GIF, WebP or SVG as application/octet-stream (editors)", Handler: http.HandlerFunc(h.setKanbanIcon), Response: map[string]string{}},
 		{Method: http.MethodDelete, Pattern: "/api/spaces/{space}/kanbans/{id}/icon", Summary: "Remove a kanban's picture or logo (editors)", Handler: http.HandlerFunc(h.removeKanbanIcon)},
 	}
 }

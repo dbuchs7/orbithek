@@ -21,8 +21,8 @@ import (
 // its view of duplicates, both in the browser.
 func duplicateRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/album/duplicates", Summary: "The pictures one may read that are the same file or look the same, in groups (same: every picture of the group is the same file), the newest group first, at most the budget PageItems groups; a copy and its original are no duplicates; space narrows it. pending counts the pictures not yet compared by how they look, of which one request reads at most the budget FingerprintReads", Handler: http.HandlerFunc(h.albumDuplicates)},
-		{Method: http.MethodPost, Pattern: "/api/album/duplicates", Summary: "The pictures one may read that are duplicates of files about to be added: files, at most the budget DuplicateChecks, each with sha256 and, for a picture, fingerprint, width and height as the browser read them; answers matches per file, each a picture with same (the same file) or not (it looks the same), and pending as the GET does", Handler: http.HandlerFunc(h.checkDuplicates)},
+		{Method: http.MethodGet, Pattern: "/api/album/duplicates", Summary: "The pictures one may read that are the same file or look the same, in groups (same: every picture of the group is the same file), the newest group first, at most the budget PageItems groups; a copy and its original are no duplicates; space narrows it. pending counts the pictures not yet compared by how they look, of which one request reads at most the budget FingerprintReads", Handler: http.HandlerFunc(h.albumDuplicates), Response: albumDuplicatesAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/album/duplicates", Summary: "The pictures one may read that are duplicates of files about to be added: files, at most the budget DuplicateChecks, each with sha256 and, for a picture, fingerprint, width and height as the browser read them; answers matches per file, each a picture with same (the same file) or not (it looks the same), and pending as the GET does", Handler: http.HandlerFunc(h.checkDuplicates), Response: checkDuplicatesAnswer{}, Request: checkDuplicatesRequest{}},
 	}
 }
 
@@ -344,9 +344,7 @@ var sha256Hex = regexp.MustCompile(`^[0-9a-f]{64}$`)
 // checkDuplicates answers which readable pictures are duplicates of files
 // about to be added (ADR-0196).
 func (h itemHandlers) checkDuplicates(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Files []fileCheck `json:"files"`
-	}
+	var req checkDuplicatesRequest
 	if !decode(w, r, &req) {
 		return
 	}

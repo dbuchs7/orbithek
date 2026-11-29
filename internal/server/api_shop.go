@@ -30,9 +30,9 @@ func shopRoutes(d Deps) []Route {
 		return func(w http.ResponseWriter, r *http.Request) { h.pass(w, r, method, engine) }
 	}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/engines/{id}/shop", Summary: "Whether one may shop at a process engine: whether it offers a grant of one's shop, whether one is connected, and whether one's connection is such a grant (ADR-0251)", Handler: http.HandlerFunc(h.status)},
+		{Method: http.MethodGet, Pattern: "/api/engines/{id}/shop", Summary: "Whether one may shop at a process engine: whether it offers a grant of one's shop, whether one is connected, and whether one's connection is such a grant (ADR-0251)", Handler: http.HandlerFunc(h.status), Response: shopStatusJSON{}},
 		{Method: http.MethodGet, Pattern: "/api/engines/{id}/shop/catalogs", Summary: "The engine's catalogues one may order from, highest rank first, as the engine answers them to one's grant", Handler: pass(http.MethodGet, "/api/v1/shop/catalogs")},
-		{Method: http.MethodGet, Pattern: "/api/engines/{id}/shop/catalogs/{catalog}/release", Summary: "The newest release of a catalogue one may order from — what can be ordered from it — as {\"release\": …}, null before the first", Handler: http.HandlerFunc(h.release)},
+		{Method: http.MethodGet, Pattern: "/api/engines/{id}/shop/catalogs/{catalog}/release", Summary: "The newest release of a catalogue one may order from — what can be ordered from it — as {\"release\": …}, null before the first", Handler: http.HandlerFunc(h.release), Response: map[string]json.RawMessage{}},
 		{Method: http.MethodGet, Pattern: "/api/engines/{id}/shop/catalogs/{catalog}/logo", Summary: "A catalogue's logo, a PNG, JPEG, WebP or GIF picture", Handler: http.HandlerFunc(h.picture)},
 		{Method: http.MethodGet, Pattern: "/api/engines/{id}/shop/products/{product}/picture", Summary: "A product's picture, a PNG, JPEG, WebP or GIF picture", Handler: http.HandlerFunc(h.picture)},
 		{Method: http.MethodGet, Pattern: "/api/engines/{id}/shop/forms/{form}", Summary: "A product's order form with its form-js schema, as one's grant reaches it", Handler: pass(http.MethodGet, "/api/v1/forms/{form}")},

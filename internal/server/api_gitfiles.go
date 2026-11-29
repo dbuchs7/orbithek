@@ -20,9 +20,9 @@ const filesTimeout = 2 * time.Minute
 func gitFileRoutes(h itemHandlers) []Route {
 	return []Route{
 		{Method: http.MethodPost, Pattern: "/api/items/{ref}/markdown", Summary: "Make a page below the item from a Markdown file of a public repository, given by its address at the host; " +
-			"version current follows the file's branch or tag every hour, this pins the commit read (off unless OT_GIT_FILES=on)", Handler: http.HandlerFunc(h.mirrorFile)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/markdown/update", Summary: "Read the file of a page made from a Markdown file again now, and write the page if the file changed", Handler: http.HandlerFunc(h.updateFile)},
-		{Method: http.MethodPut, Pattern: "/api/items/{ref}/markdown", Summary: "Pin a page made from a Markdown file at the commit it shows (version this), or let it follow its branch or tag again (version current)", Handler: http.HandlerFunc(h.pinFile)},
+			"version current follows the file's branch or tag every hour, this pins the commit read (off unless OT_GIT_FILES=on)", Handler: http.HandlerFunc(h.mirrorFile), Response: map[string]itemJSON{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/markdown/update", Summary: "Read the file of a page made from a Markdown file again now, and write the page if the file changed", Handler: http.HandlerFunc(h.updateFile), Response: updateFileAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/items/{ref}/markdown", Summary: "Pin a page made from a Markdown file at the commit it shows (version this), or let it follow its branch or tag again (version current)", Handler: http.HandlerFunc(h.pinFile), Response: map[string]itemJSON{}},
 	}
 }
 

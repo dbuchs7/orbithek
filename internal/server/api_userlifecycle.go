@@ -15,7 +15,7 @@ import (
 func userLifecycleRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodPut, Pattern: "/api/users/{id}/suspended", Summary: "Suspend an account, ending its sessions and refusing every way in, or reactivate it: suspended (administrators; not one's own account, not the last administrator)", Handler: http.HandlerFunc(h.setSuspended)},
+		{Method: http.MethodPut, Pattern: "/api/users/{id}/suspended", Summary: "Suspend an account, ending its sessions and refusing every way in, or reactivate it: suspended (administrators; not one's own account, not the last administrator)", Handler: http.HandlerFunc(h.setSuspended), Request: setSuspendedRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/users/{id}", Summary: "Delete an account for good: its roles, memberships, credentials and personal data go, its ID stays as deleted (administrators; not one's own account, not the last administrator)", Handler: http.HandlerFunc(h.deleteUser)},
 	}
 }
@@ -80,9 +80,7 @@ func (h authHandlers) otherAdminSignsIn(s *item.Store, principal auth.UserID) bo
 func (h authHandlers) setSuspended(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
 	target := auth.UserID(r.PathValue("id"))
-	var req struct {
-		Suspended *bool `json:"suspended"`
-	}
+	var req setSuspendedRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return

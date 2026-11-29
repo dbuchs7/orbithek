@@ -13,12 +13,12 @@ import (
 // join and leave a kanban through their labels (PUT …/labels).
 func kanbanRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/kanbans", Summary: "The kanbans of the spaces one holds a role in (space narrows them)", Handler: http.HandlerFunc(h.kanbans)},
-		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/kanbans", Summary: "Make a kanban: a name, a type with a workflow and, optionally, the label of its cards (editors)", Handler: http.HandlerFunc(h.createKanban)},
-		{Method: http.MethodPut, Pattern: "/api/spaces/{space}/kanbans/{id}", Summary: "Change a kanban: its name, its columns (states renamed and ordered, columns of its own) and the fields its cards show (editors)", Handler: http.HandlerFunc(h.renameKanban)},
-		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/kanbans/{id}/board", Summary: "A kanban's columns with the cards one may read, in their order (ADR-0076)", Handler: http.HandlerFunc(h.kanbanBoard)},
-		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/kanbans/{id}/place", Summary: "Put a card in a column, before another card or last; a column of a state performs the transition to it (who may edit the card)", Handler: http.HandlerFunc(h.placeCard)},
-		{Method: http.MethodPost, Pattern: "/api/types/{name}/transitions", Summary: "Add a transition from one state to another to a type's workflow, so a card can move there on a kanban (administrators)", Handler: http.HandlerFunc(h.addTransition)},
+		{Method: http.MethodGet, Pattern: "/api/kanbans", Summary: "The kanbans of the spaces one holds a role in (space narrows them)", Handler: http.HandlerFunc(h.kanbans), Response: kanbansAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/kanbans", Summary: "Make a kanban: a name, a type with a workflow and, optionally, the label of its cards (editors)", Handler: http.HandlerFunc(h.createKanban), Response: map[string]kanbanJSON{}, Request: createKanbanRequest{}},
+		{Method: http.MethodPut, Pattern: "/api/spaces/{space}/kanbans/{id}", Summary: "Change a kanban: its name, its columns (states renamed and ordered, columns of its own) and the fields its cards show (editors)", Handler: http.HandlerFunc(h.renameKanban), Response: map[string]kanbanJSON{}, Request: renameKanbanRequest{}},
+		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/kanbans/{id}/board", Summary: "A kanban's columns with the cards one may read, in their order (ADR-0076)", Handler: http.HandlerFunc(h.kanbanBoard), Response: kanbanBoardAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/spaces/{space}/kanbans/{id}/place", Summary: "Put a card in a column, before another card or last; a column of a state performs the transition to it (who may edit the card)", Handler: http.HandlerFunc(h.placeCard), Request: placeCardRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/types/{name}/transitions", Summary: "Add a transition from one state to another to a type's workflow, so a card can move there on a kanban (administrators)", Handler: http.HandlerFunc(h.addTransition), Response: map[string]typeJSON{}, Request: addTransitionRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/spaces/{space}/kanbans/{id}", Summary: "Remove a kanban; its cards keep their label (editors)", Handler: http.HandlerFunc(h.removeKanban)},
 	}
 }
@@ -88,11 +88,7 @@ func (h itemHandlers) kanbans(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) createKanban(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Name  string `json:"name"`
-		Type  string `json:"type"`
-		Label string `json:"label"`
-	}
+	var req createKanbanRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -104,14 +100,7 @@ func (h itemHandlers) createKanban(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) renameKanban(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Name       string             `json:"name"`
-		Columns    *[]columnJSON      `json:"columns"`
-		CardFields *[]string          `json:"cardFields"`
-		ColorField *string            `json:"colorField"`
-		Colors     *map[string]string `json:"colors"`
-		LaneField  *string            `json:"laneField"`
-	}
+	var req renameKanbanRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -175,11 +164,7 @@ func (h itemHandlers) kanbanBoard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) placeCard(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Card   string  `json:"card"`
-		Column item.ID `json:"column"`
-		Before string  `json:"before"`
-	}
+	var req placeCardRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -202,10 +187,7 @@ func (h itemHandlers) placeCard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) addTransition(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		From string `json:"from"`
-		To   string `json:"to"`
-	}
+	var req addTransitionRequest
 	if !decode(w, r, &req) {
 		return
 	}

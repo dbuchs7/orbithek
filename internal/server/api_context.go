@@ -13,7 +13,7 @@ import (
 // notes that name it, each list within the budget ContextEntries.
 func contextRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/context", Summary: "The context of an item: the readable items that refer to it by relations, mentions, embeds or links, each with the sentence it stands in; those that share its labels; and the daily notes that name it; each list truncated beyond the budget ContextEntries (ADR-0207)", Handler: http.HandlerFunc(h.itemContext)},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/context", Summary: "The context of an item: the readable items that refer to it by relations, mentions, embeds or links, each with the sentence it stands in; those that share its labels; and the daily notes that name it; each list truncated beyond the budget ContextEntries (ADR-0207)", Handler: http.HandlerFunc(h.itemContext), Response: itemContextAnswer{}},
 	}
 }
 

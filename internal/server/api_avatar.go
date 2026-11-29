@@ -18,7 +18,7 @@ import (
 func avatarRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodPut, Pattern: "/api/me/avatar", Summary: "Set one's profile picture: the body is a PNG, JPEG, GIF or WebP image (application/octet-stream)", Handler: http.HandlerFunc(h.setAvatar)},
+		{Method: http.MethodPut, Pattern: "/api/me/avatar", Summary: "Set one's profile picture: the body is a PNG, JPEG, GIF or WebP image (application/octet-stream)", Handler: http.HandlerFunc(h.setAvatar), Response: map[string]string{}},
 		{Method: http.MethodDelete, Pattern: "/api/me/avatar", Summary: "Remove one's profile picture", Handler: http.HandlerFunc(h.removeAvatar)},
 		{Method: http.MethodGet, Pattern: "/api/users/{id}/avatar", Summary: "A user's profile picture; not found when they have none", Handler: http.HandlerFunc(h.avatar)},
 	}

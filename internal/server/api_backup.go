@@ -19,9 +19,7 @@ func (h authHandlers) backup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "administrators only")
 		return
 	}
-	var req struct {
-		Passphrase string `json:"passphrase"`
-	}
+	var req backupRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return

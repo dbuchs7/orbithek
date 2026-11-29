@@ -16,11 +16,11 @@ import (
 func messageRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodPost, Pattern: "/api/password-reset", Summary: "Ask for a password reset link by mail; the answer is the same whether the account exists or not", Access: Public, Handler: http.HandlerFunc(h.requestReset)},
-		{Method: http.MethodPost, Pattern: "/api/password-reset/confirm", Summary: "Choose a new password with the token of a reset link; ends the account's sessions", Access: Public, Handler: http.HandlerFunc(h.confirmReset)},
-		{Method: http.MethodPost, Pattern: "/api/users/{id}/password-reset", Summary: "Make a reset link to hand to a user, valid for 24 hours (administrators)", Handler: http.HandlerFunc(h.handReset)},
-		{Method: http.MethodPost, Pattern: "/api/me/contacts/test", Summary: "Send a test message on all of one's channels; at most one every 30 seconds", Handler: http.HandlerFunc(h.testMessage)},
-		{Method: http.MethodGet, Pattern: "/api/settings/delivery", Summary: "How messages are sent: mail server, sender, public address, digest interval (administrators)", Handler: http.HandlerFunc(h.deliveryStatus)},
+		{Method: http.MethodPost, Pattern: "/api/password-reset", Summary: "Ask for a password reset link by mail; the answer is the same whether the account exists or not", Access: Public, Handler: http.HandlerFunc(h.requestReset), Response: map[string]string{}, Request: requestResetRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/password-reset/confirm", Summary: "Choose a new password with the token of a reset link; ends the account's sessions", Access: Public, Handler: http.HandlerFunc(h.confirmReset), Request: confirmResetRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/users/{id}/password-reset", Summary: "Make a reset link to hand to a user, valid for 24 hours (administrators)", Handler: http.HandlerFunc(h.handReset), Response: handResetAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/me/contacts/test", Summary: "Send a test message on all of one's channels; at most one every 30 seconds", Handler: http.HandlerFunc(h.testMessage), Response: testMessageAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/settings/delivery", Summary: "How messages are sent: mail server, sender, public address, digest interval (administrators)", Handler: http.HandlerFunc(h.deliveryStatus), Response: deliveryStatusAnswer{}},
 	}
 }
 
@@ -32,9 +32,7 @@ func (h authHandlers) requestReset(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, "password reset by mail is not set up here; ask an administrator")
 		return
 	}
-	var req struct {
-		Username string `json:"username"`
-	}
+	var req requestResetRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return
@@ -60,10 +58,7 @@ func (h authHandlers) requestReset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h authHandlers) confirmReset(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Token    string `json:"token"`
-		Password string `json:"password"`
-	}
+	var req confirmResetRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return

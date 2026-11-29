@@ -13,10 +13,7 @@ import (
 
 // setTaken sets when a photo was taken by hand.
 func (h itemHandlers) setTaken(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Taken  string `json:"taken"`
-		Offset string `json:"offset"`
-	}
+	var req setTakenRequest
 	if !decode(w, r, &req) {
 		return
 	}

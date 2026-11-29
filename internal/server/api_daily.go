@@ -19,11 +19,11 @@ import (
 func dailyRoutes(h itemHandlers) []Route {
 	get, post, put := http.MethodGet, http.MethodPost, http.MethodPut
 	return []Route{
-		{Method: get, Pattern: "/api/daily", Summary: "The room one's daily notes go to, whether one may still create there, and the days from from to to (YYYY-MM-DD) one has a daily note on (ADR-0205)", Handler: http.HandlerFunc(h.dailyDays)},
-		{Method: put, Pattern: "/api/daily/room", Summary: "Choose the room one's daily notes go to, one where one may create items; empty clears the choice", Handler: http.HandlerFunc(h.setDailyRoom)},
-		{Method: get, Pattern: "/api/daily/{date}", Summary: "One's daily note of a day (YYYY-MM-DD), if there is one", Handler: http.HandlerFunc(h.getDailyNote)},
-		{Method: post, Pattern: "/api/daily/{date}", Summary: "Open one's daily note of a day: the note, made in one's daily room when there is none (created), restricted to oneself in the same step; title names a new note", Handler: http.HandlerFunc(h.openDailyNote)},
-		{Method: post, Pattern: "/api/daily/{date}/paragraphs", Summary: "Add text at the end of one's daily note of a day, a paragraph per line, making the note first when there is none", Handler: http.HandlerFunc(h.appendDailyNote)},
+		{Method: get, Pattern: "/api/daily", Summary: "The room one's daily notes go to, whether one may still create there, and the days from from to to (YYYY-MM-DD) one has a daily note on (ADR-0205)", Handler: http.HandlerFunc(h.dailyDays), Response: dailyDaysAnswer{}},
+		{Method: put, Pattern: "/api/daily/room", Summary: "Choose the room one's daily notes go to, one where one may create items; empty clears the choice", Handler: http.HandlerFunc(h.setDailyRoom), Response: map[string]string{}, Request: setDailyRoomRequest{}},
+		{Method: get, Pattern: "/api/daily/{date}", Summary: "One's daily note of a day (YYYY-MM-DD), if there is one", Handler: http.HandlerFunc(h.getDailyNote), Response: dailyNoteJSON{}},
+		{Method: post, Pattern: "/api/daily/{date}", Summary: "Open one's daily note of a day: the note, made in one's daily room when there is none (created), restricted to oneself in the same step; title names a new note", Handler: http.HandlerFunc(h.openDailyNote), Response: dailyNoteJSON{}, Request: openDailyNoteRequest{}},
+		{Method: post, Pattern: "/api/daily/{date}/paragraphs", Summary: "Add text at the end of one's daily note of a day, a paragraph per line, making the note first when there is none", Handler: http.HandlerFunc(h.appendDailyNote), Response: dailyNoteJSON{}, Request: appendDailyNoteRequest{}},
 	}
 }
 
@@ -69,9 +69,7 @@ func (h itemHandlers) dailyDays(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) setDailyRoom(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Space string `json:"space"`
-	}
+	var req setDailyRoomRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -120,9 +118,7 @@ func (h itemHandlers) openDailyNote(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Title string `json:"title"`
-	}
+	var req openDailyNoteRequest
 	if r.ContentLength != 0 && !decode(w, r, &req) {
 		return
 	}
@@ -136,10 +132,7 @@ func (h itemHandlers) appendDailyNote(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Title string `json:"title"`
-		Text  string `json:"text"`
-	}
+	var req appendDailyNoteRequest
 	if !decode(w, r, &req) {
 		return
 	}

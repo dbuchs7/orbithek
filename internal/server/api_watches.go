@@ -15,13 +15,13 @@ import (
 func watchRoutes(h itemHandlers) []Route {
 	get, put, del, post := http.MethodGet, http.MethodPut, http.MethodDelete, http.MethodPost
 	return []Route{
-		{Method: put, Pattern: "/api/items/{ref}/watch", Summary: "Watch an item: be told what others change on it and of new items below it; allowed to tokens of scope read (ADR-0121)", ReadScope: true, Handler: http.HandlerFunc(h.watchItem(true))},
-		{Method: del, Pattern: "/api/items/{ref}/watch", Summary: "Stop watching an item, also one the caller may no longer read (by its ID); allowed to tokens of scope read (ADR-0121)", ReadScope: true, Handler: http.HandlerFunc(h.watchItem(false))},
-		{Method: put, Pattern: "/api/spaces/{space}/watch", Summary: "Watch every item of a space; allowed to tokens of scope read (ADR-0121)", ReadScope: true, Handler: http.HandlerFunc(h.watchSpace(true))},
-		{Method: del, Pattern: "/api/spaces/{space}/watch", Summary: "Stop watching a space; allowed to tokens of scope read (ADR-0121)", ReadScope: true, Handler: http.HandlerFunc(h.watchSpace(false))},
-		{Method: get, Pattern: "/api/me/watches", Summary: "What one watches", Handler: http.HandlerFunc(h.listWatches)},
-		{Method: get, Pattern: "/api/notifications", Summary: "What others changed on what one watches and comments mentioning one by @username, newest first, paged (before, limit), with the unread count; filtered by q, unread and kind (mentions, comments, changes, governance)", Handler: http.HandlerFunc(h.notifications)},
-		{Method: post, Pattern: "/api/notifications/seen", Summary: "Mark the notifications up to an event (seq) as seen", Handler: http.HandlerFunc(h.notificationsSeen)},
+		{Method: put, Pattern: "/api/items/{ref}/watch", Summary: "Watch an item: be told what others change on it and of new items below it; allowed to tokens of scope read (ADR-0121)", ReadScope: true, Handler: http.HandlerFunc(h.watchItem(true)), Response: map[string]bool{}},
+		{Method: del, Pattern: "/api/items/{ref}/watch", Summary: "Stop watching an item, also one the caller may no longer read (by its ID); allowed to tokens of scope read (ADR-0121)", ReadScope: true, Handler: http.HandlerFunc(h.watchItem(false)), Response: map[string]bool{}},
+		{Method: put, Pattern: "/api/spaces/{space}/watch", Summary: "Watch every item of a space; allowed to tokens of scope read (ADR-0121)", ReadScope: true, Handler: http.HandlerFunc(h.watchSpace(true)), Response: map[string]bool{}},
+		{Method: del, Pattern: "/api/spaces/{space}/watch", Summary: "Stop watching a space; allowed to tokens of scope read (ADR-0121)", ReadScope: true, Handler: http.HandlerFunc(h.watchSpace(false)), Response: map[string]bool{}},
+		{Method: get, Pattern: "/api/me/watches", Summary: "What one watches", Handler: http.HandlerFunc(h.listWatches), Response: listWatchesAnswer{}},
+		{Method: get, Pattern: "/api/notifications", Summary: "What others changed on what one watches and comments mentioning one by @username, newest first, paged (before, limit), with the unread count; filtered by q, unread and kind (mentions, comments, changes, governance)", Handler: http.HandlerFunc(h.notifications), Response: notificationsAnswer{}},
+		{Method: post, Pattern: "/api/notifications/seen", Summary: "Mark the notifications up to an event (seq) as seen", Handler: http.HandlerFunc(h.notificationsSeen), Request: notificationsSeenRequest{}},
 	}
 }
 
@@ -232,9 +232,7 @@ func (h itemHandlers) notificationFilter(w http.ResponseWriter, q url.Values, se
 }
 
 func (h itemHandlers) notificationsSeen(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Seq int `json:"seq"`
-	}
+	var req notificationsSeenRequest
 	if !decode(w, r, &req) {
 		return
 	}

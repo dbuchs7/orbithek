@@ -12,13 +12,13 @@ func governanceRoutes(h itemHandlers) []Route {
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/governance",
 			Summary: "Check a space: sensitive data, items unchanged for staleDays (365), implausible values and empty recommended fields, items due for review; what one may read",
-			Handler: http.HandlerFunc(h.governance)},
+			Handler: http.HandlerFunc(h.governance), Response: governanceAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/items/{ref}/reviewed",
 			Summary: "Record that an item was checked today: its type's review field is set to today's date (ADR-0074)",
-			Handler: http.HandlerFunc(h.markReviewed)},
+			Handler: http.HandlerFunc(h.markReviewed), Response: map[string]itemJSON{}},
 		{Method: http.MethodPost, Pattern: "/api/items/{ref}/hold/release",
 			Summary: "End an item's data protection review: outcome restricted (reading is restricted to people or groups) or false-alarm (with a reason); not by who saved the findings",
-			Handler: http.HandlerFunc(h.releaseHold)},
+			Handler: http.HandlerFunc(h.releaseHold), Response: map[string]itemJSON{}, Request: releaseHoldRequest{}},
 	}
 }
 
@@ -113,10 +113,7 @@ func toPersonalJSON(ps []item.PersonalData) []personalJSON {
 
 // releaseHold ends an item's data protection review (ADR-0058).
 func (h itemHandlers) releaseHold(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Outcome string `json:"outcome"`
-		Reason  string `json:"reason"`
-	}
+	var req releaseHoldRequest
 	if !decode(w, r, &req) {
 		return
 	}

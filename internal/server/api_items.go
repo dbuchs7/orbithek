@@ -36,58 +36,58 @@ func itemRoutes(d Deps) []Route {
 	}
 	get, post, put, del := http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete
 	routes := []Route{
-		{Method: get, Pattern: "/api/types", Summary: "List the item types one sees: the installation's and those of one's spaces; space narrows to those its items may have", Handler: http.HandlerFunc(h.listTypes)},
-		{Method: get, Pattern: "/api/types/templates", Summary: "The ready-made types an installation starts from: page, task, decision, topic (ADR-0204), weblink (ADR-0208) and daily note (ADR-0205); a request to read protected content makes its task of the task type when no type can hold it (ADR-0162)", Handler: http.HandlerFunc(h.typeTemplates)},
-		{Method: post, Pattern: "/api/types", Summary: "Define a type or a new version of it: of the whole installation (administrators), or with space a room type of that space (its space administrators)", Handler: http.HandlerFunc(h.defineType)},
+		{Method: get, Pattern: "/api/types", Summary: "List the item types one sees: the installation's and those of one's spaces; space narrows to those its items may have", Handler: http.HandlerFunc(h.listTypes), Response: listTypesAnswer{}},
+		{Method: get, Pattern: "/api/types/templates", Summary: "The ready-made types an installation starts from: page, task, decision, topic (ADR-0204), weblink (ADR-0208) and daily note (ADR-0205); a request to read protected content makes its task of the task type when no type can hold it (ADR-0162)", Handler: http.HandlerFunc(h.typeTemplates), Response: typeTemplatesAnswer{}},
+		{Method: post, Pattern: "/api/types", Summary: "Define a type or a new version of it: of the whole installation (administrators), or with space a room type of that space (its space administrators)", Handler: http.HandlerFunc(h.defineType), Response: map[string]typeJSON{}, Request: typeJSON{}},
 		{Method: del, Pattern: "/api/types/{name}", Summary: "Remove a type that no item and no kanban uses (administrators; a room type also its space administrators)", Handler: http.HandlerFunc(h.removeType)},
-		{Method: get, Pattern: "/api/spaces", Summary: "List the spaces one holds a role in", Handler: http.HandlerFunc(h.listSpaces)},
-		{Method: post, Pattern: "/api/spaces", Summary: "Create a space (administrators)", Handler: http.HandlerFunc(h.createSpace)},
+		{Method: get, Pattern: "/api/spaces", Summary: "List the spaces one holds a role in", Handler: http.HandlerFunc(h.listSpaces), Response: listSpacesAnswer{}},
+		{Method: post, Pattern: "/api/spaces", Summary: "Create a space (administrators)", Handler: http.HandlerFunc(h.createSpace), Response: map[string]spaceJSON{}, Request: spaceJSON{}},
 		{Method: put, Pattern: "/api/spaces/{space}/favourite", Summary: "Mark a space one holds a role in as one's favourite; favourites come first on the start page", Handler: http.HandlerFunc(h.markFavourite)},
 		{Method: put, Pattern: "/api/me/spaces/order", Summary: "Keep the order one puts one's spaces in, by key; spaces come in it wherever they are listed, those it does not name after them; an empty list goes back to the order they come in (ADR-0268)", Handler: http.HandlerFunc(h.orderSpaces), Request: spaceOrderRequest{}},
 		{Method: del, Pattern: "/api/spaces/{space}/favourite", Summary: "Unmark a space as one's favourite", Handler: http.HandlerFunc(h.unmarkFavourite)},
-		{Method: put, Pattern: "/api/spaces/{space}/roles/{principal}", Summary: "Grant a space role to a user ID or @group (space administrators)", Handler: http.HandlerFunc(h.grantRole)},
+		{Method: put, Pattern: "/api/spaces/{space}/roles/{principal}", Summary: "Grant a space role to a user ID or @group (space administrators)", Handler: http.HandlerFunc(h.grantRole), Request: grantRoleRequest{}},
 		{Method: put, Pattern: "/api/groups/{group}/members/{principal}", Summary: "Add a member to a group (administrators)", Handler: http.HandlerFunc(h.addMember)},
 		{Method: put, Pattern: "/api/system-roles/{role}/{principal}", Summary: "Grant a system role, admin or erasure (administrators)", Handler: http.HandlerFunc(h.grantSystemRole)},
-		{Method: get, Pattern: "/api/spaces/{space}/roles", Summary: "The roles granted in a space (space administrators)", Handler: http.HandlerFunc(h.listGrants)},
+		{Method: get, Pattern: "/api/spaces/{space}/roles", Summary: "The roles granted in a space (space administrators)", Handler: http.HandlerFunc(h.listGrants), Response: listGrantsAnswer2{}},
 		{Method: del, Pattern: "/api/spaces/{space}/roles/{principal}", Summary: "Take back a role in a space (space administrators)", Handler: http.HandlerFunc(h.revokeRole)},
-		{Method: get, Pattern: "/api/groups", Summary: "The groups and their members (administrators)", Handler: http.HandlerFunc(h.listGroups)},
+		{Method: get, Pattern: "/api/groups", Summary: "The groups and their members (administrators)", Handler: http.HandlerFunc(h.listGroups), Response: listGroupsAnswer{}},
 		{Method: del, Pattern: "/api/groups/{group}/members/{principal}", Summary: "Take a member out of a group (administrators)", Handler: http.HandlerFunc(h.removeMember)},
-		{Method: get, Pattern: "/api/system-roles", Summary: "Who holds the system roles admin and erasure (administrators)", Handler: http.HandlerFunc(h.listSystemRoles)},
+		{Method: get, Pattern: "/api/system-roles", Summary: "Who holds the system roles admin and erasure (administrators)", Handler: http.HandlerFunc(h.listSystemRoles), Response: listSystemRolesAnswer{}},
 		{Method: del, Pattern: "/api/system-roles/{role}/{principal}", Summary: "Take back a system role; the last administrator keeps it (administrators)", Handler: http.HandlerFunc(h.revokeSystemRole)},
 
-		{Method: get, Pattern: "/api/audit", Summary: "The security audit trail, newest first, paged; filtered by q, event and actor (administrators)", Handler: http.HandlerFunc(h.listAudit)},
-		{Method: get, Pattern: "/api/audit/verify", Summary: "Check the audit trail's hash chain over the whole journal: entries, the newest link, and the first entry that breaks it (administrators)", Handler: http.HandlerFunc(h.verifyAudit)},
+		{Method: get, Pattern: "/api/audit", Summary: "The security audit trail, newest first, paged; filtered by q, event and actor (administrators)", Handler: http.HandlerFunc(h.listAudit), Response: listAuditAnswer{}},
+		{Method: get, Pattern: "/api/audit/verify", Summary: "Check the audit trail's hash chain over the whole journal: entries, the newest link, and the first entry that breaks it (administrators)", Handler: http.HandlerFunc(h.verifyAudit), Response: audit.Check{}},
 
-		{Method: get, Pattern: "/api/items", Summary: "Find readable items, paged; q narrows to items whose key, title, type, state or labels hold every word; query selects and orders them in the query language", Handler: http.HandlerFunc(h.findItems)},
-		{Method: get, Pattern: "/api/spaces/{space}/tree", Summary: "The readable children of an item (parent) or the top of a space, in sibling order, paged; with depth (1 to 5 or all) each with its readable children to that many levels in children, unpaged, at most the budget ChildPages pages, level by level, truncated beyond it, more marking a page whose children are left out (ADR-0239); hide, types separated by commas, leaves their items out, the readable items below one in its place and level (ADR-0240)", Handler: http.HandlerFunc(h.tree)},
-		{Method: get, Pattern: "/api/starmap", Summary: "The starmap of every space one reads: their readable items with containment, relations and shared labels; label narrows it to the items that carry it. Beyond the budget StarmapNodes, a node per space and type (group, count its items) and edges counting the links between them (grouped) (ADR-0191)", Handler: http.HandlerFunc(h.starmapAll)},
-		{Method: get, Pattern: "/api/spaces/{space}/starmap", Summary: "The starmap of a space: its readable items, pictures and shared labels with their containment, relations, origins and labels, and related items of other spaces; truncated beyond the budget StarmapNodes", Handler: http.HandlerFunc(h.starmap)},
-		{Method: get, Pattern: "/api/search", Summary: "Full-text search over readable items (q; space, type, state, label; within, a page, with scope page, tree or below), best first, paged", Handler: http.HandlerFunc(h.searchItems)},
+		{Method: get, Pattern: "/api/items", Summary: "Find readable items, paged; q narrows to items whose key, title, type, state or labels hold every word; query selects and orders them in the query language", Handler: http.HandlerFunc(h.findItems), Response: findItemsAnswer{}},
+		{Method: get, Pattern: "/api/spaces/{space}/tree", Summary: "The readable children of an item (parent) or the top of a space, in sibling order, paged; with depth (1 to 5 or all) each with its readable children to that many levels in children, unpaged, at most the budget ChildPages pages, level by level, truncated beyond it, more marking a page whose children are left out (ADR-0239); hide, types separated by commas, leaves their items out, the readable items below one in its place and level (ADR-0240)", Handler: http.HandlerFunc(h.tree), Response: treeAnswer{}},
+		{Method: get, Pattern: "/api/starmap", Summary: "The starmap of every space one reads: their readable items with containment, relations and shared labels; label narrows it to the items that carry it. Beyond the budget StarmapNodes, a node per space and type (group, count its items) and edges counting the links between them (grouped) (ADR-0191)", Handler: http.HandlerFunc(h.starmapAll), Response: starmapAllAnswer{}},
+		{Method: get, Pattern: "/api/spaces/{space}/starmap", Summary: "The starmap of a space: its readable items, pictures and shared labels with their containment, relations, origins and labels, and related items of other spaces; truncated beyond the budget StarmapNodes", Handler: http.HandlerFunc(h.starmap), Response: starmapAnswer{}},
+		{Method: get, Pattern: "/api/search", Summary: "Full-text search over readable items (q; space, type, state, label; within, a page, with scope page, tree or below), best first, paged", Handler: http.HandlerFunc(h.searchItems), Response: searchItemsAnswer{}},
 		{Method: post, Pattern: "/api/items", Summary: "Create an item", Handler: http.HandlerFunc(h.createItem), Request: newItemJSON{}, Response: itemAnswer{}},
-		{Method: get, Pattern: "/api/items/{ref}", Summary: "Get an item by ID or key", Handler: http.HandlerFunc(h.getItem)},
+		{Method: get, Pattern: "/api/items/{ref}", Summary: "Get an item by ID or key", Handler: http.HandlerFunc(h.getItem), Response: getItemAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/title", Summary: "Set the title", Handler: http.HandlerFunc(h.setTitle), Request: titleRequest{}, Response: itemAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/labels", Summary: "Replace the labels", Handler: http.HandlerFunc(h.setLabels), Request: labelsRequest{}, Response: itemAnswer{}},
-		{Method: get, Pattern: "/api/people", Summary: "The people who made readable items, by username, with how many readable items each made (q: holding it), most items first; only makers of items the caller reads are named (ADR-0263)", Handler: http.HandlerFunc(h.listPeople)},
-		{Method: get, Pattern: "/api/labels", Summary: "The labels of readable items with how many carry each (space; q: holding it; tasks: count only items whose type has a workflow), most used first; pairs adds how many carry two of them at once", Handler: http.HandlerFunc(h.listLabels)},
+		{Method: get, Pattern: "/api/people", Summary: "The people who made readable items, by username, with how many readable items each made (q: holding it), most items first; only makers of items the caller reads are named (ADR-0263)", Handler: http.HandlerFunc(h.listPeople), Response: listPeopleAnswer{}},
+		{Method: get, Pattern: "/api/labels", Summary: "The labels of readable items with how many carry each (space; q: holding it; tasks: count only items whose type has a workflow), most used first; pairs adds how many carry two of them at once", Handler: http.HandlerFunc(h.listLabels), Response: listLabelsAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/properties/{field}", Summary: "Set a property; null unsets it", Handler: http.HandlerFunc(h.setProperty), Request: propertyRequest{}, Response: itemAnswer{}},
 		{Method: post, Pattern: "/api/items/{ref}/transitions", Summary: "Perform a workflow transition", Handler: http.HandlerFunc(h.transition), Request: transitionRequest{}, Response: itemAnswer{}},
 		{Method: post, Pattern: "/api/items/{ref}/type/plan", Summary: "What changing the item to another type would do: the fields kept and dropped, the required fields still empty and the state it would be in, or the state the new type lacks (stateMissing), which refuses the change; changes nothing (ADR-0267)", Handler: http.HandlerFunc(h.planType), Request: typeRequest{}, Response: typePlan{}},
 		{Method: put, Pattern: "/api/items/{ref}/type", Summary: "Change the item to another type: values the new type's fields of the same name and kind take are kept, the others dropped, properties sets fields of the new type; the state is kept, and a state the new workflow lacks refuses the change (ADR-0267, ADR-0273)", Handler: http.HandlerFunc(h.setType), Request: typeRequest{}, Response: itemAnswer{}},
-		{Method: put, Pattern: "/api/items/{ref}/body", Summary: "Commit a new version of the body", Handler: http.HandlerFunc(h.commitBody)},
+		{Method: put, Pattern: "/api/items/{ref}/body", Summary: "Commit a new version of the body", Handler: http.HandlerFunc(h.commitBody), Response: itemAnswer{}, Request: commitBodyRequest{}},
 		{Method: post, Pattern: "/api/items/{ref}/move", Summary: "Move the item and its subtree; with before, also place it among its new siblings", Handler: http.HandlerFunc(h.move), Request: moveRequest{}, Response: itemAnswer{}},
 		{Method: post, Pattern: "/api/items/{ref}/embedded", Summary: "Create an item embedded at the end of this item's body", Handler: http.HandlerFunc(h.createEmbedded), Request: newItemJSON{}, Response: itemAnswer{}},
-		{Method: get, Pattern: "/api/items/{ref}/embeds", Summary: "How the body's embeds render", Handler: http.HandlerFunc(h.embeds)},
-		{Method: get, Pattern: "/api/items/{ref}/history", Summary: "The item's history", Handler: http.HandlerFunc(h.history)},
-		{Method: get, Pattern: "/api/items/{ref}/versions/{seq}", Summary: "The body as a BodyCommitted event of the history left it", Handler: http.HandlerFunc(h.version)},
-		{Method: post, Pattern: "/api/items/{ref}/versions/{seq}/restore", Summary: "Make an earlier body the current one; the current one stays in the history", Handler: http.HandlerFunc(h.restoreVersion)},
-		{Method: get, Pattern: "/api/items/{ref}/relations", Summary: "Relations at one end of the item (direction=outgoing|incoming)", Handler: http.HandlerFunc(h.relations)},
-		{Method: get, Pattern: "/api/items/{ref}/impact", Summary: "What depends on the item (direction=affected) or what it depends on (direction=dependson), across rooms, to a depth of 1 to 5 hops or all; picture starts at one of its pictures; only readable items, never through an unreadable one; truncated beyond the budget ImpactNodes", Handler: http.HandlerFunc(h.impact)},
-		{Method: put, Pattern: "/api/items/{ref}/restriction", Summary: "Narrow who may read or edit the item and its subtree", Handler: http.HandlerFunc(h.restrict)},
-		{Method: post, Pattern: "/api/items/{ref}/trash", Summary: "Move the item and its subtree to the trash", Handler: http.HandlerFunc(h.trash)},
-		{Method: post, Pattern: "/api/items/{ref}/restore", Summary: "Restore a trashed item and its subtree", Handler: http.HandlerFunc(h.restore)},
-		{Method: post, Pattern: "/api/items/{ref}/purge", Summary: "Delete a trashed item for good; its content becomes unrecoverable", Handler: http.HandlerFunc(h.purge)},
-		{Method: post, Pattern: "/api/items/{ref}/redact", Summary: "Erase an item at once, with a logged reason (erasure role)", Handler: http.HandlerFunc(h.redact)},
-		{Method: post, Pattern: "/api/relations", Summary: "Add a typed relation", Handler: http.HandlerFunc(h.addRelation)},
+		{Method: get, Pattern: "/api/items/{ref}/embeds", Summary: "How the body's embeds render", Handler: http.HandlerFunc(h.embeds), Response: embedsAnswer{}},
+		{Method: get, Pattern: "/api/items/{ref}/history", Summary: "The item's history", Handler: http.HandlerFunc(h.history), Response: historyAnswer{}},
+		{Method: get, Pattern: "/api/items/{ref}/versions/{seq}", Summary: "The body as a BodyCommitted event of the history left it", Handler: http.HandlerFunc(h.version), Response: versionAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/versions/{seq}/restore", Summary: "Make an earlier body the current one; the current one stays in the history", Handler: http.HandlerFunc(h.restoreVersion), Response: itemAnswer{}},
+		{Method: get, Pattern: "/api/items/{ref}/relations", Summary: "Relations at one end of the item (direction=outgoing|incoming)", Handler: http.HandlerFunc(h.relations), Response: relationsAnswer{}},
+		{Method: get, Pattern: "/api/items/{ref}/impact", Summary: "What depends on the item (direction=affected) or what it depends on (direction=dependson), across rooms, to a depth of 1 to 5 hops or all; picture starts at one of its pictures; only readable items, never through an unreadable one; truncated beyond the budget ImpactNodes", Handler: http.HandlerFunc(h.impact), Response: impactAnswer{}},
+		{Method: put, Pattern: "/api/items/{ref}/restriction", Summary: "Narrow who may read or edit the item and its subtree", Handler: http.HandlerFunc(h.restrict), Response: itemAnswer{}, Request: restrictionJSON{}},
+		{Method: post, Pattern: "/api/items/{ref}/trash", Summary: "Move the item and its subtree to the trash", Handler: http.HandlerFunc(h.trash), Response: itemAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/restore", Summary: "Restore a trashed item and its subtree", Handler: http.HandlerFunc(h.restore), Response: itemAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/purge", Summary: "Delete a trashed item for good; its content becomes unrecoverable", Handler: http.HandlerFunc(h.purge), Response: itemAnswer{}},
+		{Method: post, Pattern: "/api/items/{ref}/redact", Summary: "Erase an item at once, with a logged reason (erasure role)", Handler: http.HandlerFunc(h.redact), Response: itemAnswer{}, Request: redactRequest{}},
+		{Method: post, Pattern: "/api/relations", Summary: "Add a typed relation", Handler: http.HandlerFunc(h.addRelation), Response: map[string]relationJSON{}, Request: addRelationRequest{}},
 		{Method: del, Pattern: "/api/relations/{id}", Summary: "Remove a relation", Handler: http.HandlerFunc(h.removeRelation)},
 	}
 	routes = append(routes, commentRoutes(h)...)
@@ -484,9 +484,7 @@ func roleName(r item.Role) string {
 }
 
 func (h itemHandlers) grantRole(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Role string `json:"role"`
-	}
+	var req grantRoleRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -1321,12 +1319,7 @@ func (h itemHandlers) transition(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) commitBody(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Blocks []blockJSON `json:"blocks"`
-		// Numbered numbers the headings, or not; absent, the body keeps
-		// what it had (ADR-0241).
-		Numbered *bool `json:"numbered"`
-	}
+	var req commitBodyRequest
 	if !decodeLarge(w, r, &req) {
 		return
 	}
@@ -1827,9 +1820,7 @@ func (h itemHandlers) purge(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) redact(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Reason string `json:"reason"`
-	}
+	var req redactRequest
 	if decode(w, r, &req) {
 		h.change(w, r, func(x *item.Session, _ *item.Store, it item.Item) error {
 			if err := x.Redact(it.ID, req.Reason); err != nil {
@@ -1842,11 +1833,7 @@ func (h itemHandlers) redact(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) addRelation(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Type string  `json:"type"`
-		From item.ID `json:"from"`
-		To   item.ID `json:"to"`
-	}
+	var req addRelationRequest
 	if !decode(w, r, &req) {
 		return
 	}

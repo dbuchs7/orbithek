@@ -314,7 +314,7 @@ func Routes(d Deps) []Route {
 	routes = append(routes, shopCatalogueRoutes(d)...)
 	routes = append(routes, Route{Method: http.MethodGet, Pattern: MetricsPath, Summary: "Operational metrics in the Prometheus format (administrators and tokens of scope metrics)",
 		Handler: metricsHandler(d)})
-	doc := Route{Method: http.MethodGet, Pattern: "/api/openapi.json", Summary: "This API's description, generated from the route table"}
+	doc := Route{Method: http.MethodGet, Pattern: "/api/openapi.json", Summary: "This API's description, generated from the route table", Response: getOpenapiJsonAnswer{}}
 	routes = append(routes, doc)
 	routes[len(routes)-1].Handler = openAPI(routes)
 	for i, rt := range routes {

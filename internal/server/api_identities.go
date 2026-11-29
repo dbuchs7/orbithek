@@ -82,8 +82,8 @@ func (l *linkFlows) take(state string) (linkFlow, bool) {
 // account is reached.
 func identityRoutes(h oidcHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/me/identities", Summary: "The configured sign-in providers (id, name, kind) and whether one's account is linked to an identity at each; password says whether the account has a password", Handler: http.HandlerFunc(h.myIdentities)},
-		{Method: http.MethodPost, Pattern: "/api/me/identities/{provider}", Summary: "Begin linking one's account to an identity at a provider: password is given again (an account without one needs a sign-in of the last ten minutes); answers url, the provider's address to open in this browser", Handler: http.HandlerFunc(h.beginLink)},
+		{Method: http.MethodGet, Pattern: "/api/me/identities", Summary: "The configured sign-in providers (id, name, kind) and whether one's account is linked to an identity at each; password says whether the account has a password", Handler: http.HandlerFunc(h.myIdentities), Response: myIdentitiesAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/me/identities/{provider}", Summary: "Begin linking one's account to an identity at a provider: password is given again (an account without one needs a sign-in of the last ten minutes); answers url, the provider's address to open in this browser", Handler: http.HandlerFunc(h.beginLink), Request: beginLinkRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/me/identities/{provider}", Summary: "Unlink one's account from its identity at a provider; the only way an account without a password signs in stays", Handler: http.HandlerFunc(h.unlinkMine)},
 		{Method: http.MethodDelete, Pattern: "/api/users/{id}/identities/{provider}", Summary: "Remove an account's link to its identity at a provider, also its only way to sign in (administrators)", Handler: http.HandlerFunc(h.unlinkUser)},
 	}
@@ -186,9 +186,7 @@ func (h oidcHandlers) beginLink(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Password string `json:"password"`
-	}
+	var req beginLinkRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return

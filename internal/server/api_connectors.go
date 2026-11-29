@@ -22,14 +22,14 @@ import (
 func connectorRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/connectors", Summary: "The connectors with their settings and last runs, and the templates to start one from (administrators)", Handler: http.HandlerFunc(h.connectors)},
-		{Method: http.MethodPost, Pattern: "/api/connectors", Summary: "Add a connector: ID, name, kind, space, interval, steward and the settings of its kind (administrators)", Handler: http.HandlerFunc(h.addConnector)},
-		{Method: http.MethodPut, Pattern: "/api/connectors/{id}", Summary: "Change a connector's settings; its ID stays (administrators)", Handler: http.HandlerFunc(h.setConnector)},
+		{Method: http.MethodGet, Pattern: "/api/connectors", Summary: "The connectors with their settings and last runs, and the templates to start one from (administrators)", Handler: http.HandlerFunc(h.connectors), Response: connectorsAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/connectors", Summary: "Add a connector: ID, name, kind, space, interval, steward and the settings of its kind (administrators)", Handler: http.HandlerFunc(h.addConnector), Response: site.Connector{}, Request: site.Connector{}},
+		{Method: http.MethodPut, Pattern: "/api/connectors/{id}", Summary: "Change a connector's settings; its ID stays (administrators)", Handler: http.HandlerFunc(h.setConnector), Response: site.Connector{}, Request: site.Connector{}},
 		{Method: http.MethodDelete, Pattern: "/api/connectors/{id}", Summary: "Remove a connector; the entries it wrote stay, with their origin (administrators)", Handler: http.HandlerFunc(h.removeConnector)},
-		{Method: http.MethodPost, Pattern: "/api/connectors/{id}/run", Summary: "Run a connector now, in the background; dryRun reports what it would change without writing; full reads in full a source that is otherwise read for what changed (administrators)", Handler: http.HandlerFunc(h.runConnector)},
-		{Method: http.MethodPost, Pattern: "/api/connectors/{id}/release", Summary: "Cut over from an Atlassian import: its items become ordinary items people change, and its schedule is turned off (administrators)", Handler: http.HandlerFunc(h.releaseConnector)},
-		{Method: http.MethodGet, Pattern: "/api/connectors/{id}/openapi", Summary: "The lists an API description at url (OpenAPI 3 or Swagger 2.0, JSON or YAML) offers, each as the settings of a JSON source; the connector's credential is sent (administrators)", Handler: http.HandlerFunc(h.connectorOpenAPI)},
-		{Method: http.MethodGet, Pattern: "/api/connectors/{id}/formats", Summary: "The resource formats a CKAN source's data sets use, with how many data sets use each, to choose the interfaces from; baseURL and organizations as typed, else as saved (administrators)", Handler: http.HandlerFunc(h.connectorFormats)},
+		{Method: http.MethodPost, Pattern: "/api/connectors/{id}/run", Summary: "Run a connector now, in the background; dryRun reports what it would change without writing; full reads in full a source that is otherwise read for what changed (administrators)", Handler: http.HandlerFunc(h.runConnector), Request: runConnectorRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/connectors/{id}/release", Summary: "Cut over from an Atlassian import: its items become ordinary items people change, and its schedule is turned off (administrators)", Handler: http.HandlerFunc(h.releaseConnector), Response: releaseConnectorAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/connectors/{id}/openapi", Summary: "The lists an API description at url (OpenAPI 3 or Swagger 2.0, JSON or YAML) offers, each as the settings of a JSON source; the connector's credential is sent (administrators)", Handler: http.HandlerFunc(h.connectorOpenAPI), Response: connector.Description{}},
+		{Method: http.MethodGet, Pattern: "/api/connectors/{id}/formats", Summary: "The resource formats a CKAN source's data sets use, with how many data sets use each, to choose the interfaces from; baseURL and organizations as typed, else as saved (administrators)", Handler: http.HandlerFunc(h.connectorFormats), Response: connectorFormatsAnswer{}},
 	}
 }
 
@@ -244,11 +244,7 @@ func (h authHandlers) runConnector(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		DryRun bool `json:"dryRun"`
-		// Full reads the source in full, not only what changed (ADR-0140).
-		Full bool `json:"full"`
-	}
+	var req runConnectorRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return

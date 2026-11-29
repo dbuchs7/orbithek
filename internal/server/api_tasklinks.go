@@ -20,10 +20,10 @@ import (
 func taskLinkRoutes(d Deps) []Route {
 	h := taskLinkHandlers{authHandlers: authHandlers{d: d}}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/engines/{id}/task-links", Summary: "An engine's task links: whether they are switched on, their rules, the variable of the credential the open tasks are listed with and whether it is set, and the last round's report (administrators; ADR-0151)", Handler: http.HandlerFunc(h.get)},
-		{Method: http.MethodPut, Pattern: "/api/engines/{id}/task-links", Summary: "Set an engine's task links: whether they are switched on and their rules, each a filter by processes, elements and groups, a space and a type with a workflow, labels, a date field for the due date and the finished states of a completed and a cancelled task (administrators; ADR-0151)", Handler: http.HandlerFunc(h.set)},
-		{Method: http.MethodGet, Pattern: "/api/engines/{id}/tasks-read", Summary: "When the engine's tasks were last read in full, and whether that is so long ago that its linked tasks may be out of date (ADR-0151)", Handler: http.HandlerFunc(h.fresh)},
-		{Method: http.MethodPost, Pattern: "/api/engines/{id}/task-links/run", Summary: "Run a round of an engine's task links now and answer its report; with dry=true, report what it would do and change nothing (administrators; ADR-0151)", Handler: http.HandlerFunc(h.run)},
+		{Method: http.MethodGet, Pattern: "/api/engines/{id}/task-links", Summary: "An engine's task links: whether they are switched on, their rules, the variable of the credential the open tasks are listed with and whether it is set, and the last round's report (administrators; ADR-0151)", Handler: http.HandlerFunc(h.get), Response: taskLinksJSON{}},
+		{Method: http.MethodPut, Pattern: "/api/engines/{id}/task-links", Summary: "Set an engine's task links: whether they are switched on and their rules, each a filter by processes, elements and groups, a space and a type with a workflow, labels, a date field for the due date and the finished states of a completed and a cancelled task (administrators; ADR-0151)", Handler: http.HandlerFunc(h.set), Response: taskLinksJSON{}, Request: site.TaskLinks{}},
+		{Method: http.MethodGet, Pattern: "/api/engines/{id}/tasks-read", Summary: "When the engine's tasks were last read in full, and whether that is so long ago that its linked tasks may be out of date (ADR-0151)", Handler: http.HandlerFunc(h.fresh), Response: freshAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/engines/{id}/task-links/run", Summary: "Run a round of an engine's task links now and answer its report; with dry=true, report what it would do and change nothing (administrators; ADR-0151)", Handler: http.HandlerFunc(h.run), Response: tasklink.Report{}},
 	}
 }
 
