@@ -1,5 +1,5 @@
 // The parts of a directory field that work without a browser
-// (ADR-draft-the-shop-shows-one-order-and-searches-directories): which
+// (ADR-0279): which
 // fields of a form search a directory, the form as the stock viewer draws
 // it, what a search says about the other fields, and how the IDs chosen
 // take the place of the labels the form submitted.

@@ -3193,7 +3193,7 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 /* An entry of the trash in its last days (ADR-0276). */
 .trash-soon { color: var(--danger); font-weight: 600; }
 
-/* A field that searches a directory (ADR-draft-the-shop-shows-one-order-and-searches-directories). */
+/* A field that searches a directory (ADR-0279). */
 .dirfield { position: relative; }
 .dirfield-list { list-style: none; margin: 4px 0 0; padding: 4px; max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .dirfield-list li { padding: 6px 8px; border-radius: 6px; cursor: pointer; }

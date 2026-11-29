@@ -7693,7 +7693,7 @@ function webSource() {
       answer = null;
     }
 
-    step("shop: an order form searches the engine's directory, the order carries the ID chosen, and an order has an address of its own (ADR-draft-the-shop-shows-one-order-and-searches-directories)");
+    step("shop: an order form searches the engine's directory, the order carries the ID chosen, and an order has an address of its own (ADR-0279)");
     {
       await page.goto(base + "/#/shop?engine=atlas");
       // Connected for tasks alone so far, or not at all: the shop asks for

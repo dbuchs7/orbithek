@@ -22,7 +22,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - A room's administrators set how long its own trash keeps items — as the site does, for a period of its own, or until someone deletes them — and an entry is marked in its last days, with a notice on the room's page. **API:** `GET` and `PUT /api/spaces/{space}/trash/retention`; entries of `GET /api/spaces/{space}/trash` carry `until` and `soon` (ADR-0276).
 - A list holds lists: Tab and Shift+Tab move a list item or a task a level, up to six; Markdown, imported pages and the PDF, Word and Markdown exports keep the levels. **API:** a list item or a task may carry `indent` (ADR-0271).
 - A master key protects the keys at rest: with `OT_MASTER_KEY` or `OT_MASTER_KEY_FILE` every item's key is stored encrypted, and the data directory does not open without it; `orbithek master-key` makes one (ADR-0272). A backup made by the server is read with its passphrase alone, also under a master key (ADR-0274).
-- The shop draws order forms with a field that searches the engine's directory: matches are listed while typing, and the order carries the ID chosen. An order opens alone at an address of its own (ADR-draft-the-shop-shows-one-order-and-searches-directories).
+- The shop draws order forms with a field that searches the engine's directory: matches are listed while typing, and the order carries the ID chosen. An order opens alone at an address of its own (ADR-0279).
 
 ### Changed
 

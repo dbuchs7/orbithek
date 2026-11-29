@@ -278,7 +278,7 @@ function productDialog(ctx, release, it, add) {
       const kinds = form.get("formFields");
       // A field that searches a directory is drawn as a text field with
       // the search attached; the order carries the ID chosen
-      // (ADR-draft-the-shop-shows-one-order-and-searches-directories).
+      // (ADR-0279).
       const searching = directoryFields(schema.schema);
       const drawn = asTextFields(schema.schema);
       const own = engineOnly(drawn, (type) => Boolean(type && kinds.get(type)));
@@ -322,7 +322,7 @@ function productDialog(ctx, release, it, add) {
 
 // ordersTab lists one's orders, or shows the one the address names: an
 // order has an address of its own, to come back to and to pass on
-// (ADR-draft-the-shop-shows-one-order-and-searches-directories).
+// (ADR-0279).
 async function ordersTab(ctx) {
   const ordersHref = "#/shop?" + new URLSearchParams({ engine: ctx.engine, tab: "orders" }).toString();
   const orderHref = (id) => ordersHref + "&order=" + enc(id);

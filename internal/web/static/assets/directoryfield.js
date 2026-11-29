@@ -1,5 +1,5 @@
 // A field of an order form that searches a directory at the engine
-// (ADR-draft-the-shop-shows-one-order-and-searches-directories): the
+// (ADR-0279): the
 // engine's form marks it with atlasDataSource, and its own app draws it
 // as a search. Here the form is drawn by the stock form-js viewer, which
 // knows no such field, so the field is drawn as a text field and the
