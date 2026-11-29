@@ -322,7 +322,7 @@ func TestAnErasedPassagesKeyIsDestroyed(t *testing.T) {
 	noErr(t, db.Close())
 
 	// A crash between the erasure and the key's destruction leaves the key.
-	kr, err := openKeyring(dir)
+	kr, err := openKeyring(dir, MasterKeys{})
 	noErr(t, err)
 	data, err := json.Marshal(keyRecord{Add: map[item.ID][]byte{key: saved}})
 	noErr(t, err)

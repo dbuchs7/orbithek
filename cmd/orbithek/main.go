@@ -74,6 +74,7 @@ Commands:
   import       import spaces from another product (ADR-0023)
   healthcheck  exit 0 if a running server answers its liveness probe
   mcp          serve the MCP tools of a running server on stdin and stdout
+  master-key   print a new master key for the keys file (OT_MASTER_KEY)
   version      print the version
 
 Run "orbithek <command> -h" for the flags of a command.
@@ -103,6 +104,16 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return healthcheck(ctx, args, stderr)
 	case "mcp":
 		return mcpStdio(ctx, args, stdin, stdout, stderr)
+	case "master-key":
+		// A new master key for the keys file, to be kept apart from the
+		// data directory (ADR-draft-a-master-key-protects-the-keys-file).
+		k, err := storage.NewMasterKey()
+		if err != nil {
+			fmt.Fprintln(stderr, "master-key:", err)
+			return 1
+		}
+		fmt.Fprintln(stdout, k)
+		return 0
 	case "version":
 		fmt.Fprintln(stdout, buildinfo.Get())
 		return 0
@@ -195,6 +206,14 @@ func serve(ctx context.Context, args []string, stderr io.Writer) int {
 	}
 	if rec.Shredded > 0 {
 		log.Info("destroyed leftover item keys", "keys", rec.Shredded)
+	}
+	switch {
+	case rec.MasterKey != "" && rec.Rewrapped > 0:
+		log.Info("the keys file is protected by the master key now", "master", rec.MasterKey, "keys", rec.Rewrapped)
+	case rec.MasterKey != "":
+		log.Info("the keys file is protected by a master key", "master", rec.MasterKey)
+	case rec.Rewrapped > 0:
+		log.Warn("the master key was taken off the keys file: item keys are stored as they are", "keys", rec.Rewrapped)
 	}
 	log.Info("data directory open", "dir", *dataDir, "events", rec.Events)
 
