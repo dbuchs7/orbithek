@@ -8,6 +8,11 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ## Unreleased
 
+### Security
+
+- Asking for an account is answered the same whether the username is free or in use, so the sign-in page tells nobody who has an account; a request for a username in use is not kept and is noted in the audit trail. **API:** `POST /api/signup` no longer answers 409 (ADR-0278).
+- An SVG uploaded as a logo, a start picture or a room's icon must be a drawing: one with a script, an event handler, foreign content, a document type or a reference to something outside itself is refused. Pictures already stored are served in a sandbox as before.
+
 ### Added
 
 - An item changes its type and stays the item: **Change type…** on its page, `PUT /api/items/{ref}/type` and the MCP tools `plan_type_change` and `change_type` (ADR-0267, #454). A change is refused when the new type's workflow lacks the item's state (ADR-0273).

@@ -19,7 +19,7 @@ func accountRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/signup", Summary: "Whether one may ask for an account at the sign-in page", Access: Public, Handler: http.HandlerFunc(h.signupOpen)},
-		{Method: http.MethodPost, Pattern: "/api/signup", Summary: "Ask for an account: username, password, mail address and a note; an administrator decides", Access: Public, Handler: http.HandlerFunc(h.signup)},
+		{Method: http.MethodPost, Pattern: "/api/signup", Summary: "Ask for an account: username, password, mail address and a note; an administrator decides. The answer is the same whether the username is free or taken; a request for a taken username is not kept", Access: Public, Handler: http.HandlerFunc(h.signup)},
 		{Method: http.MethodGet, Pattern: "/api/account-requests", Summary: "The account requests waiting for a decision (administrators)", Handler: http.HandlerFunc(h.listRequests)},
 		{Method: http.MethodPost, Pattern: "/api/account-requests/{id}/approve", Summary: "Approve an account request: the account is created (administrators)", Handler: http.HandlerFunc(h.approveRequest)},
 		{Method: http.MethodDelete, Pattern: "/api/account-requests/{id}", Summary: "Reject an account request (administrators)", Handler: http.HandlerFunc(h.rejectRequest)},
@@ -87,7 +87,12 @@ func (h authHandlers) signup(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, auth.ErrInvalid):
 		writeError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, auth.ErrExists):
-		writeError(w, http.StatusConflict, "username taken")
+		// The answer is that of a request recorded, so that asking tells
+		// nobody which usernames exist
+		// (ADR-0278). No
+		// request is kept; the audit trail says what was asked.
+		h.record(audit.Entry{Event: audit.AccountRequested, Addr: addr, Detail: map[string]string{"username": req.Username, "outcome": "username taken, nothing recorded"}})
+		writeJSON(w, http.StatusAccepted, map[string]string{"status": "pending"})
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "request not recorded")
 	default:

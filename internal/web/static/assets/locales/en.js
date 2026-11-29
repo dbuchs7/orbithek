@@ -1891,7 +1891,7 @@ export default {
   "signup.reason": "Note",
   "signup.reasonHint": "Who you are and what you need the account for",
   "signup.submit": "Send request",
-  "signup.sent": "Your request was sent. An administrator decides on it; once it is approved, you can sign in with the username and password you chose.",
+  "signup.sent": "Your request was sent. An administrator decides on it; once it is approved, you can sign in with the username and password you chose. If the username is already in use, the request is not kept; ask the administration if you hear nothing.",
   "signup.back": "Back to sign-in",
   "requests.title": "Account requests",
   "requests.help": "People may ask for an account at the sign-in page. Each request waits here until an administrator approves it, which creates the account with the password the requester chose, or rejects it.",

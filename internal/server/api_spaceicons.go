@@ -106,6 +106,12 @@ func readIcon(w http.ResponseWriter, r *http.Request) ([]byte, string, bool) {
 		writeError(w, http.StatusBadRequest, fmt.Sprintf("this file is %s; an icon is PNG, JPEG, GIF, WebP or SVG", mediaType))
 		return nil, "", false
 	}
+	if mediaType == "image/svg+xml" {
+		if err := checkSVG(data); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return nil, "", false
+		}
+	}
 	return data, mediaType, true
 }
 
