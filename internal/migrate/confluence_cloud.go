@@ -7,8 +7,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/dbuchs7/orbithek/internal/item"
 )
 
 // ConfluenceCloud reads spaces and pages from a Confluence Cloud site
@@ -100,6 +104,29 @@ func (c ConfluenceCloud) Read(ctx context.Context, spaceKeys []string) (Snapshot
 type cloudReader struct {
 	site     cloudSite
 	problems []Problem
+	// refused names the lists of a page the site did not answer, each
+	// reported once.
+	refused map[string]bool
+}
+
+// list reads a list that belongs to a page — its comments, files or
+// versions. A site that refuses or does not know the list does not stop
+// the import: it is said once, and the pages come without it.
+func (r *cloudReader) list(ctx context.Context, what, path string, fn func(json.RawMessage) error) error {
+	if r.refused[what] {
+		return nil
+	}
+	err := r.each(ctx, path, fn)
+	var se statusError
+	if errors.As(err, &se) && (se.code == http.StatusNotFound || se.code == http.StatusForbidden || se.code == http.StatusUnauthorized) {
+		if r.refused == nil {
+			r.refused = map[string]bool{}
+		}
+		r.refused[what] = true
+		r.problem("confluence", "the site does not answer the %s of pages (status %d); none are imported", what, se.code)
+		return nil
+	}
+	return err
 }
 
 func (r *cloudReader) get(ctx context.Context, path string, v any) error {
@@ -150,11 +177,137 @@ func (r *cloudReader) page(ctx context.Context, space string, raw json.RawMessag
 	for _, a := range append(read, edit...) {
 		users[a] = true
 	}
-	return SrcPage{
+	out := SrcPage{
 		ID: p.ID, Space: space, Title: p.Title, Parent: parent, Body: p.Body.Storage.Value,
 		ReadAllowList: read, EditAllowList: edit,
 		Version: strconv.Itoa(p.Version.Number), Raw: string(raw),
-	}, nil
+	}
+	if err := r.said(ctx, &out, space, users); err != nil {
+		return SrcPage{}, err
+	}
+	return out, nil
+}
+
+// cloudVersion is who made a version of a page, a comment or a file, and
+// when.
+type cloudVersion struct {
+	Number    int    `json:"number"`
+	CreatedAt string `json:"createdAt"`
+	AuthorID  string `json:"authorId"`
+	Message   string `json:"message"`
+}
+
+func cloudTime(s string) time.Time {
+	t, _ := time.Parse(time.RFC3339Nano, s)
+	return t.UTC()
+}
+
+// each reads every page of a list of the v2 API and hands its results on.
+func (r *cloudReader) each(ctx context.Context, path string, fn func(json.RawMessage) error) error {
+	for next := path; next != ""; {
+		var chunk struct {
+			Results []json.RawMessage `json:"results"`
+			Links   struct {
+				Next string `json:"next"`
+			} `json:"_links"`
+		}
+		if err := r.get(ctx, next, &chunk); err != nil {
+			return err
+		}
+		for _, raw := range chunk.Results {
+			if err := fn(raw); err != nil {
+				return err
+			}
+		}
+		next = chunk.Links.Next
+	}
+	return nil
+}
+
+// said reads what people said below a page, attached to it and how it
+// changed (ADR-0280): its
+// footer comments, its attachments and its versions.
+func (r *cloudReader) said(ctx context.Context, p *SrcPage, space string, users map[string]bool) error {
+	ref := "confluence page " + p.ID + " (" + p.Title + ")"
+	base := "/wiki/api/v2/pages/" + url.PathEscape(p.ID)
+	limit := "limit=" + strconv.Itoa(pageLimit)
+	err := r.list(ctx, "comments", base+"/footer-comments?body-format=storage&"+limit, func(raw json.RawMessage) error {
+		var c struct {
+			ID      string       `json:"id"`
+			Version cloudVersion `json:"version"`
+			Body    struct {
+				Storage struct {
+					Value string `json:"value"`
+				} `json:"storage"`
+			} `json:"body"`
+		}
+		if err := json.Unmarshal(raw, &c); err != nil {
+			return fmt.Errorf("confluence cloud: reading a comment of page %s: %w", p.ID, err)
+		}
+		doc, problems := ConvertStorage(c.Body.Storage.Value, space, noResolver{})
+		for _, msg := range problems {
+			r.problem(ref, "comment %s: %s", c.ID, msg)
+		}
+		var lines []string
+		for _, b := range doc.Blocks {
+			if t := strings.TrimSpace(b.Text); t != "" {
+				lines = append(lines, t)
+			}
+		}
+		if len(lines) == 0 {
+			return nil
+		}
+		if c.Version.AuthorID != "" {
+			users[c.Version.AuthorID] = true
+		}
+		p.Comments = append(p.Comments, SrcComment{ID: c.ID, Author: c.Version.AuthorID, Created: cloudTime(c.Version.CreatedAt), Body: strings.Join(lines, "\n\n")})
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	err = r.list(ctx, "attachments", base+"/attachments?"+limit, func(raw json.RawMessage) error {
+		var a struct {
+			ID       string `json:"id"`
+			Title    string `json:"title"`
+			FileSize int64  `json:"fileSize"`
+			Download string `json:"downloadLink"`
+		}
+		if err := json.Unmarshal(raw, &a); err != nil {
+			return fmt.Errorf("confluence cloud: reading an attachment of page %s: %w", p.ID, err)
+		}
+		if a.Download == "" {
+			r.problem(ref, "attachment %q has no address to read it from; it is not imported", a.Title)
+			return nil
+		}
+		// The link is a path below the wiki.
+		link := a.Download
+		if strings.HasPrefix(link, "/") && !strings.HasPrefix(link, "/wiki/") {
+			link = "/wiki" + link
+		}
+		p.Attachments = append(p.Attachments, SrcAttachment{ID: a.ID, Name: a.Title, Size: a.FileSize, URL: link})
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	err = r.list(ctx, "versions", base+"/versions?"+limit, func(raw json.RawMessage) error {
+		var v cloudVersion
+		if err := json.Unmarshal(raw, &v); err != nil {
+			return fmt.Errorf("confluence cloud: reading a version of page %s: %w", p.ID, err)
+		}
+		what := "version " + strconv.Itoa(v.Number)
+		if m := strings.TrimSpace(v.Message); m != "" {
+			what += ": " + m
+		}
+		if v.AuthorID != "" {
+			users[v.AuthorID] = true
+		}
+		p.History = append(p.History, SrcChange{At: cloudTime(v.CreatedAt), Author: v.AuthorID, What: what})
+		return nil
+	})
+	slices.SortStableFunc(p.History, func(a, b SrcChange) int { return a.At.Compare(b.At) })
+	return err
 }
 
 // restriction returns the accounts a page restricts an operation to, or
@@ -209,3 +362,11 @@ func (r *cloudReader) restriction(ctx context.Context, pageID, op, ref string) (
 func (r *cloudReader) problem(source, format string, args ...any) {
 	r.problems = append(r.problems, Problem{Source: source, Message: fmt.Sprintf(format, args...)})
 }
+
+// noResolver resolves nothing: the text of a comment keeps its links as
+// they read.
+type noResolver struct{}
+
+func (noResolver) Page(string, string) (item.ID, bool) { return "", false }
+func (noResolver) Issue(string) (item.ID, bool)        { return "", false }
+func (noResolver) User(string) (string, bool)          { return "", false }

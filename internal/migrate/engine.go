@@ -453,6 +453,7 @@ func (e *engine) issueContent(is SrcIssue) {
 		}
 	}
 	e.commitBody(ref, it, doc)
+	e.comments(ref, it, "Jira", is.Comments)
 
 	existing := e.s.Relations(it.ID, item.Outgoing)
 	for _, l := range is.Links {
@@ -519,6 +520,7 @@ func (e *engine) pageContent(p SrcPage) {
 		}
 	}
 	e.commitBody(ref, it, doc)
+	e.comments(ref, it, "Confluence", p.Comments)
 
 	reported := map[string]bool{}
 	for _, a := range append(slices.Clone(p.ReadAllowList), p.EditAllowList...) {
@@ -576,5 +578,74 @@ func (e *engine) reportRemoved() {
 			continue
 		}
 		e.problem(o.System+" "+it.Key, "was removed in the source; it is kept here and must be trashed by a person if no longer needed")
+	}
+}
+
+// whoOf names a source account for a reader: its name where the source
+// told it, else the local account it is mapped to, else the account
+// itself. A placeholder no one holds is no name.
+func whoOf(m Mapping, account, name string) string {
+	switch p := m.Users[account]; {
+	case strings.TrimSpace(name) != "":
+		return name
+	case p != "" && !strings.HasPrefix(p, "external:"):
+		return p
+	case account != "":
+		return account
+	}
+	return "someone"
+}
+
+func (e *engine) who(account, name string) string { return whoOf(e.m, account, name) }
+
+// commentMark is the end of the first line of an imported comment: by it
+// a later run finds the comment again.
+func commentMark(system, id string) string { return system + " comment " + id }
+
+// commentText is an imported comment as it is kept: a line that says who
+// wrote it in the source, when, and which comment it is, then its text.
+// The comment itself is written by the import, now; the store's history
+// says what happened here, and is not made to say what happened elsewhere
+// (ADR-0280).
+func (e *engine) commentText(system string, c SrcComment) string {
+	when := "at an unknown time"
+	if !c.Created.IsZero() {
+		when = c.Created.UTC().Format("2006-01-02 15:04") + " UTC"
+	}
+	return e.who(c.Author, c.AuthorName) + " · " + when + " · " + commentMark(system, c.ID) + "\n\n" + c.Body
+}
+
+// comments writes the source's comments on an item, oldest first: a new
+// one is added, one whose text changed in the source is edited, one that
+// is there already is left. A comment removed in the source stays (D8).
+func (e *engine) comments(ref string, it item.Item, system string, list []SrcComment) {
+	list = slices.Clone(list)
+	slices.SortStableFunc(list, func(a, b SrcComment) int { return a.Created.Compare(b.Created) })
+	for _, c := range list {
+		want := e.commentText(system, c)
+		mark := commentMark(system, c.ID)
+		var have *item.Comment
+		for i := range it.Comments {
+			first, _, _ := strings.Cut(it.Comments[i].Text, "\n")
+			if !it.Comments[i].Deleted && strings.HasSuffix(first, " · "+mark) {
+				have = &it.Comments[i]
+				break
+			}
+		}
+		switch {
+		case have == nil:
+			if _, err := e.s.AddComment(e.opt.Actor, it.ID, want); err != nil {
+				e.problem(ref, "comment %s not imported: %v", c.ID, err)
+				continue
+			}
+		case have.Text != want:
+			if err := e.s.EditComment(e.opt.Actor, it.ID, have.ID, want); err != nil {
+				e.problem(ref, "comment %s not updated: %v", c.ID, err)
+				continue
+			}
+		default:
+			continue
+		}
+		e.touched(ref, true)
 	}
 }

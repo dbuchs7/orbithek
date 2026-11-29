@@ -760,6 +760,13 @@ function atlassianSource() {
     res.setHeader("Content-Type", "application/json");
     if (path === "/wiki/api/v2/spaces") res.end(JSON.stringify({ results: [{ id: "7", key: "ENG", name: "Engineering" }] }));
     else if (path === "/wiki/api/v2/pages") res.end(JSON.stringify({ results: [page("1", "Handbook", ""), page("2", "On call", "1")] }));
+    // What was said below the handbook and attached to it, and its versions
+    // (ADR-0280).
+    else if (path === "/wiki/api/v2/pages/1/footer-comments") res.end(JSON.stringify({ results: [{ id: "c1", version: { createdAt: "2026-10-02T08:00:00.000Z", authorId: "acc-anna" }, body: { storage: { value: "<p>Please add the on-call rota.</p>" } } }] }));
+    else if (path === "/wiki/api/v2/pages/1/attachments") res.end(JSON.stringify({ results: [{ id: "att1", title: "rota.csv", fileSize: 9, downloadLink: "/download/attachments/1/rota.csv" }] }));
+    else if (path === "/wiki/api/v2/pages/1/versions") res.end(JSON.stringify({ results: [{ number: 1, createdAt: "2026-10-01T12:00:00.000Z", authorId: "acc-anna", message: "First" }] }));
+    else if (path === "/wiki/download/attachments/1/rota.csv") { res.setHeader("Content-Type", "text/csv"); res.end("mon,anna\n"); }
+    else if (path.startsWith("/wiki/api/v2/pages/")) res.end(JSON.stringify({ results: [] }));
     else if (path.startsWith("/wiki/rest/api/content/")) res.end(JSON.stringify({ restrictions: { user: { results: [] }, group: { results: [] } } }));
     else {
       res.statusCode = 404;
@@ -5843,6 +5850,10 @@ function webSource() {
     await page.goto(base + "/#/item/" + handbook.key);
     await page.waitForSelector(".item-main :text('Handbook of the engineers.')");
     await page.waitForSelector("text=read-only here until the cut-over");
+    // The comment and the file of the source came along, and its history as a file.
+    await page.waitForSelector("text=Please add the on-call rota.");
+    await page.waitForSelector("text=rota.csv");
+    await page.waitForSelector("text=History in Confluence.md"); // the import's history file (ADR-0023)
     check(await page.$("#edit") === null, "a page kept in step is not edited here");
     await page.goto(base + "/#/admin");
     await page.click("#connector-list tr[data-connector='acme'] button");

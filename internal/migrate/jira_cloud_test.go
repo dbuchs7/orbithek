@@ -19,6 +19,8 @@ import (
 type fakeJira struct {
 	t      *testing.T
 	issues []map[string]any
+	// extra answers what the reader asks beyond the parts below.
+	extra http.HandlerFunc
 }
 
 func (f *fakeJira) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -100,6 +102,8 @@ func (f *fakeJira) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			res["nextPageToken"] = fmt.Sprint(i + 1)
 		}
 		answer(res)
+	case f.extra != nil:
+		f.extra(w, r)
 	default:
 		http.NotFound(w, r)
 	}

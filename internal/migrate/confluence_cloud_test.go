@@ -24,6 +24,12 @@ type fakeConfluence struct {
 	broken   map[string]bool           // page ID + "/" + operation -> answer 404
 	limited  atomic.Int32              // 429 answers still to give
 	calls    atomic.Int32
+	// lists are the comments, attachments and versions of pages, by page
+	// ID + "/" + the list's name in the address; missing: none. refuse
+	// names lists answered 404, files what a download path answers.
+	lists  map[string][]map[string]any
+	refuse map[string]bool
+	files  map[string]string
 }
 
 func (f *fakeConfluence) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -59,6 +65,19 @@ func (f *fakeConfluence) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			res["_links"] = map[string]any{"next": fmt.Sprintf("/wiki/api/v2/pages?space-id=77&body-format=storage&cursor=%d", end)}
 		}
 		answer(res)
+	case strings.HasPrefix(r.URL.Path, "/wiki/api/v2/pages/"):
+		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/wiki/api/v2/pages/"), "/")
+		if len(parts) != 2 || f.refuse[parts[1]] {
+			http.NotFound(w, r)
+			return
+		}
+		list := f.lists[parts[0]+"/"+parts[1]]
+		if list == nil {
+			list = []map[string]any{}
+		}
+		answer(map[string]any{"results": list, "_links": map[string]any{}})
+	case f.files[r.URL.Path] != "":
+		_, _ = w.Write([]byte(f.files[r.URL.Path]))
 	case strings.HasPrefix(r.URL.Path, "/wiki/rest/api/content/"):
 		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/wiki/rest/api/content/"), "/")
 		key := parts[0] + "/" + parts[len(parts)-1]
