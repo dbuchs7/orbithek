@@ -584,7 +584,7 @@ type eventJSON struct {
 	// Labels are the item's labels after a LabelsSet (ADR-0044).
 	Labels []string `json:"labels,omitempty"`
 	// Type and FromType are the type an item changed to and the one it
-	// was of (ItemRetyped, ADR-draft-an-item-changes-its-type).
+	// was of (ItemRetyped, ADR-0267).
 	Type     string `json:"type,omitempty"`
 	FromType string `json:"fromType,omitempty"`
 }

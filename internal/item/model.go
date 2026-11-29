@@ -680,7 +680,7 @@ const (
 	// or clears it: Order names the items in their order (ADR-0204).
 	ItemsOrdered EventKind = "ItemsOrdered"
 	// ItemRetyped changes the type an item is of
-	// (ADR-draft-an-item-changes-its-type): TypeName and TypeVersion are
+	// (ADR-0267): TypeName and TypeVersion are
 	// the new type, FromType the one it was of, Props every property it
 	// holds from then on and To its state, empty without a workflow.
 	ItemRetyped EventKind = "ItemRetyped"

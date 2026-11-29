@@ -242,7 +242,7 @@ import (
 //     its type, the event naming the new type in typeName and
 //     typeVersion, the properties the item holds from then on in props,
 //     sealed content, and its state in to
-//     (ADR-draft-an-item-changes-its-type).
+//     (ADR-0267).
 //     Versions 1 to 74 are still read; their items keep their types.
 const CodecVersion = 75
 

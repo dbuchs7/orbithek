@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// An item changes its type (ADR-draft-an-item-changes-its-type): a page
+// An item changes its type (ADR-0267): a page
 // becomes a decision, a task a bug. The item stays the item — its ID, key,
 // place, text, files, comments, labels, relations and history are kept —
 // and one event records the type it is of from then on, the properties it

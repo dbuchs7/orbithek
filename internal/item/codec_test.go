@@ -1971,7 +1971,7 @@ func searchBlockLog(t *testing.T) []Event {
 
 // retypeLog changes a task into a decision, so the golden files pin the
 // kind ItemRetyped and the field fromType
-// (ADR-draft-an-item-changes-its-type).
+// (ADR-0267).
 func retypeLog(t *testing.T) []Event {
 	s := setup(t)
 	noErr(t, s.GrantRole("admin", "PLAT", "anna", Editor))

@@ -7,7 +7,7 @@ import (
 
 // An item changes its type through the API: the plan tells what it does,
 // the change keeps what the new type takes, and the history names both
-// types (ADR-draft-an-item-changes-its-type).
+// types (ADR-0267).
 func TestAnItemChangesItsTypeThroughTheAPI(t *testing.T) {
 	w := newWorld(t)
 	b := w.bert

@@ -1,4 +1,4 @@
-# ADR-DRAFT: An item changes its type and stays the item
+# ADR-0267: An item changes its type and stays the item
 
 - **Status:** Proposed
 - **Implementation:** Partial

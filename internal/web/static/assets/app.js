@@ -5430,7 +5430,7 @@ async function itemView(ref, params = new URLSearchParams()) {
     // Offered only to whoever may create somewhere: a copy needs a room to go to.
     spaces.some((sp) => mayEdit(sp.role)) ? h("button", { type: "button", id: "item-copy", text: t("copy.open"), onclick: () => relocateForm(relocate, item, "copy", spaces, status) }) : null,
     canEdit ? h("button", { type: "button", id: "item-move", text: t("move.open"), onclick: () => relocateForm(relocate, item, "move", spaces, status) }) : null,
-    // An item changes its type and stays itself (ADR-draft-an-item-changes-its-type).
+    // An item changes its type and stays itself (ADR-0267).
     canEdit && !item.linked && !KEPT_TYPES.includes(item.type) ? h("button", { type: "button", id: "item-retype", text: t("retype.open"), onclick: () => retypeForm(relocate, item).catch((err) => say(status, errorBox(err))) }) : null,
     canEdit ? h("button", { type: "button", id: "item-collect", text: t("topic.addTo"), onclick: () => addToCollection(item, path, status) }) : null,
   ] : [];
@@ -5523,7 +5523,7 @@ async function relocateForm(box, item, mode, spaces, status) {
 
 // KEPT_TYPES are the types whose items keep their type and that no item
 // changes to, as the server's keptTypes
-// (ADR-draft-an-item-changes-its-type).
+// (ADR-0267).
 const KEPT_TYPES = ["folder", "collection", "weblink", "daily-note", "topic", "shop-catalogue", "shop-product"];
 
 // retypeForm changes an item's type: it names the type, shows what the
