@@ -375,6 +375,12 @@ function engineSource() {
   // This server connected by one approval (ADR-0152): its system grant, its
   // tokens, and the client assertions the engine accepted.
   const system = { grant: null, access: new Set(), refresh: new Set(), assertions: 0, jtis: new Set(), silent: 0 };
+  // The shop (ADR-0251): the directory an order form searches, the
+  // searches it was asked, and the orders placed.
+  const shop = { orders: [], queries: [], people: [
+    { value: "u-31", label: "Anna Müller", description: "anna.mueller@example.org", details: { office: "Bern" } },
+    { value: "u-32", label: "Andrea Keller", description: "andrea.keller@example.org", details: { office: "Zürich" } },
+    { value: "u-33", label: "Beat Schneider", description: "beat.schneider@example.org", details: { office: "Bern" } }] };
   // The client metadata document of a client named by its address.
   const documentOf = async (id) => {
     try {
@@ -446,6 +452,9 @@ function engineSource() {
     const path = req.url.split("?")[0];
     if (path === "/.well-known/oauth-protected-resource/tasks") return json({ resource: self + "/tasks", authorization_servers: [self] });
     if (path === "/.well-known/oauth-protected-resource/system") return json({ resource: self + "/system", authorization_servers: [self] });
+    // A person's shop is a resource of its own, granted by the same
+    // authorization server (ADR-0251).
+    if (path === "/.well-known/oauth-protected-resource/shop") return json({ resource: self + "/shop", authorization_servers: [self] });
     if (path === "/.well-known/oauth-authorization-server") {
       return json({ issuer: self, authorization_endpoint: self + "/oauth/authorize", token_endpoint: self + "/oauth/token", revocation_endpoint: self + "/oauth/revoke",
         code_challenge_methods_supported: ["S256"], token_endpoint_auth_methods_supported: ["client_secret_post"] });
@@ -464,7 +473,8 @@ function engineSource() {
         grants.codes.set(code, { challenge: q.get("code_challenge"), redirect: q.get("redirect_uri"), kind, client: q.get("client_id"), scopes: (q.get("scope") || "").split(" ") });
         back.searchParams.set("code", code);
       };
-      if (q.get("client_id") === "e2e-client" && q.get("resource") === self + "/tasks" && q.get("code_challenge_method") === "S256") {
+      const people = [self + "/tasks", self + "/shop"]; // a grant of the shop reaches the tasks too
+      if (q.get("client_id") === "e2e-client" && people.includes(q.get("resource")) && q.get("code_challenge_method") === "S256") {
         approve("person");
         return redirect();
       }
@@ -475,7 +485,7 @@ function engineSource() {
       documentOf(q.get("client_id") || "").then((doc) => {
         if (!doc || !doc.redirect_uris.includes(q.get("redirect_uri")) || q.get("code_challenge_method") !== "S256") back.searchParams.set("error", "invalid_request");
         else if (q.get("resource") === self + "/system") approve("system");
-        else if (q.get("resource") !== self + "/tasks") back.searchParams.set("error", "invalid_target");
+        else if (!people.includes(q.get("resource"))) back.searchParams.set("error", "invalid_target");
         else if (q.get("prompt") === "none" && !(system.grant?.preconsent && system.grant.client === q.get("client_id"))) back.searchParams.set("error", "consent_required");
         else {
           if (q.get("prompt") === "none") system.silent++;
@@ -538,6 +548,49 @@ function engineSource() {
         json({ taskKey: task.key, assignee: task.assignee || "" });
       });
       return;
+    }
+    // The person's shop (ADR-0251): one catalogue with one product, whose
+    // order form has a field that searches a directory; orders placed are
+    // kept and answered one by one.
+    if (person && path === "/api/v1/shop/catalogs") return json([{ id: "workplace", rank: 1, texts: { en: "IT workplace", de: "IT-Arbeitsplatz" } }]);
+    if (person && path === "/api/v1/catalogs/workplace/releases") {
+      return json([{ id: "rel-1", catalogId: "workplace", includes: {}, options: {},
+        items: [{ id: "laptop", state: "active", texts: { en: "Laptop", de: "Laptop" }, descriptions: { en: "A laptop for the workplace." }, configForm: "laptop-order" }] }]);
+    }
+    if (person && (path === "/api/v1/catalogs/workplace/logo" || path === "/api/v1/catalog-products/laptop/picture")) {
+      res.setHeader("Content-Type", "image/png");
+      return res.end(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
+    }
+    if (person && path === "/api/v1/forms/laptop-order") {
+      return json({ id: "laptop-order", name: "Order a laptop", schema: { type: "default", components: [
+        { type: "textfield", key: "site", label: "Site" },
+        { type: "select", key: "approver", id: "Field_approver", label: "Line manager", validate: { required: true },
+          atlasDataSource: { minSearchLength: 2, filters: [{ field: "site", property: "office" }] } }] } });
+    }
+    if (person && path === "/api/v1/shop/tasks") return json({ tasks: [] });
+    if (person && (path === "/api/v1/shop/releases/rel-1/items/laptop/form-data/approver/query" || path === "/api/v1/orders") && req.method === "POST") {
+      let body = "";
+      req.on("data", (c) => { body += c; });
+      req.on("end", () => {
+        const sent = JSON.parse(body || "{}");
+        if (path === "/api/v1/orders") {
+          const order = { id: "o-" + (shop.orders.length + 1), createdAt: 1795000000 + shop.orders.length, releaseId: sent.releaseId, config: sent.config || {},
+            lines: (sent.items || []).map((itemId) => ({ itemId, status: "running" })) };
+          shop.orders.push(order);
+          return json(order, 201);
+        }
+        shop.queries.push(sent);
+        const term = String(sent.search || "").toLowerCase();
+        json({ items: shop.people.filter((p) => p.label.toLowerCase().split(" ").some((w) => w.startsWith(term))
+          && (!sent.filters?.office || p.details.office === sent.filters.office)), nextCursor: null });
+      });
+      return;
+    }
+    if (person && path === "/api/v1/orders") return json(shop.orders);
+    const oneOrder = /^\/api\/v1\/orders\/([^/]+)$/.exec(path);
+    if (person && oneOrder) {
+      const order = shop.orders.find((o) => o.id === decodeURIComponent(oneOrder[1]));
+      return order ? json(order) : json({ error: "no such order" }, 404);
     }
     if (path === "/api/v1/forms/approve-holidays" && person) {
       return json({ id: "approve-holidays", name: "Approve holidays", schema: { type: "default", components: [
@@ -630,6 +683,7 @@ function engineSource() {
   server.starts = starts;
   server.grants = grants;
   server.system = system;
+  server.shop = shop;
   // A task opens at the engine, or is cancelled there, and the feed says so.
   server.openTask = (task) => { openTasks.push(task); fact("created", task); };
   server.cancelTask = (key) => {
@@ -7637,6 +7691,58 @@ function webSource() {
       await page.waitForSelector("#engine-client-key .notice.success");
       check(await keyOf() !== before, "the document names a new key");
       answer = null;
+    }
+
+    step("shop: an order form searches the engine's directory, the order carries the ID chosen, and an order has an address of its own (ADR-0279)");
+    {
+      await page.goto(base + "/#/shop?engine=atlas");
+      // Connected for tasks alone so far, or not at all: the shop asks for
+      // its own grant, given at the engine without a page here.
+      await page.waitForSelector("#shop-connect-link, #shop-tab-catalogues");
+      if (await page.locator("#shop-connect-link").count()) await page.click("#shop-connect-link");
+      await page.waitForSelector(".shop-tile[data-product=laptop]");
+      await page.click(".shop-tile[data-product=laptop] button");
+      await page.waitForSelector("#shop-dialog input[data-directory=approver]");
+      check(await page.getAttribute("#shop-dialog input[data-directory=approver]", "role") === "combobox", "the directory field is a search");
+      // A text nobody chose from the list is no answer.
+      await page.fill("#shop-dialog input[data-directory=approver]", "Somebody");
+      await page.waitForSelector("#shop-dialog .dirfield-note:has-text('No match.')");
+      await page.click("#shop-add");
+      await page.waitForSelector("#shop-unchosen");
+      check(engine.shop.orders.length === 0 && await page.locator("#shop-dialog").count() === 1, "a typed text is not put in the basket");
+      // Two letters search; the other field the source is bound to narrows it.
+      await page.fill("#shop-dialog input[data-directory=approver]", "an");
+      await page.waitForSelector("#shop-dialog .dirfield-list li[data-value=u-32]");
+      check(await page.locator("#shop-dialog .dirfield-list li").count() === 2, "the engine's matches are listed");
+      await page.fill("#shop-dialog .fjs-form-field-textfield input:not([data-directory])", "Bern");
+      await page.fill("#shop-dialog input[data-directory=approver]", "ann");
+      await page.waitForFunction(() => document.querySelectorAll("#shop-dialog .dirfield-list li").length === 1);
+      check(engine.shop.queries.at(-1).filters?.office === "Bern" && engine.shop.queries.at(-1).search === "ann", "the search says what was typed and the bound field: " + JSON.stringify(engine.shop.queries.at(-1)));
+      await page.keyboard.press("Enter"); // the first match is chosen with the keyboard
+      await page.waitForSelector("#shop-dialog .dirfield-note:has-text('Chosen: Anna Müller')");
+      check(await page.inputValue("#shop-dialog input[data-directory=approver]") === "Anna Müller", "the field shows the label");
+      await page.click("#shop-add");
+      await page.waitForSelector("#shop-dialog", { state: "detached" });
+      await page.click("#shop-place");
+      await page.waitForSelector("#shop-placed");
+      check(engine.shop.orders.length === 1 && engine.shop.orders[0].config.laptop?.approver === "u-31" && engine.shop.orders[0].config.laptop?.site === "Bern",
+        "the order carries the ID chosen, not the label: " + JSON.stringify(engine.shop.orders[0]?.config));
+      // The order has an address of its own.
+      await page.click("#shop-placed a");
+      await page.waitForSelector(".shop-orders [data-order-link=o-1]");
+      await page.click(".shop-orders [data-order-link=o-1]");
+      await page.waitForSelector("#shop-order-back");
+      check(await page.evaluate(() => location.hash) === "#/shop?engine=atlas&tab=orders&order=o-1", "the address names the order");
+      check(await page.locator(".shop-orders > li").count() === 1 && (await page.textContent(".shop-orders [data-order=o-1]")).includes("Laptop"), "the one order is shown with its position");
+      await page.reload();
+      await page.waitForSelector(".shop-orders [data-order=o-1]");
+      await page.click("#shop-order-back a");
+      await page.waitForSelector(".shop-orders [data-order-link=o-1]");
+      // An order that is not one's own is refused in the engine's words.
+      expectedConsole = /status of 404/;
+      await page.goto(base + "/#/shop?engine=atlas&tab=orders&order=o-99");
+      await page.waitForSelector("#shop-body .error");
+      expectedConsole = null;
     }
 
     check(problems.length === 0, problems.join("; "));

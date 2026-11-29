@@ -14,6 +14,8 @@ import { loadForm } from "./engineviews.js";
 import { engineOnly } from "./taskparts.js";
 import { textOf, offered, partsOf, answers, orders as basketOrders, settled, listOf, statuses, lineKey, tasksByLine, tasksOf } from "./shopparts.js";
 import { askConfirm, askText } from "./dialogs.js";
+import { directoryFields, asTextFields, chosenAnswers } from "./directoryparts.js";
+import { attachDirectory } from "./directoryfield.js";
 
 const errorBox = (err) => h("p", { class: "error", role: "alert", text: err instanceof Error ? err.message : String(err) });
 const enc = encodeURIComponent;
@@ -124,7 +126,7 @@ export async function shopView(section, params, { admin = false } = {}) {
   section.replaceChildren(choose,
     h("nav", { class: "tabs", "aria-label": t("shop.title") }, tabLink("catalogues", t("shop.tabCatalogues")), tabLink("orders", t("shop.tabOrders")), tabLink("approvals", t("shop.tabApprovals"))),
     body);
-  const ctx = { engine: st.engine.id, name: st.engine.name, lang: language(), body, admin, reconnect: () => section.replaceChildren(choose, connectCard({ ...st, shop: false, connected: true }, admin)) };
+  const ctx = { engine: st.engine.id, name: st.engine.name, lang: language(), body, admin, order: tab === "orders" ? params.get("order") || "" : "", reconnect: () => section.replaceChildren(choose, connectCard({ ...st, shop: false, connected: true }, admin)) };
   try {
     if (tab === "orders") await ordersTab(ctx);
     else if (tab === "approvals") await approvalsTab(ctx);
@@ -274,17 +276,43 @@ function productDialog(ctx, release, it, add) {
       canvas.replaceChildren();
       form = new Form({ container: canvas });
       const kinds = form.get("formFields");
-      const own = engineOnly(schema.schema, (type) => Boolean(type && kinds.get(type)));
+      // A field that searches a directory is drawn as a text field with
+      // the search attached; the order carries the ID chosen
+      // (ADR-0279).
+      const searching = directoryFields(schema.schema);
+      const drawn = asTextFields(schema.schema);
+      const own = engineOnly(drawn, (type) => Boolean(type && kinds.get(type)));
       if (own.length) {
         form.destroy();
         form = null;
         return canvas.replaceChildren(h("p", { class: "notice", text: t("shop.engineForm", { fields: own.join(", "), engine: ctx.name }) }));
       }
-      await form.importSchema(schema.schema, {});
+      await form.importSchema(drawn, {});
+      const chosen = new Map();
+      const query = (field) => async (body, signal) => {
+        const path = base(ctx.engine) + "/releases/" + enc(release.id) + "/items/" + enc(it.id) + "/form-data/" + enc(field.key) + "/query";
+        const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.engine?.error || data?.error || "HTTP " + res.status);
+        return data || {};
+      };
+      // What the form holds now, with the IDs chosen in place of their labels.
+      const readData = () => chosenAnswers(searching, form._getState?.().data || {}, chosen).data;
+      const inputs = [...canvas.querySelectorAll(".fjs-form-field-textfield input")];
+      for (const field of searching) {
+        const input = inputs.find((el) => field.id && el.id.endsWith("-" + field.id))
+          || inputs.find((el) => el.closest(".fjs-form-field")?.querySelector("label")?.textContent.trim().startsWith(field.label));
+        if (!input) continue;
+        attachDirectory(input, field, { query: query(field), readData, chosen: (pick) => (pick ? chosen.set(field.key, pick) : chosen.delete(field.key)) });
+      }
       addButton(() => {
         const { data, errors } = form.submit();
         if (errors && Object.keys(errors).length) return; // form-js marks the fields
-        put(answers(data));
+        const picked = chosenAnswers(searching, data, chosen);
+        if (picked.unchosen.length) {
+          return status.replaceChildren(h("p", { class: "error", role: "alert", id: "shop-unchosen", text: t("dirfield.unchosen", { fields: picked.unchosen.join(", ") }) }));
+        }
+        put(answers(picked.data));
       });
     } catch (err) {
       canvas.replaceChildren(errorBox(err));
@@ -292,8 +320,14 @@ function productDialog(ctx, release, it, add) {
   })();
 }
 
+// ordersTab lists one's orders, or shows the one the address names: an
+// order has an address of its own, to come back to and to pass on
+// (ADR-0279).
 async function ordersTab(ctx) {
-  const list = listOf(await get(base(ctx.engine) + "/orders"));
+  const ordersHref = "#/shop?" + new URLSearchParams({ engine: ctx.engine, tab: "orders" }).toString();
+  const orderHref = (id) => ordersHref + "&order=" + enc(id);
+  const one = ctx.order ? await get(base(ctx.engine) + "/orders/" + enc(ctx.order)) : null;
+  const list = one ? [one] : listOf(await get(base(ctx.engine) + "/orders"));
   const names = new Map();
   try {
     for (const { release } of await releases(ctx)) for (const it of release.items || []) names.set(it.id, textOf(it.texts, ctx.lang));
@@ -329,10 +363,12 @@ async function ordersTab(ctx) {
   };
   const reload = () => ordersTab(ctx).catch((err) => ctx.body.replaceChildren(errorBox(err)));
   const sorted = [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  ctx.body.replaceChildren(status, h("ul", { class: "shop-orders" }, sorted.map((o) => {
+  ctx.body.replaceChildren(
+    one ? h("p", { id: "shop-order-back" }, h("a", { href: ordersHref, text: t("shop.allOrders") })) : "",
+    status, h("ul", { class: "shop-orders" }, sorted.map((o) => {
     const open = (o.lines || []).some((l) => !settled(l.status));
     return h("li", { class: "card", "data-order": o.id },
-      h("h3", {}, t("shop.order", { id: o.id }), o.createdAt ? h("span", { class: "muted", text: " · " + when(new Date(o.createdAt * 1000).toISOString()) }) : ""),
+      h("h3", {}, one ? t("shop.order", { id: o.id }) : h("a", { href: orderHref(o.id), "data-order-link": o.id, text: t("shop.order", { id: o.id }) }), o.createdAt ? h("span", { class: "muted", text: " · " + when(new Date(o.createdAt * 1000).toISOString()) }) : ""),
       h("ul", {}, (o.lines || []).map((l) => h("li", { "data-line": l.itemId },
         h("strong", { text: names.get(l.itemId) || l.itemId }), " ",
         h("span", { class: "chip", "data-status": l.status, text: statusText(l.status) }),
