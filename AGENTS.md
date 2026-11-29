@@ -5,7 +5,7 @@ This file follows the [agents.md](https://agents.md) convention;
 [`CLAUDE.md`](CLAUDE.md) points here.
 It is the single source of truth for how agents work in this repository — do not duplicate its guidance elsewhere.
 
-> **Read this whole file before writing anything.** The project is at its very beginning: the decisions recorded now shape every later line of code.
+> **Read this whole file before writing anything.** The decisions recorded in the ADRs shape every line of code; what is built on them is described below.
 
 ---
 
@@ -16,8 +16,8 @@ Orbithek (called wikiwikibangbang until ADR-0153) is an open-source application 
 The core idea is recorded in [ADR-0001](docs/adr/0001-unified-item-data-model.md): every piece of user-generated content is a typed **item** with properties, an optional document body, an optional workflow and typed relations.
 Pages and issues are item *types*, not separate systems.
 
-**Current state:** early prototype.
-Besides the project's self-checks (ADR consistency, DCO rule) the module holds two prototype packages: `internal/item`, the item model with lifecycle and permissions (ADR-0001, ADR-0020 to ADR-0022), and `internal/migrate`, the import engine (ADR-0023).
+**Current state:** in active development, released as 0.x versions and in use.
+The core of the module is `internal/item`, the item model with lifecycle and permissions (ADR-0001, ADR-0020 to ADR-0022); `internal/migrate` is the import engine (ADR-0023); the project's self-checks (ADR consistency, DCO rule) live beside them.
 The item store persists to an event log on disk (`internal/wal`, `internal/storage`; ADR-0008, ADR-0025): every command is fsynced before it takes effect, and startup replays the log.
 Item content is encrypted with a key per item; purge and redaction destroy the key (ADR-0026).
 Authentication exists (`internal/auth`; ADR-0013, ADR-0027): local accounts, sessions and API tokens;
@@ -525,8 +525,8 @@ internal/web/jstest/  unit tests of UI modules that run without a browser, such 
 internal/web/vendor/  pinned npm packages and build.sh for static/vendor/prosemirror.js (ADR-0032), excalidraw.js (ADR-0053) and bpmn-viewer.js and bpmn-modeler.js (ADR-0129), form-viewer.js and dmn-viewer.js (ADR-0144), and palettes.mjs for the drawing palettes (ADR-0117), and pdf.js and pdf.worker.js with their fonts, character maps and image decoders in pdfjs/ (ADR-0210); only needed to update them
 internal/dco/      DCO sign-off rules (humans only), with tests
 internal/manualcheck/ rules of the manual check: what changes what people see, and what answers it (ADR-0185); which pictures of the manual a change makes stale (pictures.go)
-internal/item/     prototype of the unified item model (ADR-0001), event-sourced, versioned event codec
-internal/migrate/  prototype of the Jira/Confluence import engine (ADR-0023)
+internal/item/     the unified item model (ADR-0001), event-sourced, versioned event codec
+internal/migrate/  the Jira/Confluence import engine (ADR-0023)
 internal/repoconfig/ tests keeping ruleset, CI workflow and release matrix consistent
 internal/settingsdrift/ comparison of recorded and live GitHub settings (ADR-0003)
 e2e/               browser smoke test of the UI (Playwright; test tool only, not part of the build)
