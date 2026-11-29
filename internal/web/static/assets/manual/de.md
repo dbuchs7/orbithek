@@ -429,7 +429,7 @@ Der **Kalender** zeigt Einträge mit Datumsfeldern als **Monat**, **Woche** oder
 
 ### Ansichten des Albums
 
-Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die man lesen darf. Man wählt, wie es sie zeigt:
+Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die man lesen darf. Ruht die Maus zwei bis drei Sekunden auf einem Bild, erscheint es grösser neben seiner Karte; die Vorschau verschwindet, sobald der Zeiger das Bild verlässt, und ein Klick öffnet das Bild wie bisher. Man wählt, wie es sie zeigt:
 
 - **Ordner**: Bilder in Ordnern eines Raums; eine **Sammlung** trägt Bilder mit bestimmten Labels aus allen Räumen zusammen;
 - **Zeitachse**: nach dem Monat der Aufnahme;
