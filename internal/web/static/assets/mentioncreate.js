@@ -9,6 +9,7 @@
 // dialog. Nothing is created when the dialog is cancelled.
 import { get, post } from "./api.js";
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 import { startDefaults } from "./timeline.js";
 
@@ -78,14 +79,8 @@ function askAndCreate(host, title, types, spaces, paused) {
       h("div", { class: "pm-dialog-actions" },
         h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => close(null) }), ok));
     const el = h("dialog", { class: "pm-dialog", id: "mention-create" }, form);
-    let done = false;
-    const close = (v) => {
-      if (done) return;
-      done = true;
-      el.close();
-      el.remove();
-      resolve(v);
-    };
+    let leave = () => {};
+    const close = (v) => leave(v);
     if (paused) {
       error.textContent = t("storage.pausedHint");
       ok.disabled = true;
@@ -108,9 +103,7 @@ function askAndCreate(host, title, types, spaces, paused) {
         ok.disabled = false;
       }
     });
-    el.addEventListener("cancel", (ev) => { ev.preventDefault(); close(null); });
-    document.body.append(el);
-    el.showModal();
+    leave = showDialog(el, { onClose: (v) => resolve(v ?? null) });
     setTimeout(() => typeSelect.focus(), 0);
   });
 }

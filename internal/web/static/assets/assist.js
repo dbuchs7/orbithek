@@ -7,6 +7,7 @@
 import { Plugin } from "../vendor/prosemirror.js";
 import { get } from "./api.js";
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 
 // hrefOf turns what was typed as an address into a link target: a bare
@@ -131,14 +132,8 @@ export function assist(schema, isSafe, { showFile, saveLink, create } = {}) {
         h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => close(null) }),
         h("button", { type: "submit", class: "primary", text: ok })));
     const el = h("dialog", { class: "pm-dialog" }, form);
-    let done = false;
-    const close = (v) => {
-      if (done) return;
-      done = true;
-      el.close();
-      el.remove();
-      resolve(v);
-    };
+    let leave = () => {};
+    const close = (v) => leave(v);
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
       error.textContent = "";
@@ -149,10 +144,8 @@ export function assist(schema, isSafe, { showFile, saveLink, create } = {}) {
         error.textContent = err.message;
       }
     });
-    el.addEventListener("cancel", (ev) => { ev.preventDefault(); close(null); });
     el.closeWith = close;
-    document.body.append(el);
-    el.showModal();
+    leave = showDialog(el, { onClose: (v) => resolve(v ?? null) });
   });
 
   // results lists items found for what is typed in input; a choice calls
