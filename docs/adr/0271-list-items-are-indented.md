@@ -1,9 +1,9 @@
 # ADR-0271: List items are indented: a list holds lists
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed nested lists among the larger gaps; ADR-0032 names them as a follow-up that needs a change of the model.
+- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed nested lists among the larger gaps; ADR-0032 names them as a follow-up that needs a change of the model. Accepted by the maintainer on 2026-11-29.
 - **Open question:** whether a paragraph, a picture or a table should stand inside a list item — a further block of an item is a block of the first level today; whether a numbered list should begin at a number other than 1 (ADR-0133); and whether the reading view should fold the items below one.
 - **Question checked:** 2026-11
 

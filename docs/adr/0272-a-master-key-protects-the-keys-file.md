@@ -1,9 +1,9 @@
 # ADR-0272: A master key protects the keys file at rest
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed the protection of `keys.wal` among the larger gaps; ADR-0026 names it as a separate decision.
+- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed the protection of `keys.wal` among the larger gaps; ADR-0026 names it as a separate decision. Accepted by the maintainer on 2026-11-29.
 - **Open question:** whether the master key should come from a key service (a KMS, a hardware module) instead of the environment; whether the other journals — accounts, audit, settings, whose content is not sealed with item keys — should be encrypted at rest too; and whether a backup should be readable with its passphrase alone, without the master key, by storing the keys in the clear inside the already encrypted backup.
 - **Question checked:** 2026-11
 

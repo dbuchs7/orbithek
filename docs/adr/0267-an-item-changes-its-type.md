@@ -1,9 +1,9 @@
 # ADR-0267: An item changes its type and stays the item
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed the change of an item's type among the larger gaps; it answers open question 3 of ADR-0001.
+- **Deciders:** Project initiators. Request of 2026-11-29, from the review of release v0.21.6, which listed the change of an item's type among the larger gaps; it answers open question 3 of ADR-0001. Accepted by the maintainer on 2026-11-29.
 - **Open question:** whether invariant D3 should name the change of type beside the import as a way a state is set without a transition — this record reads it as kept, since the state is never chosen and is either the one the item has or the one a new item of the type begins with; whether a person should map a field to a field of another name (`estimate` → `effort`); whether many items should change their type at once; and whether the items of the kept types (web links, daily notes, labels' pages, folders, collections, the shop's items) should change under rules of their own.
 - **Question checked:** 2026-11
 
