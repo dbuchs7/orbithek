@@ -1,4 +1,4 @@
-# ADR-DRAFT: A start decodes the log on every core; snapshots and compaction wait for a decision
+# ADR-0283: A start decodes the log on every core; snapshots and compaction wait for a decision
 
 - **Status:** Proposed
 - **Implementation:** Partial

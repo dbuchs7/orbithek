@@ -52,7 +52,7 @@ func manyRecords(t testing.TB, n int) (string, []string) {
 // TestALogDecodedOnEveryCoreIsTheSameLog: a log with more records than one
 // core is given comes back complete and in its order, with its content
 // read under its items' keys
-// (ADR-draft-a-start-decodes-the-log-on-every-core).
+// (ADR-0283).
 func TestALogDecodedOnEveryCoreIsTheSameLog(t *testing.T) {
 	dir, titles := manyRecords(t, 4*decodeChunk)
 	db, rec, err := Open(dir)

@@ -487,7 +487,7 @@ func recovery(sc wal.Scan, log []item.Event) Recovery {
 }
 
 // decode reads the events of the log's records. Most of a start is spent
-// here (ADR-draft-a-start-decodes-the-log-on-every-core), and a record is
+// here (ADR-0283), and a record is
 // decoded by itself — its batch, with the keys of its items, which no one
 // changes while the store opens — so the records are shared among the
 // cores. The events come in the log's order, and the error told is that of
