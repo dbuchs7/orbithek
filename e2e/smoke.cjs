@@ -882,6 +882,21 @@ function webSource() {
   });
   // The step running now, named in the report of a failure.
   let current = "";
+  // smallForTouch runs in a page: the buttons, fields, tabs and segments in
+  // sight that are lower than 44px, and the fields whose text is smaller
+  // than 16px. Round help buttons and links in the form of a button are
+  // left out: their area is widened around them.
+  const smallForTouch = () => {
+    const out = new Set();
+    const name = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).join(".") : "");
+    for (const el of document.querySelectorAll("button:not(.link, .info-btn), .button, select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden]), .tabs .tab, .segmented .segment, .subnav a")) {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1 || el.offsetParent === null || getComputedStyle(el).visibility === "hidden") continue;
+      if (r.height < 43.5) out.add(`${name(el)} is ${Math.round(r.height)}px high`);
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && parseFloat(getComputedStyle(el).fontSize) < 16) out.add(`${name(el)} has text of ${getComputedStyle(el).fontSize}`);
+    }
+    return [...out];
+  };
   const step = (name) => {
     current = name;
     console.log("·", name);
@@ -6020,6 +6035,25 @@ function webSource() {
       await phone.waitForTimeout(400);
       const wide = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(wide <= 0, `${view} is ${wide}px wider than a phone's screen`);
+      // What a finger presses is 44px high, and a field's text is 16px, so
+      // the browser does not zoom into it (ADR-0284).
+      const small = await phone.evaluate(smallForTouch);
+      check(small.length === 0, `${view} on a phone: ${small.slice(0, 6).join("; ")}`);
+    }
+    // A tablet, upright and on its side: no view is wider than the screen.
+    for (const [width, height] of [[820, 1180], [1024, 768]]) {
+      const tabletCtx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, storageState: await phoneCtx.storageState() });
+      const tablet = await tabletCtx.newPage();
+      for (const view of ["#/space/PLAT", "#/item/PLAT-2", "#/planning/all", "#/kanbans", "#/calendar", "#/album", "#/admin"]) {
+        await tablet.goto(base + "/" + view);
+        await tablet.waitForSelector("main h1, main .welcome, #body");
+        await tablet.waitForTimeout(400);
+        const wide = await tablet.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        check(wide <= 0, `${view} is ${wide}px wider than a tablet's screen of ${width}px`);
+        const small = await tablet.evaluate(smallForTouch);
+        check(small.length === 0, `${view} on a tablet: ${small.slice(0, 6).join("; ")}`);
+      }
+      await tabletCtx.close();
     }
     // A kanban's board scrolls within itself, its cards' counts included (ADR-0134).
     await phone.goto(base + "/#/kanbans");

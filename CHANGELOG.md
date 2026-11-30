@@ -33,6 +33,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - README, the security policy and the agents' guide say what the project is now: in beta — usable, while interfaces and formats may still change between releases; fixes go out with the next release.
 - Closing a dialog returns the focus to where it was, in every dialog of the app (ADR-0281).
 - The server starts faster with a long history: the log is decoded on every core — in a measurement with 100,000 events about a third less on four cores (ADR-0283).
+- On a phone and a tablet, what is pressed is at least 44 pixels high, a field no longer makes the browser zoom in, the form above a kanban and the album's export menu stay on the screen, and dialogs fit between the browser's bars (ADR-0284).
 
 ### Fixed
 
