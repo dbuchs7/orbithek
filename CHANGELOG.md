@@ -13,6 +13,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - Asking for an account is answered the same whether the username is free or in use, so the sign-in page tells nobody who has an account; a request for a username in use is not kept and is noted in the audit trail. **API:** `POST /api/signup` no longer answers 409 (ADR-0278).
 - An SVG uploaded as a logo, a start picture or a room's icon must be a drawing: one with a script, an event handler, foreign content, a document type, a reference to something outside itself, a root outside the SVG namespace or an element of HTML is refused. Pictures already stored are served in a sandbox as before.
 - An import from Jira leaves out a comment the source shows only to a role or a group, and an internal note of a service project, and names it in its report; before, such a comment arrived as one every reader of the item reads (ADR-0023, ADR-0280).
+- An import from Jira leaves out an issue under a security level of the source and names it in its report; before, it arrived as an item everyone who reads the space reads (ADR-0023, ADR-0280).
 
 ### Added
 

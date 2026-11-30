@@ -298,3 +298,53 @@ func TestARestrictedJiraCommentIsNotImported(t *testing.T) {
 		}
 	}
 }
+
+// An issue under a security level of the source is read there by some of
+// the project's readers only. The import leaves it out and says so; an
+// issue that points at it is imported without the link.
+func TestAnIssueUnderASecurityLevelIsNotImported(t *testing.T) {
+	f, j := newFakeJira(t)
+	// PLAT-2 is the one PLAT-1 blocks; PLAT-3 a sub-task of PLAT-1.
+	f.issues[1]["fields"].(map[string]any)["security"] = map[string]any{"id": "10100", "name": "Staff only"}
+	f.issues[1]["fields"].(map[string]any)["comment"] = map[string]any{"total": 1, "comments": []any{map[string]any{"id": "9100",
+		"author": map[string]any{"accountId": "acc-ben", "displayName": "Ben"}, "created": "2026-09-30T09:00:00.000+0200",
+		"body": map[string]any{"type": "doc", "version": 1, "content": []any{map[string]any{"type": "paragraph",
+			"content": []any{map[string]any{"type": "text", "text": "SECRET"}}}}}}}}
+	f.issues[2]["fields"].(map[string]any)["security"] = map[string]any{"id": "10101"}
+	snap, problems, err := j.Read(context.Background(), []string{"PLAT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	for _, is := range snap.Issues {
+		keys = append(keys, is.Key)
+		if strings.Contains(is.Raw, "SECRET") || strings.Contains(is.Raw, "Session expires") {
+			t.Errorf("%s carries the issue left out", is.Key)
+		}
+	}
+	if strings.Join(keys, ",") != "PLAT-1,PLAT-4" {
+		t.Fatalf("issues read: %v, want those under no security level", keys)
+	}
+	told := ""
+	for _, p := range problems {
+		told += p.Source + ": " + p.Message + "\n"
+	}
+	for _, want := range []string{`jira PLAT-2: it is under the security level "Staff only"`, `jira PLAT-3: it is under the security level "10101"`} {
+		if !strings.Contains(told, want) {
+			t.Errorf("the report does not say %q:\n%s", want, told)
+		}
+	}
+	// The run writes what was read, and nothing of the issues left out.
+	db := openDB(t)
+	importAll(t, db, snap, nil, false)
+	db.Read(func(s *item.Store) {
+		if _, ok := s.FindByOrigin("jira", snap.Instance, "10001"); !ok {
+			t.Error("PLAT-1 was not imported")
+		}
+		for _, id := range []string{"10002", "10003"} {
+			if it, ok := s.FindByOrigin("jira", snap.Instance, id); ok {
+				t.Errorf("%s %q was imported", it.Key, it.Title)
+			}
+		}
+	})
+}

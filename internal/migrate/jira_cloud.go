@@ -320,6 +320,10 @@ func (r *jiraReader) readIssues(ctx context.Context, project string) ([]SrcIssue
 			return out, err
 		}
 		for _, raw := range page.Issues {
+			if key, level := securityLevel(raw); level != "" {
+				r.problem("jira "+key, "it is under the security level %q in the source, which says who reads it there; it is not imported", level)
+				continue
+			}
 			is, err := r.issue(project, raw)
 			if err != nil {
 				return out, err
@@ -334,6 +338,33 @@ func (r *jiraReader) readIssues(ctx context.Context, project string) ([]SrcIssue
 		}
 		req.NextPageToken = page.NextPageToken
 	}
+}
+
+// securityLevel is the security level an issue is under in the source, with
+// the issue's key, or empty. A level says who of a project's readers reads
+// the issue; the import cannot tell who that is here, and an item it wrote
+// would be read by everyone who reads its space, so such an issue is left
+// out (ADR-0280).
+func securityLevel(raw json.RawMessage) (key, level string) {
+	var is struct {
+		Key    string `json:"key"`
+		Fields struct {
+			Security *struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"security"`
+		} `json:"fields"`
+	}
+	if json.Unmarshal(raw, &is) != nil || is.Fields.Security == nil {
+		return is.Key, ""
+	}
+	if is.Fields.Security.Name != "" {
+		return is.Key, is.Fields.Security.Name
+	}
+	if is.Fields.Security.ID != "" {
+		return is.Key, is.Fields.Security.ID
+	}
+	return is.Key, "unnamed"
 }
 
 func (r *jiraReader) issue(project string, raw json.RawMessage) (SrcIssue, error) {
