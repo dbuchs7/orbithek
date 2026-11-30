@@ -56,10 +56,27 @@ async function seed(page) {
 }
 
 // shot takes a picture of an element, or of the window as one sees it
-// when given a page.
+// from its top when given a page. A picture of an element scrolls the
+// window to that element first, and going to another view of the UI is a
+// navigation within the same document, which keeps where the window was
+// scrolled: without going back to the top, the picture of a page would
+// start where the start page's tiles had been. The top bar stays at the
+// top of the window: in the picture of an element taller than the window
+// it would cover the element's top, so it is hidden while an element is
+// taken, through the element's own style, as the UI's content security
+// policy refuses the style sheet the screenshot's option "style" adds.
 const shot = async (target, file) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  await target.screenshot({ path: file, animations: "disabled" });
+  const isPage = typeof target.goto === "function";
+  const page = isPage ? target : target.page();
+  const topBar = (visibility) => page.evaluate((v) => { const bar = document.querySelector("header.top"); if (bar) bar.style.visibility = v; }, visibility);
+  if (isPage) await page.evaluate(() => window.scrollTo(0, 0));
+  else await topBar("hidden");
+  try {
+    await target.screenshot({ path: file, animations: "disabled" });
+  } finally {
+    if (!isPage) await topBar("");
+  }
   console.log("wrote", path.relative(process.cwd(), file));
 };
 

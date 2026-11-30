@@ -41,6 +41,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 ### Fixed
 
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
+- The manual's pictures of a page and of the planning view show them from their top: the page with its title, its key, type and state and the buttons above its text, the planning view with its heading; before, they started further down. The picture of a process engine's settings shows them whole, no longer covered at their top by the top bar.
 
 ### Removed
 
