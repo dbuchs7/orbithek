@@ -3267,8 +3267,6 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
    phone browser's bars. */
 @supports (height: 100dvh) {
   dialog.kanban-settings { max-height: calc(100dvh - 48px); }
-  dialog.drawing { height: calc(100dvh - 32px); }
-  dialog.drawing.bpmn-pick { height: auto; max-height: calc(100dvh - 32px); }
   dialog.photo-viewer { height: min(860px, calc(100dvh - 24px)); }
   dialog.retention-dialog, dialog.album-dialog { max-height: calc(100dvh - 64px); }
 }
