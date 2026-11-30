@@ -14,6 +14,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - An SVG uploaded as a logo, a start picture or a room's icon must be a drawing: one with a script, an event handler, foreign content, a document type, a reference to something outside itself, a root outside the SVG namespace or an element of HTML is refused. Pictures already stored are served in a sandbox as before.
 - An import from Jira leaves out a comment the source shows only to a role or a group, and an internal note of a service project, and names it in its report; before, such a comment arrived as one every reader of the item reads (ADR-0023, ADR-0280).
 - An import from Jira leaves out an issue under a security level of the source and names it in its report; before, it arrived as an item everyone who reads the space reads (ADR-0023, ADR-0280).
+- An import takes for a comment of the source only one it wrote itself, so a comment a person wrote cannot be overwritten by a later run; and the history file of an issue tells the values of status, assignee and the like, of other fields only that they changed (ADR-0023, ADR-0280).
 
 ### Added
 
@@ -40,6 +41,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 ### Fixed
 
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
+- A field of an order form that searches a directory no longer opens its list again after a match is chosen or the field is left, and **More** in its list is reached and pressed with the keyboard.
 
 ## 0.21.7 — 2026-11-28
 

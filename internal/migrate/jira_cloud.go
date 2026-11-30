@@ -695,12 +695,25 @@ func (r *jiraReader) said(ctx context.Context, is *SrcIssue, raw json.RawMessage
 	}
 	for _, h := range histories {
 		for _, it := range h.Items {
-			is.History = append(is.History, SrcChange{At: jiraTime(h.Created), Author: h.Author.AccountID, AuthorName: h.Author.DisplayName,
-				What: fmt.Sprintf("%s: %s → %s", it.Field, orNothing(it.From), orNothing(it.To))})
+			what := it.Field + ": changed"
+			if historyValues[strings.ToLower(it.Field)] {
+				what = fmt.Sprintf("%s: %s → %s", it.Field, orNothing(it.From), orNothing(it.To))
+			}
+			is.History = append(is.History, SrcChange{At: jiraTime(h.Created), Author: h.Author.AccountID, AuthorName: h.Author.DisplayName, What: what})
 		}
 	}
 	slices.SortStableFunc(is.History, func(a, b SrcChange) int { return a.At.Compare(b.At) })
 	return nil
+}
+
+// historyValues are the fields whose earlier and later values the history
+// of an issue tells: the ones that say where the issue stood, each a name
+// out of a list. Of any other field it tells that it changed and no more —
+// a text someone removed, or a field the import does not bring, would
+// otherwise be kept for everyone who reads the item (ADR-0280).
+var historyValues = map[string]bool{
+	"status": true, "resolution": true, "priority": true, "issuetype": true, "assignee": true,
+	"labels": true, "fix version": true, "component": true, "sprint": true, "duedate": true,
 }
 
 // orNothing names an empty value of a changed field.

@@ -348,3 +348,76 @@ func TestAnIssueUnderASecurityLevelIsNotImported(t *testing.T) {
 		}
 	})
 }
+
+// A comment is the source's when the import wrote it. One a person wrote
+// with a first line that looks like the import's is theirs, and a run
+// leaves it alone.
+func TestACommentSomeoneWroteIsNotTakenForTheSources(t *testing.T) {
+	f, j := newFakeJira(t)
+	body := func(text string) map[string]any {
+		return map[string]any{"type": "doc", "version": 1, "content": []any{map[string]any{"type": "paragraph",
+			"content": []any{map[string]any{"type": "text", "text": text}}}}}
+	}
+	comment := func(id, text string) map[string]any {
+		return map[string]any{"id": id, "author": map[string]any{"accountId": "acc-ben", "displayName": "Ben"}, "created": "2026-09-30T09:00:00.000+0200", "body": body(text)}
+	}
+	fields := f.issues[0]["fields"].(map[string]any)
+	fields["comment"] = map[string]any{"total": 1, "comments": []any{comment("9001", "First")}}
+	snap, _, err := j.Read(context.Background(), []string{"PLAT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := openDB(t)
+	importAll(t, db, snap, nil, false)
+	var id item.ID
+	db.Read(func(s *item.Store) {
+		it, _ := s.FindByOrigin("jira", snap.Instance, "10001")
+		id = it.ID
+	})
+	const theirs = "note to self · Jira comment 9002\n\nmine"
+	if err := db.Write(func(s *item.Store) error { _, err := s.AddComment("mallory", id, theirs); return err }); err != nil {
+		t.Fatal(err)
+	}
+	// The source gains the comment whose number the person guessed.
+	fields["comment"] = map[string]any{"total": 2, "comments": []any{comment("9001", "First"), comment("9002", "From the source")}}
+	snap, _, err = j.Read(context.Background(), []string{"PLAT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	importAll(t, db, snap, nil, false)
+	db.Read(func(s *item.Store) {
+		it, _ := s.Get(id)
+		var texts []string
+		for _, c := range it.Comments {
+			texts = append(texts, c.Author+": "+c.Text)
+		}
+		all := strings.Join(texts, "\n---\n")
+		if len(it.Comments) != 3 || !strings.Contains(all, "mallory: "+theirs) || !strings.Contains(all, "import: Ben · 2026-09-30 07:00 UTC · Jira comment 9002\n\nFrom the source") {
+			t.Errorf("comments after the second run:\n%s", all)
+		}
+	})
+}
+
+// The history tells the values of the fields that say where an issue
+// stood, and of any other field only that it changed.
+func TestTheHistoryKeepsNoTextOfOtherFields(t *testing.T) {
+	f, j := newFakeJira(t)
+	f.issues[0]["changelog"] = map[string]any{"total": 1, "histories": []any{map[string]any{
+		"author": map[string]any{"accountId": "acc-ben", "displayName": "Ben"}, "created": "2026-09-30T10:30:00.000+0200",
+		"items": []any{
+			map[string]any{"field": "Status", "fromString": "Triage", "toString": "Open"},
+			map[string]any{"field": "description", "fromString": "the password is hunter2", "toString": "Steps to reproduce"},
+			map[string]any{"field": "Customer contract", "fromString": "", "toString": "ACME, 4 million"},
+		}}}}
+	snap, _, err := j.Read(context.Background(), []string{"PLAT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, h := range snap.Issues[0].History {
+		got = append(got, h.What)
+	}
+	if want := "Status: Triage → Open|description: changed|Customer contract: changed"; strings.Join(got, "|") != want {
+		t.Errorf("history %q, want %q", strings.Join(got, "|"), want)
+	}
+}

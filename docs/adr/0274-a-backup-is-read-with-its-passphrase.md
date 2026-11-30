@@ -39,7 +39,7 @@ Chosen option: **2, the keys as they are, inside the backup's encryption**, beca
 ### Consequences
 
 - **Positive:** a lost master key costs what was written since the last backup, not everything; restoring needs one secret.
-- **Negative / trade-offs accepted:** the passphrase of a backup is now as precious as the master key: whoever holds a backup and its passphrase reads all content, however well the master key is kept. A restored directory lies unprotected on disk until its first start with a master key. Both are stated in the README.
+- **Negative / trade-offs accepted:** the passphrase of a backup is now as precious as the master key: whoever holds a backup and its passphrase reads all content, however well the master key is kept. A restored directory lies unprotected on disk until its first start with a master key. And the master key no longer stands between an administrator and the keys: an administrator downloads a backup under a passphrase of their own choosing and reads every key from it, without ever holding the master key. The master key guards the disk and copies of it, not against those who administer the server. All three are stated in the README.
 - **Follow-ups / risks to watch:** a file-level copy of the data directory, made outside the product, still needs the master key; the README says which kind of backup this decision is about.
 
 ## Pros and cons of the options
