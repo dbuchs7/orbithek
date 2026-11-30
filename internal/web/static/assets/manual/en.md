@@ -41,6 +41,7 @@ The bar at the top of every page holds, from left to right:
 
 - **Nine dots** (Modules): opens the module switcher with Rooms, Create, Planning, My journal, Comments, Album, Whiteboards, Starmap, AI access, Governance, Account and, for administrators, Administration.
 - **Start page**, **Back** and **Forward**.
+  A page opened by a link starts at its top; **Back** and **Forward** return to where you were on the page before, and a page drawn again after a change on it, or with an item beside it, stays where you are.
 - The **logo**, which also leads to the start page.
 - The **search** field.
 - **+ New**: creates a page or item where you are.
