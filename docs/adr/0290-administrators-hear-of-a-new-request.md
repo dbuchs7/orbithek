@@ -1,4 +1,4 @@
-# ADR-DRAFT: Administrators hear of a new request for a room
+# ADR-0290: Administrators hear of a new request for a room
 
 - **Status:** Proposed
 - **Implementation:** Partial

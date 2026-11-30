@@ -247,7 +247,7 @@ func TestTheRequesterIsToldOfTheDecision(t *testing.T) {
 
 // A new request tells the installation's administrators, naming the
 // requester; nobody else, and not the requester
-// (ADR-draft-administrators-hear-of-a-new-request).
+// (ADR-0290).
 func TestAdministratorsAreToldOfANewRequest(t *testing.T) {
 	s := setup(t)
 	noErr(t, s.GrantSystemRole("admin", "boss", RoleAdmin))

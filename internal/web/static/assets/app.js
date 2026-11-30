@@ -317,7 +317,7 @@ function notificationRow(n) {
   const governance = n.actor === "governance";
   const who = spaceDecision(n) ? t("notif.administration") : governance ? t("gov.title") : person(n.actor);
   // A new request for a room is decided in the administration
-  // (ADR-draft-administrators-hear-of-a-new-request).
+  // (ADR-0290).
   const target = n.kind === "SpaceRequested" ? link("#/admin", `${n.space} ${n.title}`)
     : !spaceDecision(n) ? link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`)
     : n.kind === "SpaceRequestApproved" ? link("#/space/" + encodeURIComponent(n.space), `${n.space} ${n.title}`)

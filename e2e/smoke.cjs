@@ -4520,7 +4520,7 @@ function webSource() {
     await page.waitForSelector("#account-button.pending");
     await page.waitForSelector('#space-requests-table tr[data-request-key="DANA"]');
     // The administration is told of the new request among its
-    // notifications (ADR-draft-administrators-hear-of-a-new-request); read
+    // notifications (ADR-0290); read
     // through the API, so the bell keeps what it has not shown.
     const roomRequestTold = (await (await page.request.get(base + "/api/notifications?limit=10")).json()).notifications;
     check(roomRequestTold.some((n) => n.kind === "SpaceRequested" && n.space === "DANA" && n.title === "Dana's room"), "the administration is told of the request for a room");

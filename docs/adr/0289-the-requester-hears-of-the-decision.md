@@ -51,7 +51,7 @@ Chosen option: **1**, because it tells the requester where they look for what ha
 - **Positive:** nothing new is stored; replaying the log tells the same.
 - **Negative / trade-offs accepted:** the digest's words speak of changes on what one watches, as they already do for mentions and governance's restrictions; a decision is counted among them (open question).
 - **Negative / trade-offs accepted:** a requester without a channel hears of the decision only when they next open the product, as of every notification.
-- **Follow-ups / risks to watch:** telling administrators of a new request is decided by ADR-draft-administrators-hear-of-a-new-request.
+- **Follow-ups / risks to watch:** telling administrators of a new request is decided by ADR-0290.
 
 ## Pros and cons of the options
 

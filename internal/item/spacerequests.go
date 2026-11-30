@@ -271,7 +271,7 @@ func (s *Store) withdrawSpaceRequestsOf(principal string) []Event {
 //
 // A new request tells the installation's administrators, who decide it,
 // naming the requester and the key and name asked for
-// (ADR-draft-administrators-hear-of-a-new-request); not the requester, and
+// (ADR-0290); not the requester, and
 // not one who became an account after it was made.
 func (x *Session) spaceRequestAlert(e Event) (Notification, bool) {
 	if e.Kind == SpaceRequested {
