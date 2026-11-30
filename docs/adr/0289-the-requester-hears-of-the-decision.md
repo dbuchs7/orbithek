@@ -1,4 +1,4 @@
-# ADR-DRAFT: The requester hears of the decision about a request for a room
+# ADR-0289: The requester hears of the decision about a request for a room
 
 - **Status:** Proposed
 - **Implementation:** Partial

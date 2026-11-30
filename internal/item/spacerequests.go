@@ -263,7 +263,7 @@ func (s *Store) withdrawSpaceRequestsOf(principal string) []Event {
 
 // spaceRequestAlert tells the requester of the decision about their own
 // request for a room: approved, with the room created, or rejected
-// (ADR-draft-the-requester-hears-of-the-decision). Withdrawing is their
+// (ADR-0289). Withdrawing is their
 // own act or their account's end, and is not told. Who decided is not
 // named, as the requester's list of requests does not name them; Actor is
 // empty. Space and Title are the room created, or the key and name asked

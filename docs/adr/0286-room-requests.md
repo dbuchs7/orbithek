@@ -4,7 +4,7 @@
 - **Implementation:** Landed
 - **Date:** 2026-11-30
 - **Deciders:** Requested on 2026-11-30 by a contributor who asked how a user without administration rights gets a room, and whether such a user can ask an administrator for one. Accepted on 2026-11-30 at their request, with option 1 as recorded; the open questions below were not settled with the acceptance.
-- **Open question:** whether others than the installation's administrators — a named group, or the administrators of an existing room — may decide requests (whether the one who asked is told of the decision is answered by ADR-draft-the-requester-hears-of-the-decision)
+- **Open question:** whether others than the installation's administrators — a named group, or the administrators of an existing room — may decide requests (whether the one who asked is told of the decision is answered by ADR-0289)
 - **Question checked:** 2026-11
 
 ## Context and problem statement

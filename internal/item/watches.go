@@ -211,7 +211,7 @@ func (x *Session) scan(before, after int, fn func(Notification) bool) {
 			continue
 		}
 		// The decision about one's own request for a room carries no item
-		// (ADR-draft-the-requester-hears-of-the-decision).
+		// (ADR-0289).
 		if n, ok := x.spaceRequestAlert(e); ok {
 			if !fn(n) {
 				return

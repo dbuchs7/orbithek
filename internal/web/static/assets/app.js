@@ -307,7 +307,7 @@ function what(n) {
 
 // spaceDecision reports a notification of the decision about one's own
 // request for a room, which names no item and no one who decided
-// (ADR-draft-the-requester-hears-of-the-decision).
+// (ADR-0289).
 const spaceDecision = (n) => n.kind === "SpaceRequestApproved" || n.kind === "SpaceRequestRejected";
 
 // notificationRow is one notification: who did what, a link to what it is

@@ -140,7 +140,7 @@ func TestDeletingAnAccountWithdrawsItsRequestsForARoom(t *testing.T) {
 }
 
 // A requester with a channel hears of the decision in the next digest,
-// as of any notification (ADR-draft-the-requester-hears-of-the-decision).
+// as of any notification (ADR-0289).
 func TestTheDigestTellsTheRequesterOfTheDecision(t *testing.T) {
 	w, box := messagingWorld(t)
 	if err := w.db.Accounts.SetContacts(auth.UserID(w.ids["carla"]), auth.Contacts{Email: "carla@example.org"}); err != nil {

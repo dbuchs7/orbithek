@@ -206,7 +206,7 @@ func TestRequestsStayOutOfTheChangeFeedAndSurviveReplay(t *testing.T) {
 
 // The requester hears of the decision in their notifications, without
 // watching anything; nobody else does, and withdrawing is not told
-// (ADR-draft-the-requester-hears-of-the-decision).
+// (ADR-0289).
 func TestTheRequesterIsToldOfTheDecision(t *testing.T) {
 	s := setup(t)
 	anna := s.As("anna")
