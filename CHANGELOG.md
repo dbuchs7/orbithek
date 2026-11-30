@@ -28,6 +28,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - An import from Jira or Confluence brings what was said and attached: comments become comments that name their author and time in the source, attachments become files of the item, and the source's history — an issue's changelog, a page's versions — a text file beside them. A run again brings only what is new (ADR-0023, ADR-0280).
 - **API:** the description at `/api/openapi.json` says what nearly every route takes and answers — 260 routes name their answer and 116 their request, where 15 did (ADR-0282). No route answers differently.
 - People who may not create rooms ask an administrator for one: **Ask for a room** on the overview of rooms, with a proposed key, a name and a purpose; administrators approve under Administration → Rooms, which creates the room and makes the requester its room administrator, or reject with a reason, and allow requests beside the account requests (ADR-0286). Deleting an account withdraws its waiting requests. **API:** `/api/space-requests` asks, lists, approves, rejects and withdraws; `PUT /api/settings/access` keeps a field left out; `/api/me` carries `spaceRequests` and `spaceRequestsOpen`; MCP `request_space` and `list_space_requests`. **Operators:** `OT_BUDGET_SPACE_REQUESTS` (100) and `OT_BUDGET_SPACE_REQUESTS_PER_ACCOUNT` (3) bound the waiting requests; the event log's format is version 77.
+- **Share** on an item's page shows its link to pass on by chat or e-mail: copied with one press, sent in a new mail, or handed to the device's sharing. The link opens the item only for those who may read it, and an item's link now survives signing in with single sign-on (ADR-0287).
 
 ### Changed
 
@@ -41,6 +42,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 ### Fixed
 
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
+- The manual's pictures of a page and of the planning view show them from their top: the page with its title, its key, type and state and the buttons above its text, the planning view with its heading; before, they started further down. The picture of a process engine's settings shows them whole, no longer covered at their top by the top bar.
 
 ### Removed
 
