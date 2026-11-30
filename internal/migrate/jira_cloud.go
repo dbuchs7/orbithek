@@ -555,6 +555,29 @@ type jiraComment struct {
 	Author  jiraAuthor      `json:"author"`
 	Created string          `json:"created"`
 	Body    json.RawMessage `json:"body"`
+	// Visibility names the role or group a comment is restricted to, and
+	// JSDPublic is false for an internal note of a service project. Both
+	// are absent on a comment everyone who reads the issue reads.
+	Visibility *struct {
+		Type  string `json:"type"`
+		Value string `json:"value"`
+	} `json:"visibility"`
+	JSDPublic *bool `json:"jsdPublic"`
+}
+
+// restricted tells why not everyone who reads the issue reads the comment,
+// or is empty. An item's comments are read by all who read the item, so
+// such a comment is not imported (ADR-0280).
+func (c jiraComment) restricted() string {
+	switch {
+	case c.Visibility != nil && c.Visibility.Value != "":
+		return fmt.Sprintf("restricted to the %s %q", c.Visibility.Type, c.Visibility.Value)
+	case c.Visibility != nil:
+		return "restricted"
+	case c.JSDPublic != nil && !*c.JSDPublic:
+		return "an internal note"
+	}
+	return ""
 }
 
 type jiraHistory struct {
@@ -609,6 +632,10 @@ func (r *jiraReader) said(ctx context.Context, is *SrcIssue, raw json.RawMessage
 		comments = append(comments, page.Comments...)
 	}
 	for _, c := range comments {
+		if why := c.restricted(); why != "" {
+			r.problem(ref, "comment %s is %s in the source and is not imported", c.ID, why)
+			continue
+		}
 		text, dropped := ADFText(c.Body)
 		for _, d := range dropped {
 			r.problem(ref, "comment %s holds %s, which are not imported", c.ID, d)

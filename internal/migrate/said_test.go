@@ -254,3 +254,47 @@ func TestTheFetcherAsksOnlyTheSite(t *testing.T) {
 		t.Error("a bad site address")
 	}
 }
+
+// A comment the source shows to a role, a group or the agents of a service
+// project only is not imported: here everyone who reads the item would
+// read it.
+func TestARestrictedJiraCommentIsNotImported(t *testing.T) {
+	f, j := newFakeJira(t)
+	body := map[string]any{"type": "doc", "version": 1, "content": []any{map[string]any{"type": "paragraph",
+		"content": []any{map[string]any{"type": "text", "text": "INTERNAL"}}}}}
+	comment := func(id string, more map[string]any) map[string]any {
+		c := map[string]any{"id": id, "author": map[string]any{"accountId": "acc-ben", "displayName": "Ben"}, "created": "2026-09-30T09:00:00.000+0200", "body": body}
+		for k, v := range more {
+			c[k] = v
+		}
+		return c
+	}
+	fields := f.issues[0]["fields"].(map[string]any)
+	fields["comment"] = map[string]any{"total": 5, "comments": []any{
+		comment("9001", nil),
+		comment("9002", map[string]any{"visibility": map[string]any{"type": "role", "value": "Administrators"}}),
+		comment("9003", map[string]any{"jsdPublic": false}),
+		comment("9004", map[string]any{"jsdPublic": true}),
+		comment("9005", map[string]any{"visibility": map[string]any{"type": "group"}}),
+	}}
+	snap, problems, err := j.Read(context.Background(), []string{"PLAT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, c := range snap.Issues[0].Comments {
+		ids = append(ids, c.ID)
+	}
+	if strings.Join(ids, ",") != "9001,9004" {
+		t.Fatalf("comments imported: %v, want the two everyone reads", ids)
+	}
+	told := ""
+	for _, p := range problems {
+		told += p.Source + ": " + p.Message + "\n"
+	}
+	for _, want := range []string{`comment 9002 is restricted to the role "Administrators"`, "comment 9003 is an internal note", "comment 9005 is restricted"} {
+		if !strings.Contains(told, want) {
+			t.Errorf("the report does not say %q:\n%s", want, told)
+		}
+	}
+}
