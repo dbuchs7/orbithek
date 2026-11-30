@@ -16,7 +16,7 @@ function returned() {
   const [route, query = ""] = location.hash.split("?");
   const q = new URLSearchParams(query);
   const out = { linked: q.get("linked"), error: q.get("link_error") };
-  if (out.linked || out.error) history.replaceState(null, "", location.pathname + location.search + route);
+  if (out.linked || out.error) history.replaceState(history.state, "", location.pathname + location.search + route);
   return out;
 }
 

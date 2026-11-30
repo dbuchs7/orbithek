@@ -3471,7 +3471,7 @@ function viewOptions(types, lead, keep, home) {
   if (at === home && ((colorField && !q.has("color")) || (laneField && !q.has("lanes")))) {
     if (colorField) q.set("color", colorField);
     if (laneField) q.set("lanes", laneField);
-    history.replaceState(null, "", at + "?" + q.toString());
+    history.replaceState(history.state, "", at + "?" + q.toString());
   }
   const colorValues = [...new Set(types.flatMap((ty) => ty.fields.find((f) => f.name === colorField && f.kind === "enum")?.values || []))];
   const set = (name) => (ev) => {
@@ -3480,7 +3480,7 @@ function viewOptions(types, lead, keep, home) {
     const p = new URLSearchParams(rest);
     if (ev.target.value) p.set(name, ev.target.value); else p.delete(name);
     const left = p.toString();
-    history.replaceState(null, "", now + (left ? "?" + left : ""));
+    history.replaceState(history.state, "", now + (left ? "?" + left : ""));
     route();
   };
   const pick = (id, name, none, names, value) => h("select", { id, onchange: set(name) },
@@ -3686,7 +3686,7 @@ async function tasksView(tab, params) {
     count.textContent = n === rows.length ? "" : t("tasks.filtered", { n, total: rows.length });
     noneShown.hidden = n > 0;
     reset.hidden = !filterNames.some((k) => filters[k]);
-    history.replaceState(null, "", `#/planning/${current}${query()}`);
+    history.replaceState(history.state, "", `#/planning/${current}${query()}`);
     relink();
   };
   const set = (k) => (ev) => { filters[k] = ev.target.value; apply(); };
@@ -4066,7 +4066,7 @@ async function cardBoard(o) {
     const q = new URLSearchParams(query);
     if (key) q.set("card", key); else q.delete("card");
     const rest = q.toString();
-    history.replaceState(null, "", route + (rest ? "?" + rest : ""));
+    history.replaceState(history.state, "", route + (rest ? "?" + rest : ""));
   };
   const select = (it) => {
     setCard(it.key);
@@ -5873,7 +5873,7 @@ async function retypeForm(box, item) {
 // being edited, as its "Edit drawing" does, once the live text shows it.
 function openDrawingOnceShown(ref) {
   const n = navigation;
-  history.replaceState(null, "", location.pathname + location.hash.replace(/&draw=[^&]*/, ""));
+  history.replaceState(history.state, "", location.pathname + location.hash.replace(/&draw=[^&]*/, ""));
   let tries = 0;
   const tick = () => {
     if (n !== navigation) return;
@@ -7745,7 +7745,7 @@ function enginesCard() {
   // How connecting this server to an engine went, said once (ADR-0152).
   const q = new URLSearchParams(location.search);
   const back = { system: q.get("engine_system"), error: q.get("engine_error") };
-  if (back.system || back.error) history.replaceState(null, "", location.pathname + location.hash);
+  if (back.system || back.error) history.replaceState(history.state, "", location.pathname + location.hash);
   let open = back.system;
   const load = async () => {
     let data;

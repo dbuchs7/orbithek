@@ -263,7 +263,7 @@ export async function pdfView(ref, file, params, { show, person, nameOf, learnNa
     if (n === current && pageInput.value === String(n)) return;
     current = n;
     pageInput.value = String(n);
-    history.replaceState(null, "", readerHref(item.key, file, { page: n }));
+    history.replaceState(history.state, "", readerHref(item.key, file, { page: n }));
     side.querySelectorAll(".pdf-thumb.current").forEach((el) => el.classList.remove("current"));
     side.querySelector(`.pdf-thumb[data-page="${n}"]`)?.classList.add("current");
   }
