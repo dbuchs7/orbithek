@@ -5093,6 +5093,35 @@ function webSource() {
     const tasksText = require("fs").readFileSync(await tasks.path(), "utf8");
     check(tasksText.includes(exported + ",Price list"), "the task list as CSV: " + JSON.stringify(tasksText.slice(0, 300)));
 
+    step("share: an item's link to copy and send by mail; it reaches the item after signing in (ADR-0287)");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+    await page.goto(base + "/#/item/" + exported);
+    await page.waitForSelector("h1.item-title:text-is('Price list')");
+    await page.click("#item-share summary");
+    const itemLinkShared = await page.inputValue("#share-link");
+    check(itemLinkShared === base + "/#/item/" + exported, "the menu shows the item's link: " + itemLinkShared);
+    await page.click("#share-copy");
+    await page.waitForSelector("#share-status:not(:empty)");
+    check(await page.evaluate(() => navigator.clipboard.readText()) === itemLinkShared, "Copy link puts the link on the clipboard");
+    const shareMailto = await page.getAttribute("#share-mail", "href");
+    const shareMailQuery = new URLSearchParams(shareMailto.slice("mailto:?".length));
+    check(shareMailto.startsWith("mailto:?") && shareMailQuery.get("subject") === "Price list" && shareMailQuery.get("body") === "Price list\r\n" + itemLinkShared,
+      "Send by e-mail carries the title and the link: " + shareMailto);
+    await page.click("#item-share summary");
+    // Whoever is not signed in signs in first and then sees the item, also
+    // when the sign-in returns to the start page, as single sign-on does.
+    const linkReceiverCtx = await browser.newContext();
+    const linkReceiver = await linkReceiverCtx.newPage();
+    await linkReceiver.goto(itemLinkShared);
+    await linkReceiver.waitForSelector("#login [name=username]");
+    await linkReceiver.goto(base + "/");
+    await linkReceiver.fill("#login [name=username]", "admin");
+    await linkReceiver.fill("#login [name=password]", adminPassword);
+    await linkReceiver.click("#login button[type=submit]");
+    await linkReceiver.waitForSelector("h1.item-title:text-is('Price list')");
+    check(linkReceiver.url() === itemLinkShared, "the link reaches the item after signing in: " + linkReceiver.url());
+    await linkReceiverCtx.close();
+
     step("connectors: opendata.swiss as a connector; a dry run reports, a run mirrors the source's API into a catalog space, linked to its data set (ADR-0075, ADR-0077)");
     check((await page.request.post(base + "/api/spaces", { data: { key: "APIS", name: "Interfaces" } })).status() === 201, "the catalog's space is created");
     await page.goto(base + "/#/admin");
