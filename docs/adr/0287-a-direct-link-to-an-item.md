@@ -1,9 +1,9 @@
 # ADR-0287: A direct link to an item
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-11-30
-- **Deciders:** Not yet decided. Requested on 2026-11-30 by a contributor who needs direct links to items, to copy them and pass them on by chat or e-mail; drafted for the maintainer's decision.
+- **Deciders:** Requested on 2026-11-30 by a contributor who needs direct links to items, to copy them and pass them on by chat or e-mail. Accepted on 2026-11-30 at their request, with option 1 as recorded; the open questions below were not settled with the acceptance.
 - **Open question:** whether an item may also be shared with people who hold no account, by a link that carries its own grant; and whether a link may point to a comment or a heading within an item
 - **Question checked:** 2026-11
 
