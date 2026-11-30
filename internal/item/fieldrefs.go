@@ -164,8 +164,8 @@ func (x *Session) DefineType(td TypeDef) (TypeDef, error) {
 
 // reservedTypeNames are the names of types the server defines itself
 // beside the ready-made ones (TypeTemplates): the album's folders and
-// collections, and the shop's catalogue and product (internal/shopcat).
-var reservedTypeNames = []string{FolderType, CollectionType, "shop-catalogue", "shop-product"}
+// collections.
+var reservedTypeNames = []string{FolderType, CollectionType}
 
 // ReservedTypeName reports whether a name is one the server defines a
 // type of the whole installation under when a feature first needs it: a

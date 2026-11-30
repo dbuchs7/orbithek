@@ -58,7 +58,7 @@ Der Tab des Browsers nennt zuerst, was er zeigt, und dann die Instanz, zum Beisp
 
 ### Die Startseite {#start-page}
 
-Die Startseite begrüsst mit dem Anzeigenamen (siehe *Das eigene Konto*), zeigt die Anzahl Seiten, Aufgaben und Bilder und bietet einen Schnellzugriff auf die Sternenkarte, die **Räume** (die Übersicht der eigenen Räume, auch über den Modulwechsler erreichbar), die eigenen Aufgaben unter **Planung**, Benachrichtigungen, das Album, die Whiteboards, den **Shop** mit dem Einkaufswagen, den KI-Zugang und am Ende auf **Mein Journal** (die Tagesnotiz von heute, mit dem heutigen Datum) und gleich daneben **Meine Notizen** (die persönlichen Notizen).
+Die Startseite begrüsst mit dem Anzeigenamen (siehe *Das eigene Konto*), zeigt die Anzahl Seiten, Aufgaben und Bilder und bietet einen Schnellzugriff auf die Sternenkarte, die **Räume** (die Übersicht der eigenen Räume, auch über den Modulwechsler erreichbar), die eigenen Aufgaben unter **Planung**, Benachrichtigungen, das Album, die Whiteboards, den KI-Zugang und am Ende auf **Mein Journal** (die Tagesnotiz von heute, mit dem heutigen Datum) und gleich daneben **Meine Notizen** (die persönlichen Notizen).
 Zeigt man mit der Maus auf eine Kachel, erscheint eine kurze Erklärung, was sie bietet.
 Unter den Kacheln listet **Zuletzt erstellt oder geändert** die Einträge der eigenen Räume, die zuletzt erstellt oder geändert wurden, die neuesten zuerst: zehn Zeilen mit Titel, Typ, Raum und Zeitpunkt der Änderung, und mit **Mehr anzeigen** jeweils zehn weitere. Als Änderung zählen Inhalt, Felder, Status, Labels, Verschieben, Kommentare und Dateien; aufgeführt wird nur, was man lesen darf. Der Umschalter **Alle** | **Durch mich** beschränkt die Liste auf Einträge, die man selbst erstellt oder irgendwann geändert hat; die Wahl merkt sich der Browser.
 Die Raumübersicht zeigt die eigenen Räume als Kacheln oder als Liste; ein Stern markiert einen Raum als Favorit. Eine Kachel oder Zeile lässt sich vor oder hinter eine andere ziehen, um die Räume in eine eigene Reihenfolge zu bringen; mit Ctrl+Shift und einer Pfeiltaste rückt der fokussierte Raum um einen Platz. Auf einem Touch-Bildschirm zeigt **Anordnen** an jedem Raum zwei Pfeile, die ihn um einen Platz verschieben; **Reihenfolge zurücksetzen** kehrt zur Reihenfolge zurück, in der die Räume kommen. Die Reihenfolge wird mit dem eigenen Konto gespeichert, gilt auf jedem Gerät, und jede Auswahl eines Raums folgt ihr. Favoriten bleiben zuerst, ein Raum rückt also unter den Favoriten oder unter den übrigen. Gibt es noch keine Räume, findet die Administration auf der Startseite die ersten Schritte: einen Raum erstellen, mit den Vorlagen Typen hinzufügen (Seite, Aufgabe, Entscheidung, Tagesnotiz) und Personen eine Rolle geben.
@@ -90,10 +90,6 @@ Jede Kachel trägt das Symbol ihres Moduls, dasselbe wie hinter den neun Punkten
 ![](img/icons/whiteboards.png "5 left")
 
 **Whiteboards**: gemeinsam und live zeichnen.
-
-![](img/icons/shop.png "5 left")
-
-**Shop**: aus den Katalogen einer Prozess-Engine bestellen.
 
 ![](img/icons/mcp.png "5 left")
 
@@ -686,41 +682,6 @@ Hat die Administration eine Prozess-Engine angebunden, kann ein Text deren Proze
 Administratoren finden auf der Seite einer Engine **Signaturschlüssel dieses Servers**: das Dokument, mit dem sich dieser Server bei Engines ausweist, und **Signaturschlüssel ersetzen** für einen Schlüssel, der in andere Hände gelangt sein könnte. Der Schlüssel gilt für alle Engines; jede Engine muss das Dokument neu lesen, bevor sie Anfragen dieses Servers annimmt.
 
 Tasks einer Engine können als verknüpfte Aufgaben in einem Raum erscheinen. Unter **Konto und Passwort → Verbundene Engines** verbindet man das eigene Konto mit einer Engine; danach übernimmt man einen Task, gibt ihn zurück und schliesst ihn mit seinem Formular direkt in Orbithek ab (**Übernehmen**, **Zurückgeben**, **Abschliessen…**). Titel und Felder einer verknüpften Aufgabe gehören der Engine; sie endet, wenn die Engine sie beendet. Wo eine Regel der Administration es vorsieht (**Wer den Task hält, kommt in**), nennt ein Feld der Aufgabe, wer sie hält: das Konto, das als diese Person mit der Engine verbunden ist.
-
-### Der Shop einer Engine {#shop}
-
-Bietet eine Engine einen Shop an, zeigt **Shop** im Modulwechsler oder seine Kachel mit dem Einkaufswagen auf der Startseite die Kataloge, aus denen man bestellen darf, die eigenen Bestellungen und die Genehmigungen, die man hält.
-Die Engine entscheidet, was man sieht, bestellt und genehmigt; man handelt als man selbst.
-Beim ersten Mal führt **Für den Shop verbinden** zur Engine, wo man sich anmeldet und Orbithek den eigenen Shop und die eigenen Tasks erlaubt.
-Eine Verbindung, die nur für Tasks besteht, wird einmal erneut verbunden.
-Ist der Shop noch nicht eingerichtet, sagt die Seite das; die Administration sieht dort Schritt für Schritt, was einzurichten ist, und einen Knopf zu den Prozess-Engines.
-
-![Der Shop vor der Einrichtung, wie ihn die meisten sehen](img/de/shop-user.png)
-
-![Dieselbe Seite für die Administration, mit den Schritten der Einrichtung](img/de/shop-setup.png)
-
-Unter **Kataloge** öffnet **Auswählen** ein Produkt mit dem, was dazugehört, seinen Optionen, seiner Ausführung und seinem Bestellformular. Ein Feld des Formulars, das ein Verzeichnis durchsucht, etwa die Personen der Organisation, listet beim Tippen Treffer auf: Man wählt einen mit der Maus oder mit den Pfeiltasten und Enter. Ein Text, der nicht aus der Liste gewählt wurde, wird nicht angenommen.
-**In den Warenkorb** legt es in den **Warenkorb**; **Bestellen** gibt pro Katalog eine Bestellung auf.
-Unter **Meine Bestellungen** verfolgt man jede Position; die Überschrift einer Bestellung öffnet sie allein, unter einer Adresse, die man aufbewahren oder weitergeben kann, und **Alle meine Bestellungen** führt zurück. Dort gilt: **Bestellung zurückziehen** hält an, was noch nicht geschehen ist, und **Zurückgeben** gibt eine gelieferte Position zurück. Unter einer Position steht, worauf sie wartet: eine offene Aufgabe und auf wen diese wartet. **Position zurückziehen** hält eine einzelne Position einer Bestellung an, während die anderen weiterlaufen.
-Unter **Genehmigungen** entscheidet man die Genehmigungen, die man hält, mit **Genehmigen** oder **Ablehnen**; eine Ablehnung braucht eine Begründung, welche die bestellende Person liest.
-
-### Einen Shop-Katalog pflegen {#shop-catalogue}
-
-Ein Katalog des Shops einer Engine kann in einem Raum geschrieben werden.
-Die Administration richtet die Typen einmal ein, auf der Seite der Engine unter **Administration** mit **Typen einrichten**.
-Ein Katalog ist ein Eintrag des Typs `shop-catalogue` mit der Engine, ausgewählt unter den hier eingerichteten, seinen Sprachen und seinem Rang; seine Produkte sind Einträge des Typs `shop-product` darunter im Seitenbaum.
-Ein Produkt nennt die Prozesse, die es bereitstellen und wieder entziehen, seine Genehmigung, sein Bestellformular und seinen Preis; angeboten wird es, sobald es aktiv ist.
-Beziehungen der Typen `composition`, `aggregation`, `requires` und `excludes` zwischen Produkten werden zur Struktur des Katalogs; die Labels eines Produkts werden zu seinen Stichwörtern und sein Text, ohne geschützte Passagen, zu seiner Beschreibung.
-
-![Die Typen einmal einrichten](img/de/shop-types.png "60")
-
-![Die Karte eines Katalogs, mit dem, was in die Felder gehört](img/de/shop-catalogue.png "45 right")
-
-Auf der Seite des Katalogs zeigt die Karte **Shop-Katalog**, was veröffentlicht würde oder was es verhindert (**Prüfen**).
-Diese Karte und die Karte **Shop-Produkt** auf der Seite eines Produkts erklären, was in die Felder gehört (**Was gehört in die Felder?**).
-**Probelauf** fragt die Engine, ob sie den Katalog annehmen würde, ohne etwas zu ändern; **Veröffentlichen** ersetzt, was die Engine davon hält, und bietet ein neues Release an.
-Man veröffentlicht mit der eigenen Verbindung zum Shop; ob man dort Kataloge pflegen darf, entscheidet die Engine.
-Danach nimmt die Engine Änderungen am Katalog nur noch von Orbithek an.
 
 ## KI-Assistenten {#ai}
 

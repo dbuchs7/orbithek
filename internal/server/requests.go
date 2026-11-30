@@ -62,11 +62,6 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
-// publishRequest is what POST /api/items/{ref}/shop/publish takes.
-type publishRequest struct {
-	DryRun bool `json:"dryRun"`
-}
-
 // requestResetRequest is what POST /api/password-reset takes.
 type requestResetRequest struct {
 	Username string `json:"username"`

@@ -10,8 +10,8 @@
 //   ![The start page](img/en/home.png "60")
 //
 // whose title gives the width in percent of the column and optionally left
-// or right, and an anchor at the end of a heading, {#shop}, which a help
-// link in the UI jumps to (#/manual?section=shop). Both read on GitHub as
+// or right, and an anchor at the end of a heading, {#roadmap}, which a help
+// link in the UI jumps to (#/manual?section=roadmap). Both read on GitHub as
 // they do here, the picture beside the Markdown file.
 import { markdownToBlocks } from "./markdown.js";
 

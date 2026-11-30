@@ -200,7 +200,7 @@ func TestARoomDoesNotTakeANameTheServerDefinesATypeUnder(t *testing.T) {
 	if !ReservedTypeName("task") || !ReservedTypeName("page") {
 		t.Error("the ready-made types' names are not kept")
 	}
-	for _, name := range []string{FolderType, CollectionType, DailyType, WebLinkType, TopicType, "Folder", "shop-product"} {
+	for _, name := range []string{FolderType, CollectionType, DailyType, WebLinkType, TopicType, "Folder"} {
 		if !ReservedTypeName(name) {
 			t.Errorf("%s is not kept", name)
 		}

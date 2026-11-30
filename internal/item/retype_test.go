@@ -168,6 +168,26 @@ func TestRetypeRefusals(t *testing.T) {
 	}
 }
 
+// TestAFormerShopItemChangesItsType: the shop was removed
+// (ADR-draft-the-shop-is-removed), and the catalogues and products an
+// installation kept are items of ordinary types now; they change their type
+// like any other, so they can be turned into pages.
+func TestAFormerShopItemChangesItsType(t *testing.T) {
+	s := retypeFixture(t)
+	anna := s.As("anna")
+	for _, name := range []string{"shop-catalogue", "shop-product"} {
+		noErr(t, s.DefineType("admin", TypeDef{Name: name, Body: true, Fields: []FieldDef{{Name: "engine", Kind: KindText}}}))
+		old := mustItem(t)(s.Create("anna", NewItem{Space: "PLAT", Type: name, Title: name, Properties: map[string]any{"engine": "atlas"}}))
+		noErr(t, anna.CommitBody(old.ID, Doc{Blocks: []Block{{Kind: Paragraph, Text: "text"}}}))
+		if err := anna.Retype(old.ID, "page", nil); err != nil {
+			t.Fatalf("a former %s into a page: %v", name, err)
+		}
+		if got, err := anna.Get(old.ID); err != nil || got.Type != "page" || len(got.Body.Blocks) != 1 {
+			t.Fatalf("the former %s = %+v, %v", name, got, err)
+		}
+	}
+}
+
 func TestRetypeAndItemFields(t *testing.T) {
 	s := retypeFixture(t)
 	noErr(t, s.DefineType("admin", TypeDef{Name: "story", Body: true, Fields: []FieldDef{

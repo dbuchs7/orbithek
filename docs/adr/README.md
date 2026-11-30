@@ -263,7 +263,7 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0248](0248-the-provider-names-a-first-display-name.md) | The sign-in provider names a first display name | Accepted | Landed |
 | [0249](0249-module-addresses-follow-their-names.md) | Planning and My journal are reached at #/planning and #/journal; the old addresses send on | Accepted | Landed |
 | [0250](0250-starmap-items-show-the-page-trees-symbols.md) | Items on the starmap show the page tree's symbols, finished tasks in green | Proposed | Partial |
-| [0251](0251-a-shop-and-catalogues-from-an-engine.md) | A process engine's shop in the wiki, and its catalogues maintained as items | Proposed | Partial |
+| [0251](0251-a-shop-and-catalogues-from-an-engine.md) | A process engine's shop in the wiki, and its catalogues maintained as items | Superseded by ADR-draft-the-shop-is-removed | Superseded |
 | [0252](0252-a-starmap-in-a-text.md) | A starmap in a text, narrowed at first, a click opening the item | Proposed | Partial |
 | [0253](0253-pictures-and-help-links-in-the-manual.md) | Pictures of the UI in the manual, and help links that open its chapters | Proposed | Partial |
 | [0254](0254-the-manuals-pictures-kept-current.md) | The manual's pictures are kept current by a check, as its text is | Accepted | Landed |
@@ -291,7 +291,7 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0276](0276-a-rooms-trash-keeps-its-own-time.md) | A room's trash keeps its own time, and says what goes soon | Proposed | Partial |
 | [0277](0277-rooms-are-arranged-by-touch-too.md) | Rooms are arranged by touch too, and the order can be dropped | Proposed | Partial |
 | [0278](0278-an-svg-is-a-drawing-and-a-request-tells-nothing.md) | A request for an account tells nothing, and an SVG is a drawing | Proposed | Partial |
-| [0279](0279-the-shop-shows-one-order-and-searches-directories.md) | The shop draws a directory search itself and gives an order an address | Proposed | Partial |
+| [0279](0279-the-shop-shows-one-order-and-searches-directories.md) | The shop draws a directory search itself and gives an order an address | Superseded by ADR-draft-the-shop-is-removed | Superseded |
 | [0280](0280-an-import-brings-comments-files-and-history.md) | An import brings comments, files and the source's history | Proposed | Partial |
 | [0281](0281-every-dialog-opens-and-closes-alike.md) | Every dialog opens and closes alike | Proposed | Partial |
 | [0282](0282-the-description-is-held-against-the-answers.md) | The API's description is held against what the tests see | Proposed | Partial |

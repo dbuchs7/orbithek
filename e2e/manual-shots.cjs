@@ -37,8 +37,7 @@ const api = (page, method, url, body) => page.evaluate(async ([m, u, b]) => {
   try { return JSON.parse(text); } catch { return {}; }
 }, [method, url, body]);
 
-// Example content: a room with pages and tasks, a process engine without a
-// shop, the shop's types and a catalogue with a product.
+// Example content: a room with pages and tasks, and a process engine.
 async function seed(page) {
   // A fresh installation starts from the ready-made types.
   const { templates } = await api(page, "GET", "/api/types/templates");
@@ -53,11 +52,7 @@ async function seed(page) {
     await api(page, "POST", "/api/items", { space: "TEAM", type: "task", title, properties: { due, priority } });
   }
   await api(page, "PUT", "/api/engines/atlas", { name: "Atlas", kind: "atlas", baseURL: "https://atlas.invalid" });
-  await api(page, "POST", "/api/shop/types", {});
-  const cat = (await api(page, "POST", "/api/items", { space: "TEAM", type: "shop-catalogue", title: "IT workplace", properties: { engine: "atlas", languages: "de, en", rank: 1, audience: "staff" } })).item;
-  await api(page, "POST", "/api/items", { space: "TEAM", type: "shop-product", title: "Laptop", parent: cat.id, properties: { "provision-process": "laptop-provide", "deprovision-process": "laptop-return", approval: "superior", price: "CHF 1200" } });
-  await api(page, "POST", "/api/users", { username: "erika", password: "Erika-Shots-Passwort-1" });
-  return { pages, cat };
+  return { pages };
 }
 
 // shot takes a picture of an element, or of the window as one sees it
@@ -71,8 +66,7 @@ const shot = async (target, file) => {
 (async () => {
   const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
   const admin = await signIn(browser, "admin", password);
-  const { pages, cat } = await seed(admin);
-  const user = await signIn(browser, "erika", "Erika-Shots-Passwort-1");
+  const { pages } = await seed(admin);
 
   // The symbols of the modules, the same in every language, sharp.
   const icons = await (await browser.newContext({ viewport: { width: 1024, height: 720 }, deviceScaleFactor: 2, storageState: await admin.context().storageState() })).newPage();
@@ -84,12 +78,10 @@ const shot = async (target, file) => {
   }
 
   for (const lang of languages) {
-    for (const p of [admin, user]) {
-      await api(p, "PUT", "/api/me/language", { language: lang });
-      await p.goto(base + "/#/");
-      await p.reload();
-      await p.waitForSelector("#welcome");
-    }
+    await api(admin, "PUT", "/api/me/language", { language: lang });
+    await admin.goto(base + "/#/");
+    await admin.reload();
+    await admin.waitForSelector("#welcome");
     const dir = path.join(out, lang);
     await shot(admin.locator(".home-tiles"), path.join(dir, "home.png"));
     await admin.click("#app-switcher");
@@ -112,27 +104,13 @@ const shot = async (target, file) => {
     await admin.waitForTimeout(800);
     await shot(admin, path.join(dir, "calendar.png"));
 
-    await admin.goto(base + "/#/shop");
-    await admin.waitForSelector("#shop-none");
-    await shot(admin.locator("#shop-none"), path.join(dir, "shop-setup.png"));
-    await user.goto(base + "/#/shop");
-    await user.waitForSelector("#shop-none");
-    await shot(user.locator("#shop-none"), path.join(dir, "shop-user.png"));
-
-    await admin.goto(base + "/#/item/" + cat.key);
-    await admin.waitForSelector("#shop-catalogue");
-    await admin.click("#shopcat-help summary");
-    await admin.waitForTimeout(400);
-    await shot(admin.locator("#shop-catalogue"), path.join(dir, "shop-catalogue.png"));
-
     await admin.goto(base + "/#/admin?section=engines");
     await admin.waitForSelector("#engine-list");
     await admin.click("#engine-list tr[data-engine=atlas] button");
-    await admin.waitForSelector("#shop-types");
+    await admin.waitForSelector("#engine-system");
     await admin.waitForTimeout(400);
     await shot(admin.locator("#engine-list"), path.join(dir, "engines.png"));
     await shot(admin.locator("#engine-settings"), path.join(dir, "engine-form.png"));
-    await shot(admin.locator("#shop-types"), path.join(dir, "shop-types.png"));
     await shot(admin.locator("#engine-system"), path.join(dir, "engine-connect.png"));
   }
   await browser.close();

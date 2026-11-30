@@ -58,7 +58,7 @@ The browser's tab names what it shows and then the instance, for example *Runboo
 
 ### The start page {#start-page}
 
-The start page greets you by your display name (see *Your account*), shows counts of pages, tasks and pictures, and offers quick access to the starmap, the **Rooms** (the overview of your rooms, also reached from the module switcher), your tasks under **Planning**, notifications, the album, the whiteboards, the **Shop** with its shopping cart, AI access and, at the end, **My journal** (today's daily note, with today's date) and right beside it **My notes** (your personal notes).
+The start page greets you by your display name (see *Your account*), shows counts of pages, tasks and pictures, and offers quick access to the starmap, the **Rooms** (the overview of your rooms, also reached from the module switcher), your tasks under **Planning**, notifications, the album, the whiteboards, AI access and, at the end, **My journal** (today's daily note, with today's date) and right beside it **My notes** (your personal notes).
 Point at a tile with the mouse to see what it offers.
 Below the tiles, **Recently created or changed** lists the items of your rooms that were created or changed last, newest first: ten rows with title, type, room and the time of the change, and ten more with each **Show more**. Content, fields, state, labels, moving, comments and files count as changes; only what you may read is listed. The switch **All** | **By me** narrows the list to the items you created or changed at some point; the browser remembers the choice.
 The overview of rooms lists your rooms, as tiles or as a list; a star marks a room as a favourite. Drag a tile or a row before or after another to put your rooms in an order of your own, or move the focused room with Ctrl+Shift and an arrow key; on a touch screen, **Arrange** shows two arrows on every room that move it one place, and **Reset order** goes back to the order the rooms come in; the order is kept with your account, on every device, and every choice of a room follows it. Favourites stay first, so a room moves among the favourites or among the others. If there are no rooms yet, administrators find the first steps on the start page: create a room, add types from the ready-made templates (page, task, decision, daily note), and give people a role.
@@ -90,10 +90,6 @@ Each tile wears the symbol of its module, the same as behind the nine dots:
 ![](img/icons/whiteboards.png "5 left")
 
 **Whiteboards**: drawing together, live.
-
-![](img/icons/shop.png "5 left")
-
-**Shop**: ordering from a process engine's catalogues.
 
 ![](img/icons/mcp.png "5 left")
 
@@ -686,41 +682,6 @@ If your administrator has connected a process engine, a text can show its proces
 Administrators find **This server's signing key** on an engine's page: the document this server names itself by at engines, and **Replace the signing key**, for a key that may have come into other hands. The key is one for all engines; each engine must read the document again before it accepts this server's requests.
 
 Tasks of an engine can appear as linked tasks in a room. Under **Account and password → Connected engines** you connect your account to an engine; then you take a task on, give it back and complete it with its form directly in Orbithek (**Take on**, **Give back**, **Complete…**). A linked task's title and fields belong to the engine; it ends when the engine ends it. Where an administrator's rule says so (**Who holds the task goes into**), a field of the task names who holds it: the account connected to the engine as that person.
-
-### The shop of an engine {#shop}
-
-If an engine offers a shop, **Shop** in the module switcher, or its tile with the shopping cart on the start page, shows the catalogues you may order from, your orders and the approvals you hold.
-The engine decides what you see, order and approve; you act as yourself.
-The first time, **Connect for the shop** takes you to the engine, where you sign in and allow Orbithek your shop and your tasks.
-A connection made only for tasks is asked to connect again once.
-If the shop is not set up yet, the page says so; administrators see there what to set up, step by step, and a button to the process engines.
-
-![The shop before it is set up, as most people see it](img/en/shop-user.png)
-
-![The same page for administrators, with the steps to set it up](img/en/shop-setup.png)
-
-Under **Catalogues**, **Choose** opens a product with what comes with it, its options, its version and its order form. A field of the form that searches a directory, such as the people of the organisation, lists matches while you type: choose one with the mouse or with the arrow keys and Enter. A text that was not chosen from the list is not accepted.
-**Add to basket** puts it in the **Basket**; **Place order** places one order per catalogue.
-Under **My orders** you follow each position; the heading of an order opens it alone, at an address you can keep or pass on, and **All my orders** leads back. There, **Withdraw order** stops what has not happened yet, and **Give back** returns a delivered position. Below a position stands what it waits for: an open task, and whom that task waits for. **Withdraw position** stops one position of an order while the others go on.
-Under **Approvals** you decide the approvals you hold with **Approve** or **Refuse**; a refusal needs a reason, which the person who ordered reads.
-
-### Maintaining a shop catalogue {#shop-catalogue}
-
-A catalogue of an engine's shop can be written in a room.
-An administrator sets up the types once, on the engine's page under **Administration** with **Set up the types**.
-A catalogue is an item of type `shop-catalogue` with the engine, chosen among those set up here, its languages and its rank; its products are items of type `shop-product` below it in the page tree.
-A product names the processes that provision it and take it back, its approval, its order form and price; it is offered once it is active.
-Relations of the types `composition`, `aggregation`, `requires` and `excludes` between products become the catalogue's structure; a product's labels become its keywords and its text, without protected passages, its description.
-
-![Setting up the types once](img/en/shop-types.png "60")
-
-![The card of a catalogue, with what goes into its fields](img/en/shop-catalogue.png "45 right")
-
-On the catalogue's page, the card **Shop catalogue** shows what would be published or what stops it (**Check**).
-The card and the card **Shop product** on a product's page say what goes into each field (**What goes into the fields?**).
-**Dry run** asks the engine whether it would accept the catalogue, without changing anything; **Publish** replaces what the engine holds of it and offers a new release.
-You publish with your own connection to the shop; whether you may maintain catalogues there, the engine decides.
-Afterwards the engine accepts changes to the catalogue only from Orbithek.
 
 ## AI assistants {#ai}
 
