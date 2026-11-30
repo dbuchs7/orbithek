@@ -3199,3 +3199,82 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .dirfield-list li { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
 .dirfield-list li.active, .dirfield-list li:hover { background: var(--accent-soft); }
 .dirfield-note { margin: 4px 0 0; font-size: 13px; }
+
+/* ---- Touch and narrow screens (ADR-draft-every-view-works-by-touch) ----
+   What follows changes nothing for a mouse on a wide screen. A finger needs
+   a larger target than a pointer, a phone's browser zooms into a field
+   whose text is smaller than 16px, and a browser's own bars make the
+   visible height smaller than 100vh. */
+@media (pointer: coarse) {
+  /* A field keeps the page as it is when it takes the focus. */
+  input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea,
+  .pm-toolbar select, .pm-toolbar input, .label-add input, input.days { font-size: 16px; }
+  /* What is pressed is at least 44px high (WCAG 2.5.5). */
+  button, .button, select, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]) { min-height: 44px; }
+  button.link { min-height: 44px; padding-top: 10px; padding-bottom: 10px; }
+  .pm-toolbar button, .pm-toolbar select, .pm-toolbar input { min-height: 44px; min-width: 44px; }
+  .segmented .segment { min-height: 44px; padding-left: 14px; padding-right: 14px; }
+  .tabs .tab, .subnav a, #spaces-new { display: inline-flex; align-items: center; min-height: 44px; }
+  .label-add .label-add-button { min-height: 44px; min-width: 44px; }
+  /* The page tree: a row and its toggle. */
+  .tree-row { min-height: 44px; }
+  .tree-row a { padding-top: 10px; padding-bottom: 10px; }
+  .tree-toggle { width: 36px; height: 44px; line-height: 44px; font-size: 14px; }
+  /* Small round buttons keep their look and get room around them. */
+  .help-link, .info-tip button.info-btn { position: relative; width: 28px; height: 28px; min-height: 0; }
+  .help-link::after, .info-tip button.info-btn::after { content: ""; position: absolute; inset: -8px; }
+  /* Boxes to tick. */
+  input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
+  /* What opens and closes. */
+  summary { padding-top: 10px; padding-bottom: 10px; }
+  /* A roadmap's bars and a calendar's entries. */
+  .tl { --tl-row: 44px; }
+  .cal-entry:not(.cal-timed) { min-height: 28px; line-height: 26px; }
+  /* Rules above that name their element more closely than the two before
+     them: the bar at the top, the bell, stars, a kanban's legend, the
+     album's buttons, a table's filters and a field of code. */
+  #nav .search input, #nav-new, #nav button { min-height: 44px; }
+  #nav .search input, #tasks tr.filters input, #tasks tr.filters select, textarea.code, .album-labels-input { font-size: 16px; }
+  #tasks tr.filters input, #tasks tr.filters select { min-height: 44px; }
+  a.button, summary.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+  button.watch-bell, .favourite-star, .album-favourite { min-width: 44px; min-height: 44px; height: auto; }
+  .kanban-legend .legend-chip { min-height: 44px; }
+  .pm-readbar .button, .card-new button, .state-moves button.state-move, .lang-toggle button, .pm-at-option,
+  .album-actions > button, .album-actions > a.button, .album-actions > details > summary { min-height: 44px; }
+  .album-actions > button, .album-actions > a.button, .album-actions > details > summary { display: flex; align-items: center; justify-content: center; }
+  html.reading-mode .reading-exit { min-height: 44px; }
+  /* A label is removed by its cross. */
+  .label .label-remove { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 640px) {
+  /* The form that puts an item on a kanban wraps instead of leaving the page. */
+  .kanban-tools .inline-form { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+  .kanban-tools .inline-form > * { flex: 1 1 100%; min-width: 0; max-width: 100%; width: 100%; }
+  /* A kanban's columns stop at their edge while they are swiped. */
+  .kanban-board .board:not(.board-lanes) { scroll-snap-type: x proximity; }
+  .kanban-board .board:not(.board-lanes) .board-column { scroll-snap-align: start; }
+  /* A menu never leaves the screen. */
+  .export-list { max-width: calc(100vw - 24px); }
+}
+
+/* A menu opened near the right edge of a tablet opens to the left. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .album-export > .export-list { left: auto; right: 0; }
+}
+
+/* The visible height, where the browser tells it: a dialog fits between a
+   phone browser's bars. */
+@supports (height: 100dvh) {
+  dialog.kanban-settings { max-height: calc(100dvh - 48px); }
+  dialog.drawing { height: calc(100dvh - 32px); }
+  dialog.drawing.bpmn-pick { height: auto; max-height: calc(100dvh - 32px); }
+  dialog.photo-viewer { height: min(860px, calc(100dvh - 24px)); }
+  dialog.retention-dialog, dialog.album-dialog { max-height: calc(100dvh - 64px); }
+}
+
+/* A comment's actions stand close below its text, and what is empty takes
+   no room. */
+.comment > p:last-child { margin: 4px 0 0; }
+.comments.replies:empty { margin: 0; }
+.comment-gone:empty { display: none; }
