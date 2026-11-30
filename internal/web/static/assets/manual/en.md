@@ -65,6 +65,7 @@ Below the tiles, **Recently created or changed** lists the items of your rooms t
 The overview of rooms lists your rooms, as tiles or as a list; a star marks a room as a favourite. Drag a tile or a row before or after another to put your rooms in an order of your own, or move the focused room with Ctrl+Shift and an arrow key; on a touch screen, **Arrange** shows two arrows on every room that move it one place, and **Reset order** goes back to the order the rooms come in; the order is kept with your account, on every device, and every choice of a room follows it. Favourites stay first, so a room moves among the favourites or among the others. If there are no rooms yet, administrators find the first steps on the start page: create a room, add types from the ready-made templates (page, task, decision, daily note), and give people a role.
 
 Where administrators allow it, anyone who may not create rooms asks for one with **Ask for a room** on the overview of rooms: a proposed key of capital letters and digits, a name and what the room is for, then **Send request**. An administrator decides about each request and may choose another key; an approved request creates the room and makes you its room administrator, so you give your team its roles yourself. Below the form, your requests are listed with what became of them: waiting (**Withdraw** takes a request back), approved with a link to the room, rejected with the administrator's reason, or withdrawn. By default, at most three of your requests wait at once.
+When an administrator approves or rejects your request, your notifications tell you, linking the room or your requests; if you set a channel for messages, the digest brings it there too.
 
 ![The tiles of the start page](img/en/home.png)
 
@@ -294,6 +295,7 @@ The module **Comments** gathers comments on the items you watch, your own and th
 ### Watching and notifications
 
 **Watch** on a page or a room tells you of what happens there: new child pages, edits, changes of state and fields, comments, labels and files. The bell in the top bar leads to your **Notifications**, filtered by *Mentions*, *Comments* and *Changes*, or *Unread only*. You are also told when someone mentions you, answers an access request or when a page you saved was restricted because of sensitive data. Under **Account and password** you set the channels through which messages reach you, such as a mail address.
+You are told as well when an administrator decides about your request for a room (see *The start page*).
 
 ### Personal notes {#notes}
 

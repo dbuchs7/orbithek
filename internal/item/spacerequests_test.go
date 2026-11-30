@@ -203,3 +203,43 @@ func TestRequestsStayOutOfTheChangeFeedAndSurviveReplay(t *testing.T) {
 		t.Fatalf("replayed requests = %+v, want %+v", got, want)
 	}
 }
+
+// The requester hears of the decision in their notifications, without
+// watching anything; nobody else does, and withdrawing is not told
+// (ADR-0289).
+func TestTheRequesterIsToldOfTheDecision(t *testing.T) {
+	s := setup(t)
+	anna := s.As("anna")
+	docs, err := anna.RequestSpace("DOCS", "Documentation", "Handbooks")
+	noErr(t, err)
+	tmp, err := anna.RequestSpace("TMP", "Temporary", "A week")
+	noErr(t, err)
+	old, err := anna.RequestSpace("OLD", "Old", "Not needed")
+	noErr(t, err)
+	seen := s.Seq()
+	_, err = s.ApproveSpaceRequest("admin", docs.ID, "DOCS2", "Docs", SpaceAdmin)
+	noErr(t, err)
+	_, err = s.RejectSpaceRequest("admin", tmp.ID, "Use OPS")
+	noErr(t, err)
+	noErr(t, anna.WithdrawSpaceRequest(old.ID))
+
+	got, more := anna.Notifications(0, 10)
+	if more || len(got) != 2 {
+		t.Fatalf("anna's notifications = %+v", got)
+	}
+	rejected, approved := got[0], got[1]
+	if rejected.Kind != SpaceRequestRejected || rejected.Space != "TMP" || rejected.Title != "Temporary" || rejected.Actor != "" || rejected.Item != "" {
+		t.Errorf("rejected = %+v", rejected)
+	}
+	if approved.Kind != SpaceRequestApproved || approved.Space != "DOCS2" || approved.Title != "Docs" || approved.Actor != "" {
+		t.Errorf("approved = %+v", approved)
+	}
+	if n := anna.Unread(seen, 10); n != 2 {
+		t.Errorf("unread = %d", n)
+	}
+	for _, who := range []string{"admin", "ben"} {
+		if list, _ := s.As(who).Notifications(0, 10); len(list) != 0 {
+			t.Errorf("%s is told %+v", who, list)
+		}
+	}
+}

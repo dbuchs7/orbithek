@@ -207,7 +207,18 @@ func (x *Session) scan(before, after int, fn func(Notification) bool) {
 		if e.Seq <= after {
 			return
 		}
-		if (before > 0 && e.Seq >= before) || e.Item == "" {
+		if before > 0 && e.Seq >= before {
+			continue
+		}
+		// The decision about one's own request for a room carries no item
+		// (ADR-0289).
+		if n, ok := x.spaceRequestAlert(e); ok {
+			if !fn(n) {
+				return
+			}
+			continue
+		}
+		if e.Item == "" {
 			continue
 		}
 		if x.governanceAlert(e) {

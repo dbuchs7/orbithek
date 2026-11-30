@@ -301,3 +301,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0286](0286-room-requests.md) | People ask an administrator for a room | Accepted | Landed |
 | [0287](0287-a-direct-link-to-an-item.md) | A direct link to an item | Accepted | Landed |
 | [0288](0288-a-view-starts-at-its-top.md) | A view reached by a link starts at its top; Back and Forward return to where it was left | Proposed | Partial |
+| [0289](0289-the-requester-hears-of-the-decision.md) | The requester hears of the decision about a request for a room | Proposed | Partial |

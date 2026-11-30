@@ -299,8 +299,27 @@ function what(n) {
     case "SecretRequested": return t("notif.secretRequested");
     case "SecretGranted": return t("notif.secretGranted");
     case "SecretDeclined": return t("notif.secretDeclined");
+    case "SpaceRequestApproved": return t("notif.spaceRequestApproved");
+    case "SpaceRequestRejected": return t("notif.spaceRequestRejected");
     default: return eventName(n.kind);
   }
+}
+
+// spaceDecision reports a notification of the decision about one's own
+// request for a room, which names no item and no one who decided
+// (ADR-0289).
+const spaceDecision = (n) => n.kind === "SpaceRequestApproved" || n.kind === "SpaceRequestRejected";
+
+// notificationRow is one notification: who did what, a link to what it is
+// about, and when.
+function notificationRow(n) {
+  const governance = n.actor === "governance";
+  const who = spaceDecision(n) ? t("notif.administration") : governance ? t("gov.title") : person(n.actor);
+  const target = !spaceDecision(n) ? link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`)
+    : n.kind === "SpaceRequestApproved" ? link("#/space/" + encodeURIComponent(n.space), `${n.space} ${n.title}`)
+    : link("#/spaces", `${n.space} ${n.title}`);
+  return h("li", { class: [n.unread ? "unread" : "", governance ? "governance" : ""].join(" ").trim() },
+    h("span", { text: `${who} ${what(n)} ` }), target, h("span", { class: "muted", text: " · " + when(n.at) }));
 }
 
 // commentsView is the comment overview (ADR-0063): comments on what one
@@ -408,13 +427,7 @@ async function notificationsView() {
   };
   const add = async (page) => {
     await learnNames(page.notifications.map((n) => n.actor));
-    for (const n of page.notifications) {
-      const governance = n.actor === "governance";
-      list.append(h("li", { class: [n.unread ? "unread" : "", governance ? "governance" : ""].join(" ").trim() },
-        h("span", { text: `${governance ? t("gov.title") : person(n.actor)} ${what(n)} ` }),
-        link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`),
-        h("span", { class: "muted", text: " · " + when(n.at) })));
-    }
+    for (const n of page.notifications) list.append(notificationRow(n));
     more.replaceChildren();
     if (page.next) more.append(h("button", { text: t("common.more"), onclick: async () => add(await get(url(page.next))) }));
   };
@@ -4703,13 +4716,7 @@ function notificationsCard() {
       h("h2", { text: t("notif.title") }),
       page.unread ? h("p", { class: "muted", id: "daily-notifications-unread", text: t("home.notesUnread", { n: page.unread }) }) : null,
       page.notifications.length
-        ? h("ul", { class: "notifications" }, page.notifications.map((n) => {
-          const governance = n.actor === "governance";
-          return h("li", { class: [n.unread ? "unread" : "", governance ? "governance" : ""].join(" ").trim() },
-            h("span", { text: `${governance ? t("gov.title") : person(n.actor)} ${what(n)} ` }),
-            link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`),
-            h("span", { class: "muted", text: " · " + when(n.at) }));
-        }))
+        ? h("ul", { class: "notifications" }, page.notifications.map(notificationRow))
         : h("p", { class: "muted", text: t("home.notesNone") }),
       h("p", {}, link("#/notifications", t("daily.allNotifications"), null, "daily-notifications-all")));
   }).catch((err) => card.append(h("p", { class: "error", text: err.message })));
