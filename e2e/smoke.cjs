@@ -6036,7 +6036,7 @@ function webSource() {
       const wide = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(wide <= 0, `${view} is ${wide}px wider than a phone's screen`);
       // What a finger presses is 44px high, and a field's text is 16px, so
-      // the browser does not zoom into it (ADR-draft-every-view-works-by-touch).
+      // the browser does not zoom into it (ADR-0284).
       const small = await phone.evaluate(smallForTouch);
       check(small.length === 0, `${view} on a phone: ${small.slice(0, 6).join("; ")}`);
     }

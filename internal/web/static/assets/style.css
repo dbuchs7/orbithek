@@ -3200,7 +3200,7 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .dirfield-list li.active, .dirfield-list li:hover { background: var(--accent-soft); }
 .dirfield-note { margin: 4px 0 0; font-size: 13px; }
 
-/* ---- Touch and narrow screens (ADR-draft-every-view-works-by-touch) ----
+/* ---- Touch and narrow screens (ADR-0284) ----
    What follows changes nothing for a mouse on a wide screen. A finger needs
    a larger target than a pointer, a phone's browser zooms into a field
    whose text is smaller than 16px, and a browser's own bars make the

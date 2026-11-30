@@ -1,4 +1,4 @@
-# ADR-DRAFT: Every view works by touch, on a phone and on a tablet
+# ADR-0284: Every view works by touch, on a phone and on a tablet
 
 - **Status:** Proposed
 - **Implementation:** Partial
