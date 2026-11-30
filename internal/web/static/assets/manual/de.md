@@ -41,6 +41,7 @@ Die Leiste oben auf jeder Seite enthält von links nach rechts:
 
 - **Neun Punkte** (Module): öffnet den Modulwechsler mit Räume, Erstellen, Planung, Mein Journal, Kommentare, Album, Whiteboards, Sternenkarte, KI-Zugang, Governance, Konto und, für die Administration, Administration.
 - **Startseite**, **Zurück** und **Vorwärts**.
+  Eine über einen Link geöffnete Seite beginnt oben; **Zurück** und **Vorwärts** führen an die Stelle der vorherigen Seite zurück, an der man war, und eine Seite, die nach einer Änderung oder mit einem Eintrag daneben neu gezeichnet wird, bleibt an ihrer Stelle.
 - Das **Logo**, das ebenfalls zur Startseite führt.
 - Das **Suchfeld**.
 - **+ Neu**: erstellt eine Seite oder einen Eintrag am aktuellen Ort.

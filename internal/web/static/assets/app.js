@@ -3,6 +3,7 @@
 import { api, get, post, put, del, download, upload, ApiError, setNamer } from "./api.js";
 import { day, h, mount, when } from "./dom.js";
 import { orderedSpaces } from "./spaceorder.js";
+import { arrival, places } from "./scrollplace.js";
 import { createEditor, isSafeLink, setSecretClass, setVeiledContent } from "./editor.js";
 import { drawingProcesses } from "./bpmn.js";
 import { protectChoices } from "./protect.js";
@@ -1945,15 +1946,74 @@ function retitle() {
   const view = (heading?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120);
   document.title = view && view !== siteName ? `${view} – ${siteName}` : siteName;
 }
+
+// A view reached by a link starts at the top of the page; Back and
+// Forward go back to where a view was left; a view drawn again at its own
+// path keeps its place (assets/scrollplace.js,
+// ADR-0288). The browser's own restoring is off:
+// it would scroll before the view is drawn.
+try { history.scrollRestoration = "manual"; } catch { /* not offered */ }
+
+// drawnEntry names the history entry drawn last; left keeps where each
+// entry was left, for this tab and across a reload of it; routes counts
+// route() calls, so that a place is not restored over a later view.
+let drawnEntry = null;
+let routes = 0;
+const PLACES = "ot-places";
+const left = places(100, (() => { try { return JSON.parse(sessionStorage.getItem(PLACES) || "null"); } catch { return null; } })());
+window.addEventListener("pagehide", () => {
+  if (drawnEntry) left.set(drawnEntry, window.scrollY);
+  try { sessionStorage.setItem(PLACES, JSON.stringify(left)); } catch { /* not kept */ }
+});
+
+// entryKey names the history entry shown: the key the Navigation API
+// gives it, which an address replaced in it keeps, or else a mark of our
+// own in the entry's state. null when neither can be had.
+const markPrefix = Date.now().toString(36) + "-";
+let marks = 0;
+function entryKey() {
+  const key = window.navigation?.currentEntry?.key;
+  if (key) return key;
+  const state = history.state;
+  const own = state && typeof state === "object" ? state : null;
+  if (typeof own?.otEntry === "string") return own.otEntry;
+  const mark = markPrefix + (++marks);
+  try { history.replaceState({ ...own, otEntry: mark }, ""); } catch { return null; }
+  return mark;
+}
+
+// returnTo scrolls back to where an entry was left. A view whose content
+// still arrives after it is drawn is not yet as long as it was, so the
+// place is tried again for a moment: until it is reached, the person
+// scrolls, or another view is drawn.
+function returnTo(y, n) {
+  let tries = 20;
+  let got = null;
+  const go = () => {
+    if (n !== routes || (got !== null && Math.abs(window.scrollY - got) > 1)) return;
+    window.scrollTo(0, y);
+    got = window.scrollY;
+    if (got < y - 1 && --tries > 0) setTimeout(go, 50);
+  };
+  go();
+}
+
 async function route() {
   const again = location.hash === drawnAt;
+  const entry = entryKey();
+  const how = arrival({ hash: location.hash, before: drawnAt, entry, current: drawnEntry, seen: Boolean(entry) && left.has(entry) });
+  if (drawnEntry && entry !== drawnEntry) left.set(drawnEntry, window.scrollY);
+  const n = ++routes;
   drawnAt = location.hash;
+  drawnEntry = entry;
+  if (how === "top") window.scrollTo(0, 0);
   const drafts = again ? typedDrafts(document.activeElement) : null;
   try {
     await draw();
   } finally {
     retitle();
   }
+  if (how === "restore" && n === routes) returnTo(left.get(entry), n);
   if (!drafts?.size || location.hash !== drawnAt) return;
   for (const { key, el } of typed()) {
     if (drafts.has(key) && !el.value) el.value = drafts.get(key);
