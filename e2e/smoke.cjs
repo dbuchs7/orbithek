@@ -1338,6 +1338,48 @@ function webSource() {
     await page.evaluate((h) => { location.hash = h; }, beforeRecent);
     await page.waitForSelector("text=mentions (from the body)");
 
+    step("a view opened from a scrolled one starts at the top; Back returns to where one was; the item beside keeps the place (ADR-draft-a-view-starts-at-its-top)");
+    // A low window, so that the start page scrolls.
+    const tallSize = page.viewportSize();
+    await page.setViewportSize({ width: tallSize.width, height: 360 });
+    await page.click("#history-nav #nav-home");
+    const recentLink = "#home-recent tbody tr[data-key='PLAT-1'] a[href^='#/item/PLAT-1']";
+    await page.waitForSelector(recentLink);
+    const leftAt = await page.evaluate((sel) => {
+      document.querySelector(sel).scrollIntoView({ block: "end" });
+      return window.scrollY;
+    }, recentLink);
+    check(leftAt >= 100, `the start page is scrolled down to the row of PLAT-1 (${leftAt}px)`);
+    await page.click(recentLink);
+    await page.waitForFunction(() => location.hash === "#/item/PLAT-1" && document.querySelector("h1.item-title"));
+    await painted(page);
+    check(await page.evaluate(() => window.scrollY === 0 && document.querySelector("h1.item-title").getBoundingClientRect().top >= 0),
+      "the item starts at the top, its title in sight: " + await page.evaluate(() => window.scrollY) + "px down");
+    await page.goBack();
+    await page.waitForFunction(() => location.hash === "#/" && document.querySelector("#home-recent tbody tr"));
+    await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 2, leftAt, { timeout: 5000 }).catch(() => {});
+    check(Math.abs(await page.evaluate(() => window.scrollY) - leftAt) <= 2,
+      `Back returns to where the start page was left: ${await page.evaluate(() => window.scrollY)}px, not ${leftAt}px`);
+    await page.goForward();
+    await page.waitForFunction(() => location.hash === "#/item/PLAT-1" && document.querySelector("h1.item-title"));
+    await painted(page);
+    check(await page.evaluate(() => window.scrollY) === 0, "Forward returns to the item at its top, where it was left");
+    // The item beside is a parameter of the same view: opening and closing
+    // it leaves the page where it is.
+    const besideAt = await page.evaluate(() => { window.scrollTo(0, 60); return window.scrollY; });
+    check(besideAt > 0, "the item scrolls in a low window");
+    await page.evaluate(() => { location.hash = "#/item/PLAT-1?beside=PLAT-2"; });
+    await page.waitForSelector("#beside-pane .beside-title");
+    await painted(page);
+    check(Math.abs(await page.evaluate(() => window.scrollY) - besideAt) <= 2, "opening the item beside keeps the place: " + await page.evaluate(() => window.scrollY) + "px");
+    await page.evaluate(() => document.getElementById("beside-close").click()); // as a person would, without scrolling to it first
+    await page.waitForFunction(() => location.hash === "#/item/PLAT-1" && !document.getElementById("beside-pane"));
+    await painted(page);
+    check(Math.abs(await page.evaluate(() => window.scrollY) - besideAt) <= 2, "closing it keeps the place too: " + await page.evaluate(() => window.scrollY) + "px");
+    await page.setViewportSize(tallSize);
+    await page.evaluate((h) => { location.hash = h; }, beforeRecent);
+    await page.waitForSelector("text=mentions (from the body)");
+
     step("search: the body is found, its markup shows as text");
     const beforeSearch = await page.evaluate(() => location.hash);
     await page.fill("nav input[name=q]", "alert body");
