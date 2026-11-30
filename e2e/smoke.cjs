@@ -6068,6 +6068,8 @@ function webSource() {
     await phone.waitForSelector("dialog.drawing[open]");
     const cancel = await phone.locator("dialog.drawing button:has-text('Cancel')").boundingBox();
     check(cancel && cancel.y >= 0 && cancel.y + cancel.height <= 700, "the drawing editor's Cancel is in sight on a phone");
+    const editorBox = await phone.locator("dialog.drawing").boundingBox();
+    check(editorBox && editorBox.x === 0 && editorBox.y === 0 && editorBox.width === 375 && editorBox.height === 700, "the drawing editor fills a phone's screen: " + JSON.stringify(editorBox));
     await phone.click("dialog.drawing button:has-text('Cancel')");
     await phone.waitForSelector("dialog.drawing[open]", { state: "detached" });
     await phoneCtx.close();
