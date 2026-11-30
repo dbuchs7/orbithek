@@ -248,7 +248,13 @@ import (
 //     below the first level of its list, sealed with the body
 //     (ADR-0271).
 //     Versions 1 to 75 are still read; their lists have one level.
-const CodecVersion = 76
+//   - 77: the kinds SpaceRequested, SpaceRequestApproved,
+//     SpaceRequestRejected and SpaceRequestWithdrawn and the field
+//     request: a request for a room, its proposed key and name in space
+//     and spaceName and its purpose in text, plaintext as an account
+//     request's note is (ADR-0286).
+//     Versions 1 to 76 are still read; they hold no requests.
+const CodecVersion = 77
 
 // Sealer encrypts the content of events with a key per item, so that
 // destroying the key makes the content unrecoverable (crypto-shredding,
@@ -393,6 +399,7 @@ type wireEvent struct {
 	Secret       *Secret               `json:"secret,omitempty"`
 	Task         ID                    `json:"task,omitempty"`
 	Template     *TemplateRef          `json:"template,omitempty"`
+	Request      ID                    `json:"request,omitempty"`
 	Erased       bool                  `json:"erased,omitempty"`
 	// Sealed holds the encrypted content (wireContent) when a Sealer was
 	// used; the plaintext content fields are then empty.
@@ -600,7 +607,7 @@ func toWire(e Event) (wireEvent, error) {
 		Restriction: e.Restriction, Reason: e.Reason, Origin: e.Origin, Key: e.Key, Managed: e.Managed, Linked: e.Linked, LinkedFields: e.LinkedFields,
 		Comment: e.Comment, Text: e.Text, Labels: e.Labels, Attachment: e.Attachment, Erased: e.Erased,
 		Anchor: e.Anchor, Reply: e.Reply, Hold: e.Hold, Outcome: e.Outcome, Kanban: e.Kanban, Secret: e.Secret, Task: e.Task,
-		Template: e.Template,
+		Template: e.Template, Request: e.Request,
 	}
 	if e.Role != 0 {
 		name, ok := roleNames[e.Role]
@@ -640,7 +647,7 @@ func fromWire(w wireEvent) (Event, error) {
 		Restriction: w.Restriction, Reason: w.Reason, Origin: w.Origin, Key: w.Key, Managed: w.Managed, Linked: w.Linked, LinkedFields: w.LinkedFields,
 		Comment: w.Comment, Text: w.Text, Labels: w.Labels, Attachment: w.Attachment, Erased: w.Erased,
 		Anchor: w.Anchor, Reply: w.Reply, Hold: w.Hold, Outcome: w.Outcome, Kanban: w.Kanban, Secret: w.Secret, Task: w.Task,
-		Template: w.Template,
+		Template: w.Template, Request: w.Request,
 	}
 	if w.Role != "" {
 		for r, name := range roleNames {

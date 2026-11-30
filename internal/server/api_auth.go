@@ -162,6 +162,11 @@ func (h authHandlers) me(w http.ResponseWriter, r *http.Request) {
 		// The account requests waiting for an administrator (ADR-0061),
 		// counted for administrators only.
 		"requests": h.waitingRequests(p),
+		// The requests for a room waiting for an administrator, counted
+		// for administrators only, and whether one may ask for a room
+		// (ADR-0286).
+		"spaceRequests":     h.waitingSpaceRequests(p),
+		"spaceRequestsOpen": h.d.DB.Site.Access().SpaceRequests,
 		// The UI language the user chose (ADR-0017), or empty: the UI
 		// then suggests the browser's language once.
 		"language":  h.d.DB.Accounts.Language(p.User),

@@ -279,5 +279,8 @@ func snapshot(s *Store) string {
 			out += fmt.Sprintf("  %s -> %s (%s, derived=%v)\n", r.Type, r.To, r.ID, r.Derived)
 		}
 	}
+	for _, rq := range s.AllSpaceRequests() {
+		out += fmt.Sprintf("request %+v\n", rq)
+	}
 	return out
 }

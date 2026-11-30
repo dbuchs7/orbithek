@@ -226,6 +226,16 @@ var (
 // context of an item (ADR-0207) is offered as a read.
 var tools = []tool{
 	{Name: "list_spaces", Description: "List the spaces the caller holds a role in.", Method: "GET", Path: "/api/spaces"},
+	{Name: "request_space", Description: "Ask an administrator for a space (a room): a proposed key of upper-case letters and digits, a name and what it is for. " +
+		"Refused unless administrators allow requests; at most a few of the caller's requests wait at once. An administrator decides and may choose another key; " +
+		"an approved request makes the caller the space's administrator.",
+		Method: "POST", Path: "/api/space-requests", Params: []param{
+			{"key", str, inBody, true, "The proposed space key, e.g. DOCS."},
+			{"name", str, inBody, true, "The space's name."},
+			{"purpose", str, inBody, true, "What the space is for, at most 500 characters."},
+		}},
+	{Name: "list_space_requests", Description: "The caller's own requests for a space, the newest first, with what became of them: waiting, approved (with the space created), rejected (with the reason) or withdrawn; open says whether one may ask.",
+		Method: "GET", Path: "/api/space-requests"},
 	{Name: "get_own_roles", Description: "The caller's own roles: the system roles held, and every space role granted to the caller, directly or through a group (via), one entry per grant.",
 		Method: "GET", Path: "/api/me/roles"},
 	{Name: "list_changes", Description: "The change feed: what happened, oldest first, to the items the caller watches (and their ancestors and watched spaces) after the event after, " +

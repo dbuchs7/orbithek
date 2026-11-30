@@ -152,6 +152,11 @@ const (
 	PasswordResetRequested = "password.reset.request"
 	PasswordReset          = "password.reset"
 	PasswordResetHanded    = "password.reset.link"
+	// Requests for a room (ADR-0286).
+	SpaceRequested = "space.request"
+	SpaceApproved  = "space.approve"
+	SpaceRejected  = "space.reject"
+	SpaceWithdrawn = "space.withdraw"
 	// Deleting spaces (ADR-0069).
 	SpaceTrashed  = "space.trash"
 	SpaceRestored = "space.restore"

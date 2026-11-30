@@ -1740,10 +1740,25 @@ function setRequests(n) {
   if (button) showRequests(button);
 }
 
+// setSpaceRequests records how many requests for a room wait
+// (ADR-0286), as setRequests does for account requests.
+function setSpaceRequests(n) {
+  me.spaceRequests = n;
+  const button = document.getElementById("account-button");
+  if (button) showRequests(button);
+}
+
+// waitingLabel says what waits for an administrator: account requests
+// and requests for a room.
+function waitingLabel() {
+  return [me.requests ? t("nav.requestsWaiting", { n: me.requests }) : null,
+    me.spaceRequests ? t("nav.spaceRequestsWaiting", { n: me.spaceRequests }) : null].filter(Boolean).join(", ");
+}
+
 function showRequests(button) {
-  const waiting = me.admin && me.requests > 0;
+  const waiting = me.admin && (me.requests > 0 || me.spaceRequests > 0);
   button.classList.toggle("pending", waiting);
-  button.title = t("nav.accountOf", { name: me.user.username }) + (waiting ? " · " + t("nav.requestsWaiting", { n: me.requests }) : "");
+  button.title = t("nav.accountOf", { name: me.user.username }) + (waiting ? " · " + waitingLabel() : "");
   button.setAttribute("aria-label", button.title);
 }
 
@@ -1789,8 +1804,8 @@ function accountMenu() {
   const button = h("button", { type: "button", id: "account-button", class: "account-button", "aria-haspopup": "menu", "aria-expanded": "false",
     "aria-controls": "account-menu", title: t("nav.accountOf", { name: me.user.username }), "aria-label": t("nav.accountOf", { name: me.user.username }) },
   avatar(me.user.id, me.user.username, me.avatar));
-  // Account requests waiting for an administrator show as a dot
-  // (ADR-0061).
+  // Account requests and requests for a room waiting for an
+  // administrator show as a dot (ADR-0061, ADR-0286).
   showRequests(button);
   const item = (href, text) => h("a", { href, role: "menuitem", text, tabindex: "-1" });
   const roles = [me.admin ? t("admin.roleAdmin") : null, me.erasure ? t("admin.roleErasure") : null].filter(Boolean);
@@ -1800,7 +1815,7 @@ function accountMenu() {
     item("#/account", t("nav.accountPage")),
     item("#/mcp", t("nav.mcp")),
     item("#/manual", t("nav.manual")),
-    me.admin ? item("#/admin", me.requests ? t("nav.adminRequests", { n: me.requests }) : t("nav.admin")) : null,
+    me.admin ? item("#/admin", me.spaceRequests ? t("nav.adminWaiting", { list: waitingLabel() }) : me.requests ? t("nav.adminRequests", { n: me.requests }) : t("nav.admin")) : null,
     h("hr"),
     h("button", { type: "button", role: "menuitem", tabindex: "-1", class: "link", id: "logout", text: t("nav.logout"),
       onclick: () => action(async () => { await post("/api/logout"); me = null; location.hash = "#/"; }) }));
@@ -2751,14 +2766,54 @@ const recentFilter = {
 // administrators, a new room; without rooms, the first steps.
 async function spacesView() {
   const show = screen();
-  const { spaces } = await get("/api/spaces");
+  // Who may not create a room asks for one (ADR-0286).
+  const [{ spaces }, asked] = await Promise.all([get("/api/spaces"),
+    me.admin ? { requests: [], open: false } : get("/api/space-requests").catch(() => ({ requests: [], open: false }))]);
   show(
     h("h1", { text: t("spaces.title") }),
     spaces.length === 0
-      ? h("div", { class: "card first-steps" }, h("p", { text: me.admin ? t("spaces.noneAdmin") : t("spaces.none") }))
+      ? h("div", { class: "card first-steps" }, h("p", { text: me.admin ? t("spaces.noneAdmin") : asked.open ? t("spaces.noneAsk") : t("spaces.none") }))
       : spacesOverview(spaces),
     me.admin && spaces.length === 0 ? newSpaceForm(true) : null,
+    me.admin ? null : spaceRequestsCard(asked.requests, asked.open, spaces.length === 0),
   );
+}
+
+// spaceRequestsCard lets one who may not create rooms ask an administrator
+// for one, while administrators allow it, and lists one's own requests
+// with what became of them: waiting, which one may withdraw, approved with
+// a link to the room, rejected with the reason, or withdrawn (ADR-0286).
+// The card starts folded for one who has rooms, unless a request waits.
+function spaceRequestsCard(requests, open, unfolded) {
+  if (!open && !requests.length) return null;
+  const requestState = { waiting: "spaceRequests.state.waiting", approved: "spaceRequests.state.approved",
+    rejected: "spaceRequests.state.rejected", withdrawn: "spaceRequests.state.withdrawn" };
+  const status = h("div", { class: "status", id: "space-requests-status" });
+  const row = (rq) => h("li", { class: "space-request", "data-request-key": rq.key, "data-state": rq.state },
+    h("strong", { text: rq.name }), " ", h("span", { class: "muted key", text: rq.key }), " · ",
+    h("span", { class: "badge", text: requestState[rq.state] ? t(requestState[rq.state]) : rq.state }), " ",
+    h("span", { class: "muted", text: t("spaceRequests.requested", { when: when(rq.created) }) }),
+    rq.state === "approved" && rq.space ? [" · ", link("#/space/" + encodeURIComponent(rq.space), t("spaceRequests.openRoom", { name: rq.spaceName || rq.space }))] : null,
+    rq.state === "waiting" ? [" · ", h("button", { type: "button", class: "link", text: t("spaceRequests.withdraw"), onclick: async () =>
+      (await askConfirm(t("spaceRequests.withdrawConfirm", { name: rq.name }), { ok: t("spaceRequests.withdraw") })) &&
+      action(() => del("/api/space-requests/" + encodeURIComponent(rq.id)), status) })] : null,
+    rq.state === "rejected" && rq.reason ? h("p", { class: "muted", text: t("spaceRequests.reason", { reason: rq.reason }) }) : null);
+  const ask = open ? form({ id: "space-request-form" }, [
+    h("p", { class: "muted", text: t("spaceRequests.help") }),
+    field(t("spaceRequests.key"), h("input", { name: "key", required: true, pattern: "[A-Z][A-Z0-9]*", placeholder: "DOCS", title: t("admin.keyHint") })),
+    field(t("field.name"), h("input", { name: "name", required: true, maxlength: 80 })),
+    field(t("spaceRequests.purpose"), h("textarea", { name: "purpose", required: true, maxlength: 500, rows: 3 })),
+    h("button", { type: "submit", class: "primary", text: t("spaceRequests.send") }),
+  ], async (d) => {
+    await post("/api/space-requests", { key: d.get("key"), name: d.get("name"), purpose: d.get("purpose") });
+    await route();
+  }) : null;
+  const folded = !unfolded && !requests.some((rq) => rq.state === "waiting");
+  return h("details", { class: "card", id: "space-requests", open: folded ? null : true },
+    h("summary", { text: t("spaceRequests.title") }),
+    ask,
+    requests.length ? [h("h3", { text: t("spaceRequests.mine") }), h("ul", { class: "space-request-list" }, requests.map(row))] : null,
+    status);
 }
 
 // favouritesFirst orders spaces with one's favourites first, then the
@@ -2999,6 +3054,40 @@ function newSpaceDialog() {
     await post("/api/spaces", { key: d.get("key"), name: d.get("name") });
     location.hash = "#/space/" + encodeURIComponent(d.get("key"));
   }, t("admin.createSpace"));
+}
+
+// spaceRequestsBox shows administrators the requests for a room waiting
+// for a decision (ADR-0286): approving asks for the key, the name and the
+// requester's role, then creates the room; rejecting asks for a reason the
+// requester reads. run draws the page again after a decision.
+function spaceRequestsBox(requests, run) {
+  const approve = (rq) => formDialog(t("spaceRequests.approveTitle", { name: rq.username || rq.requester }), "approve-space-request", [
+    field(t("admin.key"), h("input", { name: "key", required: true, pattern: "[A-Z][A-Z0-9]*", value: rq.key, title: t("admin.keyHint") })),
+    field(t("field.name"), h("input", { name: "name", required: true, maxlength: 80, value: rq.name })),
+    field(t("spaceRequests.role"), h("select", { name: "role" },
+      [["space-admin", t("role.space-admin")], ["editor", t("role.editor")], ["viewer", t("role.viewer")]].map(([value, text]) => h("option", { value, text })))),
+  ], async (f) => {
+    const d = new FormData(f);
+    await post(`/api/space-requests/${encodeURIComponent(rq.id)}/approve`, { key: d.get("key"), name: d.get("name"), role: d.get("role") });
+    return true;
+  }, t("spaceRequests.approve"));
+  const reject = async (rq) => {
+    const reason = await askText(t("spaceRequests.rejectReason", { name: rq.username || rq.requester, room: rq.name }), { ok: t("spaceRequests.reject"), danger: true });
+    if (reason === null) return false;
+    await post(`/api/space-requests/${encodeURIComponent(rq.id)}/reject`, { reason: reason.trim() });
+  };
+  return h("div", { id: "admin-space-requests" },
+    h("h3", { text: t("spaceRequests.waitingTitle") }),
+    h("p", { class: "muted", text: t("spaceRequests.adminHelp") }),
+    requests.length ? h("table", { id: "space-requests-table" },
+      h("tr", {}, [t("field.username"), t("col.key"), t("field.name"), t("spaceRequests.purposeCol"), t("requests.when"), ""].map((c) => h("th", { text: c }))),
+      requests.map((rq) => h("tr", { "data-request-key": rq.key },
+        h("td", { text: rq.username || rq.requester }), h("td", { class: "muted", text: rq.key }), h("td", { text: rq.name }),
+        h("td", { class: "muted", text: rq.purpose }), h("td", { class: "muted", text: when(rq.created) }),
+        h("td", {},
+          h("button", { type: "button", class: "approve", text: t("spaceRequests.approve"), onclick: run(async () => ((await approve(rq)) ? undefined : false)) }), " ",
+          h("button", { type: "button", class: "link", text: t("spaceRequests.reject"), onclick: run(() => reject(rq)) }))))) :
+      empty(t("spaceRequests.none"), "no-space-requests"));
 }
 
 // typeTemplates are ready-made types for a new installation: types are
@@ -6804,13 +6893,14 @@ function filteredGroups(table) {
 async function adminView(params) {
   const show = screen();
   await loadTypeTemplates();
-  const [{ users }, { spaces }, { types }, auditPage, { groups }, { holders }, { requests }, access, sso, delivery, { spaces: trashed }, signIn] = await Promise.all([
+  const [{ users }, { spaces }, { types }, auditPage, { groups }, { holders }, { requests }, access, sso, delivery, { spaces: trashed }, signIn, { requests: roomRequests }] = await Promise.all([
     get("/api/users"), get("/api/spaces"), get("/api/types"), get("/api/audit?limit=50"), get("/api/groups"), get("/api/system-roles"),
     get("/api/account-requests"), get("/api/settings/access"), get("/api/oidc").catch(() => ({ enabled: false })),
     get("/api/settings/delivery").catch(() => ({ status: {} })), get("/api/spaces/trash").catch(() => ({ spaces: [] })),
-    get("/api/settings/sign-in"),
+    get("/api/settings/sign-in"), get("/api/space-requests").catch(() => ({ requests: [] })),
   ]);
   for (const u of users) names.set(u.id, u.username);
+  setSpaceRequests(roomRequests.length);
   const status = h("div", { class: "status" });
   const userOptions = () => users.map((u) => h("option", { value: u.id, text: u.username }));
   const rolesOf = (id) => holders.find((x) => x.principal === id)?.roles || [];
@@ -6846,6 +6936,7 @@ async function adminView(params) {
         await del("/api/spaces/" + encodeURIComponent(sp.key));
       }) }))))), { id: "admin-spaces", label: t("admin.spaces") }) : empty(t("admin.none")),
     spaceStatus,
+    spaceRequestsBox(roomRequests, spaceAction),
     trashed.length ? h("div", { id: "space-trash" },
       h("h3", { text: t("admin.spaceTrash") }),
       h("p", { class: "muted", text: t("admin.spaceTrashNote") }),
@@ -6912,6 +7003,10 @@ async function adminView(params) {
   // are accepted, and the ones waiting for a decision.
   const openBox = h("input", { type: "checkbox", id: "requests-open", checked: access.accountRequests });
   openBox.addEventListener("change", () => action(() => put("/api/settings/access", { accountRequests: openBox.checked }), status));
+  // Requests for a room from everyone signed in (ADR-0286), decided under
+  // Rooms.
+  const roomRequestsBox = h("input", { type: "checkbox", id: "space-requests-open", checked: access.spaceRequests });
+  roomRequestsBox.addEventListener("change", () => action(() => put("/api/settings/access", { spaceRequests: roomRequestsBox.checked }), status));
   // Whether a first sign-in through single sign-on creates an account, or
   // only identities linked to an account sign in (ADR-0229). It can be
   // turned off before a provider is set up in the environment.
@@ -6940,6 +7035,7 @@ async function adminView(params) {
     h("p", { class: "muted", id: "signin-help", text: t("signin.help") }),
     h("p", { class: "muted", text: t("requests.help") }),
     h("label", { class: "check" }, openBox, " ", t("requests.open")),
+    h("label", { class: "check" }, roomRequestsBox, " ", t("spaceRequests.allow")),
     requests.length ? filtered(h("table", { id: "account-requests" },
       h("tr", {}, h("th", { text: t("field.username") }), h("th", { text: t("contacts.email") }), h("th", { text: t("signup.reason") }), h("th", { text: t("requests.when") }), h("th")),
       requests.map((rq) => h("tr", { "data-username": rq.username },

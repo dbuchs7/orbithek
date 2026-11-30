@@ -120,6 +120,7 @@ var classified = map[string]string{
 	"internal/auth.MaxFailures":                        "a security policy (ADR-0013): failed logins before the throttle, not a memory setting",
 	"internal/auth.MaxTokenLifetime":                   "a security policy (ADR-0027): how long an API token may live",
 	"internal/auth.MaxReasonLength":                    "the shape of an account request (ADR-0061), like the length of a username; the waiting requests are bounded by AccountRequests",
+	"internal/item.MaxSpaceRequestText":                "the shape of a request for a room (ADR-0286), like the length of an account request's note; the waiting requests are bounded by SpaceRequests",
 	"internal/auth.maxCalendarViews":                   "the shape of one's preferences (ADR-0168), like the number of favourites: views are kept whole in each journal record, and what a request carries is bounded by RequestBody",
 	"internal/auth.maxViewName":                        "the shape of a saved view (ADR-0168), like the length of a username",
 	"internal/auth.MaxDisplayName":                     "the shape of an account (ADR-0246): the length of a display name, like the length of a username",

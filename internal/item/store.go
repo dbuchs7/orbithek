@@ -88,6 +88,11 @@ type Store struct {
 	// nothingNew refuses commands that make something new while it says
 	// so (ADR-0163); commands only, never replay.
 	nothingNew NothingNew
+
+	// spaceRequests are the requests for a room by ID, spaceRequestOrder
+	// their IDs in the order they were made (ADR-0286).
+	spaceRequests     map[ID]*SpaceRequest
+	spaceRequestOrder []ID
 }
 
 // Journal makes batches of events durable. Append returns only after the
@@ -1080,6 +1085,8 @@ func (s *Store) apply(e Event) {
 		s.applyItemOrder(e, touch)
 	case SpaceTrashed, SpaceRestored, SpacePurged, SpaceRenamed:
 		s.applySpace(e, touch)
+	case SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn:
+		s.applySpaceRequest(e)
 	case SecretSet, SecretRemoved, SecretRequested, SecretGranted, SecretDeclined, SecretErased:
 		s.applySecret(e)
 		touch(e.Item)

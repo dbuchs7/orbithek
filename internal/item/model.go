@@ -694,6 +694,17 @@ const (
 	// the new type, FromType the one it was of, Props every property it
 	// holds from then on and To its state, empty without a workflow.
 	ItemRetyped EventKind = "ItemRetyped"
+	// Requests for a room (ADR-0286). SpaceRequested asks for one: Request
+	// is its ID, Space and SpaceName the proposed key and name, Text its
+	// purpose, Actor the requester. SpaceRequestApproved records the
+	// decision with the key and name chosen, the requester in Principal and
+	// the role they receive, in one batch with SpaceCreated and
+	// RoleGranted. SpaceRequestRejected carries the reason in Reason;
+	// SpaceRequestWithdrawn ends a waiting request without a decision.
+	SpaceRequested        EventKind = "SpaceRequested"
+	SpaceRequestApproved  EventKind = "SpaceRequestApproved"
+	SpaceRequestRejected  EventKind = "SpaceRequestRejected"
+	SpaceRequestWithdrawn EventKind = "SpaceRequestWithdrawn"
 )
 
 // TemplateRef names a version of a Word template (ADR-0167).
@@ -725,8 +736,8 @@ type Event struct {
 	Batch int
 
 	TypeDef     *TypeDef // TypeDefined
-	Space       string   // SpaceCreated, ItemCreated, ItemMoved, SpaceTrashed, SpaceRestored, SpacePurged
-	SpaceName   string   // SpaceCreated, SpaceRenamed
+	Space       string   // SpaceCreated, ItemCreated, ItemMoved, SpaceTrashed, SpaceRestored, SpacePurged, SpaceRequested, SpaceRequestApproved
+	SpaceName   string   // SpaceCreated, SpaceRenamed, SpaceRequested, SpaceRequestApproved
 	TypeName    string   // ItemCreated, TypeRemoved, ItemRetyped
 	TypeVersion int      // ItemCreated, ItemRetyped
 	FromType    string   // ItemRetyped: the type the item was of
@@ -770,6 +781,7 @@ type Event struct {
 	Secret       *Secret      // SecretSet; the other secret kinds: only its ID
 	Task         ID           // SecretRequested: the task item made for the request, if any (ADR-0162)
 	Template     *TemplateRef // ItemCreated, TemplateSet: the Word template's version (ADR-0167)
+	Request      ID           // SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn: the request's ID (ADR-0286)
 
 	// Erased is set on an event whose content (title, properties, body, raw
 	// source) was removed because its item was purged or redacted. The

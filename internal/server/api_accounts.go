@@ -24,7 +24,7 @@ func accountRoutes(d Deps) []Route {
 		{Method: http.MethodPost, Pattern: "/api/account-requests/{id}/approve", Summary: "Approve an account request: the account is created (administrators)", Handler: http.HandlerFunc(h.approveRequest), Response: map[string]userJSON{}},
 		{Method: http.MethodDelete, Pattern: "/api/account-requests/{id}", Summary: "Reject an account request (administrators)", Handler: http.HandlerFunc(h.rejectRequest)},
 		{Method: http.MethodGet, Pattern: "/api/settings/access", Summary: "How people come to an account (administrators)", Handler: http.HandlerFunc(h.getAccess), Response: site.Access{}},
-		{Method: http.MethodPut, Pattern: "/api/settings/access", Summary: "Allow or stop account requests at the sign-in page (administrators)", Handler: http.HandlerFunc(h.setAccess), Response: site.Access{}, Request: site.Access{}},
+		{Method: http.MethodPut, Pattern: "/api/settings/access", Summary: "Allow or stop account requests at the sign-in page and requests for a room (ADR-0286); a field left out keeps its value (administrators)", Handler: http.HandlerFunc(h.setAccess), Response: site.Access{}, Request: site.Access{}},
 		{Method: http.MethodGet, Pattern: "/api/me/contacts", Summary: "One's own channels for messages: mail, Slack, Teams, webhook; empty is not available", Handler: http.HandlerFunc(h.myContacts), Response: contactsJSON{}},
 		{Method: http.MethodPut, Pattern: "/api/me/contacts", Summary: "Set one's own channels for messages", Handler: http.HandlerFunc(h.setMyContacts), Response: contactsJSON{}, Request: setMyContactsRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/users/{id}/email", Summary: "Set an account's mail address (administrators)", Handler: http.HandlerFunc(h.setUserEmail), Request: setUserEmailRequest{}},
@@ -160,7 +160,9 @@ func (h authHandlers) setAccess(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var a site.Access
+	// A field left out keeps its value: the settings grew a field, and a
+	// client that sends one does not turn the other off.
+	a := h.d.DB.Site.Access()
 	if err := readJSON(w, r, &a); err != nil {
 		badRequest(w, err)
 		return
@@ -169,7 +171,7 @@ func (h authHandlers) setAccess(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "setting not saved")
 		return
 	}
-	h.record(audit.Entry{Event: audit.AccessChanged, Actor: actor, Addr: clientAddr(r), Detail: map[string]string{"accountRequests": strconv.FormatBool(a.AccountRequests)}})
+	h.record(audit.Entry{Event: audit.AccessChanged, Actor: actor, Addr: clientAddr(r), Detail: map[string]string{"accountRequests": strconv.FormatBool(a.AccountRequests), "spaceRequests": strconv.FormatBool(a.SpaceRequests)}})
 	writeJSON(w, http.StatusOK, a)
 }
 
