@@ -49,6 +49,7 @@ import { attachmentLink, isPdf, onPdf, readerHref } from "./pdfparts.js";
 import { bookmarklet, captureAddress, readCapture } from "./capture.js";
 import { captureView } from "./captureview.js";
 import { KEPT_AFTER_LOGIN, itemAddress, mailHref } from "./share.js";
+import { placeFor } from "./viewscroll.js";
 import { childDepthQuery, childHideQuery } from "./childpages.js";
 import { isWebLink, webLinkCard } from "./weblink.js";
 import { fieldInput, fieldView, isRich } from "./fields.js";
@@ -1929,7 +1930,33 @@ const movedSections = { tasks: "planning", daily: "journal" };
 // — after a change made on the page — it puts back what was typed and not
 // yet sent: a comment half written is not lost because a label was added
 // beside it. A field the new view fills itself keeps its own value.
+// Another view starts at its top, and Back and Forward return to where a
+// view was (viewscroll.js).
 let drawnAt = null;
+
+// Where each step of the browser's history was scrolled, by an ID its
+// state carries, to return to with Back and Forward. The browser's own
+// restoring is turned off: it would scroll before the view is drawn.
+// Views that rewrite their address keep the state (history.state).
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+const scrolledTo = new Map();
+const pageLoad = Date.now().toString(36);
+let historySteps = 0;
+let historyStep = null;
+window.addEventListener("scroll", () => { if (historyStep) scrolledTo.set(historyStep, window.scrollY); }, { passive: true });
+
+// enterStep gives the history's current step an ID, when it has none yet,
+// and says where it was scrolled when it was last shown in this page.
+function enterStep() {
+  let id = history.state?.view;
+  const known = id ? scrolledTo.get(id) : undefined;
+  if (!id) {
+    id = pageLoad + "-" + ++historySteps;
+    history.replaceState({ ...(history.state || {}), view: id }, "");
+  }
+  historyStep = id;
+  return known;
+}
 
 // siteName is the instance's name, and retitle names the browser's tab:
 // the view's heading and the instance, "Heading – Instance", so that
@@ -1947,13 +1974,18 @@ function retitle() {
 }
 async function route() {
   const again = location.hash === drawnAt;
+  const place = placeFor(drawnAt, location.hash, enterStep());
   drawnAt = location.hash;
   const drafts = again ? typedDrafts(document.activeElement) : null;
+  // At the top before the view is drawn, so that a view that scrolls to
+  // something itself, such as a heading, does so from there.
+  if (place === "top") window.scrollTo(0, 0);
   try {
     await draw();
   } finally {
     retitle();
   }
+  if (typeof place === "number" && location.hash === drawnAt) window.scrollTo(0, place);
   if (!drafts?.size || location.hash !== drawnAt) return;
   for (const { key, el } of typed()) {
     if (drafts.has(key) && !el.value) el.value = drafts.get(key);
@@ -3394,7 +3426,7 @@ function viewOptions(types, lead, keep, home) {
   if (at === home && ((colorField && !q.has("color")) || (laneField && !q.has("lanes")))) {
     if (colorField) q.set("color", colorField);
     if (laneField) q.set("lanes", laneField);
-    history.replaceState(null, "", at + "?" + q.toString());
+    history.replaceState(history.state, "", at + "?" + q.toString());
   }
   const colorValues = [...new Set(types.flatMap((ty) => ty.fields.find((f) => f.name === colorField && f.kind === "enum")?.values || []))];
   const set = (name) => (ev) => {
@@ -3403,7 +3435,7 @@ function viewOptions(types, lead, keep, home) {
     const p = new URLSearchParams(rest);
     if (ev.target.value) p.set(name, ev.target.value); else p.delete(name);
     const left = p.toString();
-    history.replaceState(null, "", now + (left ? "?" + left : ""));
+    history.replaceState(history.state, "", now + (left ? "?" + left : ""));
     route();
   };
   const pick = (id, name, none, names, value) => h("select", { id, onchange: set(name) },
@@ -3609,7 +3641,7 @@ async function tasksView(tab, params) {
     count.textContent = n === rows.length ? "" : t("tasks.filtered", { n, total: rows.length });
     noneShown.hidden = n > 0;
     reset.hidden = !filterNames.some((k) => filters[k]);
-    history.replaceState(null, "", `#/planning/${current}${query()}`);
+    history.replaceState(history.state, "", `#/planning/${current}${query()}`);
     relink();
   };
   const set = (k) => (ev) => { filters[k] = ev.target.value; apply(); };
@@ -3989,7 +4021,7 @@ async function cardBoard(o) {
     const q = new URLSearchParams(query);
     if (key) q.set("card", key); else q.delete("card");
     const rest = q.toString();
-    history.replaceState(null, "", route + (rest ? "?" + rest : ""));
+    history.replaceState(history.state, "", route + (rest ? "?" + rest : ""));
   };
   const select = (it) => {
     setCard(it.key);
@@ -5802,7 +5834,7 @@ async function retypeForm(box, item) {
 // being edited, as its "Edit drawing" does, once the live text shows it.
 function openDrawingOnceShown(ref) {
   const n = navigation;
-  history.replaceState(null, "", location.pathname + location.hash.replace(/&draw=[^&]*/, ""));
+  history.replaceState(history.state, "", location.pathname + location.hash.replace(/&draw=[^&]*/, ""));
   let tries = 0;
   const tick = () => {
     if (n !== navigation) return;
@@ -7674,7 +7706,7 @@ function enginesCard() {
   // How connecting this server to an engine went, said once (ADR-0152).
   const q = new URLSearchParams(location.search);
   const back = { system: q.get("engine_system"), error: q.get("engine_error") };
-  if (back.system || back.error) history.replaceState(null, "", location.pathname + location.hash);
+  if (back.system || back.error) history.replaceState(history.state, "", location.pathname + location.hash);
   let open = back.system;
   const load = async () => {
     let data;

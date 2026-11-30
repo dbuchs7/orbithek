@@ -1375,6 +1375,22 @@ function webSource() {
     await page.goBack();
     await page.waitForFunction((h) => location.hash === h, beforeSearch);
 
+    step("another view starts at its top, and Back returns to where the view before was");
+    const wide = page.viewportSize();
+    await page.setViewportSize({ width: wide.width, height: 360 }); // so that the start page scrolls
+    await page.evaluate(() => { location.hash = "#/"; });
+    await page.waitForSelector("#welcome");
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const down = await page.evaluate(() => window.scrollY);
+    check(down > 100, "the start page scrolls in a short window: " + down);
+    await page.evaluate(() => { location.hash = "#/item/PLAT-1"; });
+    await page.waitForSelector(".item-layout");
+    check(await page.evaluate(() => window.scrollY) === 0, "the item starts at its top: " + await page.evaluate(() => window.scrollY));
+    await page.goBack();
+    await page.waitForSelector("#welcome");
+    await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 1, down, { timeout: 5000 });
+    await page.setViewportSize(wide);
+
     step("a slow view does not replace the one chosen after it");
     await page.route("**/api/items/PLAT-1", async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
     await page.evaluate(() => { location.hash = "#/item/PLAT-1"; });
