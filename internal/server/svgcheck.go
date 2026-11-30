@@ -23,6 +23,16 @@ var svgRefused = map[string]bool{
 	"handler": true, "listener": true, "audio": true, "video": true, "link": true, "meta": true,
 }
 
+// The namespaces a browser gives a meaning beyond SVG's: an element of
+// HTML runs and loads as in a page, wherever it stands, and a document
+// whose root is one is a page. Elements of other namespaces, such as an
+// editor's metadata, are inert and stay.
+const (
+	svgNS    = "http://www.w3.org/2000/svg"
+	xhtmlNS  = "http://www.w3.org/1999/xhtml"
+	mathmlNS = "http://www.w3.org/1998/Math/MathML"
+)
+
 // checkSVG reports why an SVG is no mere drawing, or nil.
 func checkSVG(data []byte) error {
 	d := xml.NewDecoder(bytes.NewReader(data))
@@ -31,7 +41,7 @@ func checkSVG(data []byte) error {
 	d.CharsetReader = func(string, io.Reader) (io.Reader, error) {
 		return nil, errors.New("an SVG is written in UTF-8")
 	}
-	root, style := true, 0
+	root, style, sheet := true, 0, ""
 	for {
 		tok, err := d.Token()
 		if err == io.EOF {
@@ -58,7 +68,13 @@ func checkSVG(data []byte) error {
 				if name != "svg" {
 					return fmt.Errorf("the root element is %s, not svg", t.Name.Local)
 				}
+				if t.Name.Space != svgNS {
+					return errors.New("the root element is not in the SVG namespace (xmlns=\"" + svgNS + "\")")
+				}
 				root = false
+			}
+			if t.Name.Space == xhtmlNS || t.Name.Space == mathmlNS {
+				return fmt.Errorf("an SVG with the element %s of another language is not accepted", t.Name.Local)
 			}
 			if svgRefused[name] {
 				return fmt.Errorf("an SVG with a %s element is not accepted", t.Name.Local)
@@ -73,13 +89,18 @@ func checkSVG(data []byte) error {
 			}
 		case xml.EndElement:
 			if strings.ToLower(t.Name.Local) == "style" {
-				style--
+				// The sheet is checked whole: a comment or a CDATA
+				// section inside it splits its text, not its meaning.
+				if style--; style == 0 {
+					if err := checkSVGStyle(sheet); err != nil {
+						return err
+					}
+					sheet = ""
+				}
 			}
 		case xml.CharData:
 			if style > 0 {
-				if err := checkSVGStyle(string(t)); err != nil {
-					return err
-				}
+				sheet += string(t)
 			}
 		}
 	}
@@ -91,6 +112,11 @@ func checkSVGAttr(element, name, value string) error {
 	switch {
 	case strings.HasPrefix(name, "on"):
 		return fmt.Errorf("an SVG with the event handler %s is not accepted", name)
+	case name == "srcset" || name == "ping":
+		return fmt.Errorf("an SVG that refers to something outside itself (%s) is not accepted", name)
+	case strings.Contains(v, "\\"):
+		// An escape spells a name this check looks for in another way.
+		return fmt.Errorf("an SVG with an escape in the attribute %s is not accepted", name)
 	case name == "href" || name == "src":
 		// A reference stays inside the drawing, or is a picture carried
 		// in it; an SVG carried so could hold what this check refuses.
@@ -101,9 +127,12 @@ func checkSVGAttr(element, name, value string) error {
 		}
 	case name == "style":
 		return checkSVGStyle(value)
-	case name == "attributename" && (v == "href" || v == "xlink:href" || strings.HasPrefix(v, "on")):
+	case name == "attributename" && (v == "href" || strings.HasSuffix(v, ":href") || strings.HasPrefix(v, "on")):
 		// An animation that sets a reference or a handler.
 		return errors.New("an SVG that animates a reference is not accepted")
+	}
+	if strings.Contains(v, "image-set(") {
+		return errors.New("an SVG that refers to something outside itself (image-set) is not accepted")
 	}
 	// A paint or a filter names something in the drawing: url(#id).
 	return checkSVGURLs(v)
@@ -112,7 +141,7 @@ func checkSVGAttr(element, name, value string) error {
 // checkSVGStyle checks a style sheet or a style attribute.
 func checkSVGStyle(css string) error {
 	v := strings.ToLower(strings.Join(strings.Fields(css), ""))
-	if strings.Contains(v, "@import") || strings.Contains(v, "expression(") || strings.Contains(v, "javascript:") || strings.Contains(v, "\\") {
+	if strings.Contains(v, "@import") || strings.Contains(v, "expression(") || strings.Contains(v, "javascript:") || strings.Contains(v, "\\") || strings.Contains(v, "image-set(") {
 		return errors.New("an SVG whose style loads or runs something is not accepted")
 	}
 	return checkSVGURLs(v)
