@@ -13,6 +13,8 @@ func TestAnSVGIsADrawingAndNothingElse(t *testing.T) {
 		"comment":    `<!-- made by hand --><svg ` + ns + `><title>Logo</title><text x="0" y="8">A &amp; B</text></svg>`,
 		"animation":  `<svg ` + ns + `><circle r="2"><animate attributeName="r" from="1" to="2" dur="1s"/></circle></svg>`,
 		"cdata text": `<svg ` + ns + `><text><![CDATA[<script>]]></text></svg>`,
+		"metadata":   `<svg ` + ns + ` xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:ed="http://editor.example/ns"><ed:namedview pagecolor="#fff"/><metadata><dc:title>Logo</dc:title></metadata><rect width="1" height="1"/></svg>`,
+		"two sheets": `<svg ` + ns + `><style>.a { fill: #06c }</style><style><![CDATA[.b { fill: url(#g) }]]></style></svg>`,
 	}
 	for name, svg := range good {
 		if err := checkSVG([]byte(svg)); err != nil {
@@ -44,6 +46,21 @@ func TestAnSVGIsADrawingAndNothingElse(t *testing.T) {
 		"other encoding":    `<?xml version="1.0" encoding="UTF-7"?><svg ` + ns + `/>`,
 		"empty":             ``,
 		"iframe":            `<svg ` + ns + `><iframe src="#"/></svg>`,
+		// A page that calls its root svg, and HTML inside a drawing.
+		"a page":           `<svg xmlns="http://www.w3.org/1999/xhtml"><body><form action="https://example.org/"><input name="password" type="password"/></form></body></svg>`,
+		"no namespace":     `<svg><rect width="1" height="1"/></svg>`,
+		"prefixed page":    `<h:svg xmlns:h="http://www.w3.org/1999/xhtml"><h:body/></h:svg>`,
+		"html inside":      `<svg ` + ns + ` xmlns:h="http://www.w3.org/1999/xhtml"><h:img src="#"/></svg>`,
+		"html by default":  `<svg ` + ns + `><g><div xmlns="http://www.w3.org/1999/xhtml">Sign in</div></g></svg>`,
+		"mathml inside":    `<svg ` + ns + `><math xmlns="http://www.w3.org/1998/Math/MathML"/></svg>`,
+		"import, split":    `<svg ` + ns + `><style>@im<!-- -->port "https://example.org/a.css";</style></svg>`,
+		"import, cdata":    `<svg ` + ns + `><style>@im<![CDATA[port "https://example.org/a.css";]]></style></svg>`,
+		"paint, escaped":   `<svg ` + ns + `><rect fill="u\72l(https://example.org/g.svg#g)"/></svg>`,
+		"image set":        `<svg ` + ns + `><rect style="mask-image:image-set('https://example.org/x.png' 1x)"/></svg>`,
+		"image set, paint": `<svg ` + ns + `><rect mask="image-set('https://example.org/x.png' 1x)"/></svg>`,
+		"srcset":           `<svg ` + ns + `><image srcset="https://example.org/t.png 1x"/></svg>`,
+		"ping":             `<svg ` + ns + `><a href="#x" ping="https://example.org/p"><rect/></a></svg>`,
+		"animated, prefix": `<svg ` + ns + ` xmlns:x="http://www.w3.org/1999/xlink"><a href="#x"><set attributeName="x:href" to="javascript:alert(1)"/></a></svg>`,
 	}
 	for name, svg := range bad {
 		if err := checkSVG([]byte(svg)); err == nil {
