@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -485,17 +486,60 @@ func recovery(sc wal.Scan, log []item.Event) Recovery {
 	return rec
 }
 
+// decode reads the events of the log's records. Most of a start is spent
+// here (ADR-0283), and a record is
+// decoded by itself — its batch, with the keys of its items, which no one
+// changes while the store opens — so the records are shared among the
+// cores. The events come in the log's order, and the error told is that of
+// the first record that fails, as one after the other would tell it.
 func decode(sc wal.Scan, kr *keyring) ([]item.Event, error) {
-	var log []item.Event
-	for i, rec := range sc.Records {
-		batch, err := item.DecodeBatchSealed(rec, kr)
-		if err != nil {
-			return nil, fmt.Errorf("storage: record %d: %w", i+1, err)
+	n := len(sc.Records)
+	batches := make([][]item.Event, n)
+	workers := min(runtime.GOMAXPROCS(0), max(n/decodeChunk, 1))
+	type failure struct {
+		record int
+		err    error
+	}
+	failed := make([]failure, workers)
+	var wg sync.WaitGroup
+	for w := range workers {
+		from, to := w*n/workers, (w+1)*n/workers
+		failed[w].record = -1
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := from; i < to; i++ {
+				batch, err := item.DecodeBatchSealed(sc.Records[i], kr)
+				if err != nil {
+					failed[w] = failure{i, err}
+					return // the records after it in this share are not needed
+				}
+				batches[i] = batch
+			}
+		}()
+	}
+	wg.Wait()
+	// The shares are in the log's order, so the first failure found is
+	// the first in the log.
+	for _, f := range failed {
+		if f.record >= 0 {
+			return nil, fmt.Errorf("storage: record %d: %w", f.record+1, f.err)
 		}
-		log = append(log, batch...)
+	}
+	total := 0
+	for _, b := range batches {
+		total += len(b)
+	}
+	log := make([]item.Event, 0, total)
+	for _, b := range batches {
+		log = append(log, b...)
 	}
 	return log, nil
 }
+
+// decodeChunk is how many records a core is worth starting for: a small
+// log is decoded by one.
+const decodeChunk = 256
 
 // journal writes each command's batch as one record, so a batch is durable
 // as a whole or not at all. New keys are made durable first; keys of items
