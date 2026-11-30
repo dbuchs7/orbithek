@@ -40,6 +40,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 ### Fixed
 
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
+- The manual's picture of a page shows the page from its top, with its title, its key, type and state and the buttons above its text; before, it started at the text's first heading.
 
 ### Removed
 

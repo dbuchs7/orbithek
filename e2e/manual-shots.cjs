@@ -56,9 +56,14 @@ async function seed(page) {
 }
 
 // shot takes a picture of an element, or of the window as one sees it
-// when given a page.
+// from its top when given a page. A picture of an element scrolls the
+// window to that element first, and going to another view of the UI is a
+// navigation within the same document, which keeps where the window was
+// scrolled: without going back to the top, the picture of a page would
+// start where the start page's tiles had been.
 const shot = async (target, file) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (typeof target.goto === "function") await target.evaluate(() => window.scrollTo(0, 0));
   await target.screenshot({ path: file, animations: "disabled" });
   console.log("wrote", path.relative(process.cwd(), file));
 };
