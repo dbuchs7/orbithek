@@ -1,10 +1,12 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/dbuchs7/orbithek/internal/auth"
 	"github.com/dbuchs7/orbithek/internal/budget"
 )
 
@@ -83,6 +85,23 @@ func TestRequestsForARoomThroughTheAPI(t *testing.T) {
 		t.Fatalf("own %v", own)
 	}
 
+	// The requester is told of both decisions in their notifications,
+	// without the name of who decided.
+	notes := w.carla.expect("GET", "/api/notifications", "", http.StatusOK)
+	list := notes["notifications"].([]any)
+	if len(list) != 2 || notes["unread"] != float64(2) {
+		t.Fatalf("carla's notifications %v", notes)
+	}
+	if n := list[0].(map[string]any); n["kind"] != "SpaceRequestRejected" || n["space"] != "PLAT" || n["actor"] != "" {
+		t.Errorf("rejection told as %v", n)
+	}
+	if n := list[1].(map[string]any); n["kind"] != "SpaceRequestApproved" || n["space"] != "DOCS" || n["title"] != "Docs" {
+		t.Errorf("approval told as %v", n)
+	}
+	if got := w.carla.expect("GET", "/api/notifications?kind=changes", "", http.StatusOK)["notifications"].([]any); len(got) != 2 {
+		t.Errorf("the decisions are changes: %v", got)
+	}
+
 	// Withdrawing a waiting request.
 	tmp := w.carla.expect("POST", "/api/space-requests", `{"key":"TMP","name":"Temporary","purpose":"A week"}`, http.StatusCreated)["request"].(map[string]any)
 	w.carla.expect("DELETE", "/api/space-requests/"+tmp["id"].(string), "", http.StatusNoContent)
@@ -117,5 +136,23 @@ func TestDeletingAnAccountWithdrawsItsRequestsForARoom(t *testing.T) {
 	w.admin.expect("DELETE", "/api/users/"+w.ids["carla"], "", http.StatusNoContent)
 	if list := w.admin.expect("GET", "/api/space-requests", "", http.StatusOK)["requests"].([]any); len(list) != 0 {
 		t.Fatalf("a deleted account's request still waits: %v", list)
+	}
+}
+
+// A requester with a channel hears of the decision in the next digest,
+// as of any notification (ADR-draft-the-requester-hears-of-the-decision).
+func TestTheDigestTellsTheRequesterOfTheDecision(t *testing.T) {
+	w, box := messagingWorld(t)
+	if err := w.db.Accounts.SetContacts(auth.UserID(w.ids["carla"]), auth.Contacts{Email: "carla@example.org"}); err != nil {
+		t.Fatal(err)
+	}
+	w.admin.expect("PUT", "/api/settings/access", `{"spaceRequests":true}`, http.StatusOK)
+	id := w.carla.expect("POST", "/api/space-requests", `{"key":"DOCS","name":"Documentation","purpose":"Handbooks"}`, http.StatusCreated)["request"].(map[string]any)["id"].(string)
+	m := w.deps.Messages
+	m.Digest(context.Background()) // the first round only marks where carla stands
+	w.admin.expect("POST", "/api/space-requests/"+id+"/approve", `{}`, http.StatusOK)
+	m.Digest(context.Background())
+	if got := box.to("carla@example.org"); len(got) != 1 || got[0].Link != "https://wiki.example.org/#/notifications" {
+		t.Fatalf("carla's messages %+v", got)
 	}
 }

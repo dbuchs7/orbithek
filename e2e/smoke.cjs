@@ -4486,6 +4486,10 @@ function webSource() {
     await guest.reload();
     await guest.waitForSelector('[data-space-key="DANAROOM"]');
     await guest.waitForSelector('.space-request[data-request-key="DANA"][data-state="approved"]', { state: "attached" });
+    // Dana is told of the decision among the notifications, without
+    // watching anything (ADR-draft-the-requester-hears-of-the-decision).
+    await guest.goto(base + "/#/notifications");
+    await guest.waitForSelector("#notifications li:has-text('approved your request for the room') a[href='#/space/DANAROOM']");
     await Promise.all([accessSaved(), page.uncheck("#space-requests-open")]);
     // The room goes again, so the steps after this one see the rooms they
     // made. The administration is left first, and every request of its

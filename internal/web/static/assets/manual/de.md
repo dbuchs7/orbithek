@@ -64,6 +64,7 @@ Unter den Kacheln listet **Zuletzt erstellt oder geändert** die Einträge der e
 Die Raumübersicht zeigt die eigenen Räume als Kacheln oder als Liste; ein Stern markiert einen Raum als Favorit. Eine Kachel oder Zeile lässt sich vor oder hinter eine andere ziehen, um die Räume in eine eigene Reihenfolge zu bringen; mit Ctrl+Shift und einer Pfeiltaste rückt der fokussierte Raum um einen Platz. Auf einem Touch-Bildschirm zeigt **Anordnen** an jedem Raum zwei Pfeile, die ihn um einen Platz verschieben; **Reihenfolge zurücksetzen** kehrt zur Reihenfolge zurück, in der die Räume kommen. Die Reihenfolge wird mit dem eigenen Konto gespeichert, gilt auf jedem Gerät, und jede Auswahl eines Raums folgt ihr. Favoriten bleiben zuerst, ein Raum rückt also unter den Favoriten oder unter den übrigen. Gibt es noch keine Räume, findet die Administration auf der Startseite die ersten Schritte: einen Raum erstellen, mit den Vorlagen Typen hinzufügen (Seite, Aufgabe, Entscheidung, Tagesnotiz) und Personen eine Rolle geben.
 
 Wo die Administration es erlaubt, beantragt jede Person, die keine Räume erstellen darf, mit **Raum beantragen** in der Raumübersicht einen Raum: einen vorgeschlagenen Schlüssel aus Grossbuchstaben und Ziffern, einen Namen und wofür der Raum dient, dann **Antrag senden**. Über jeden Antrag entscheidet die Administration; sie kann einen anderen Schlüssel wählen. Ein genehmigter Antrag erstellt den Raum und gibt Ihnen darin die Raumadministration, sodass Sie Ihrem Team die Rollen selbst vergeben. Unter dem Formular stehen Ihre Anträge mit dem, was aus ihnen wurde: wartend (**Zurückziehen** nimmt einen Antrag zurück), genehmigt mit einem Link zum Raum, abgelehnt mit der Begründung der Administration oder zurückgezogen. Standardmässig warten höchstens drei Ihrer Anträge gleichzeitig.
+Genehmigt oder lehnt die Administration Ihren Antrag ab, erfahren Sie es in Ihren Benachrichtigungen, mit einem Link zum Raum oder zu Ihren Anträgen; haben Sie einen Nachrichtenkanal festgelegt, bringt die Zusammenfassung es auch dorthin.
 
 ![Die Kacheln der Startseite](img/de/home.png)
 
@@ -293,6 +294,7 @@ Das Modul **Kommentare** sammelt Kommentare zu beobachteten Einträgen, die eige
 ### Beobachten und Benachrichtigungen
 
 **Beobachten** auf einer Seite oder in einem Raum meldet, was dort geschieht: neue Unterseiten, Bearbeitungen, Änderungen von Status und Feldern, Kommentare, Labels und Dateien. Die Glocke in der oberen Leiste führt zu den **Benachrichtigungen**, filterbar nach *Erwähnungen*, *Kommentare* und *Änderungen* oder *Nur ungelesene*. Gemeldet wird auch, wenn jemand einen erwähnt, eine Freigabe-Anfrage beantwortet oder eine selbst gespeicherte Seite wegen schützenswerter Daten eingeschränkt wurde. Unter **Konto und Passwort** legt man die Nachrichtenkanäle fest, etwa eine E-Mail-Adresse.
+Gemeldet wird ebenso, wenn die Administration über Ihren Raumantrag entscheidet (siehe *Die Startseite*).
 
 ### Persönliche Notizen {#notes}
 

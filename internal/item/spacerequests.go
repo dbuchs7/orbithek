@@ -261,6 +261,28 @@ func (s *Store) withdrawSpaceRequestsOf(principal string) []Event {
 	return events
 }
 
+// spaceRequestAlert tells the requester of the decision about their own
+// request for a room: approved, with the room created, or rejected
+// (ADR-draft-the-requester-hears-of-the-decision). Withdrawing is their
+// own act or their account's end, and is not told. Who decided is not
+// named, as the requester's list of requests does not name them; Actor is
+// empty. Space and Title are the room created, or the key and name asked
+// for.
+func (x *Session) spaceRequestAlert(e Event) (Notification, bool) {
+	if e.Kind != SpaceRequestApproved && e.Kind != SpaceRequestRejected {
+		return Notification{}, false
+	}
+	rq := x.s.spaceRequests[e.Request]
+	if rq == nil || rq.Requester != x.who || e.Actor == x.who {
+		return Notification{}, false
+	}
+	n := Notification{Seq: e.Seq, At: e.At, Kind: e.Kind, Space: rq.Key, Title: rq.Name}
+	if e.Kind == SpaceRequestApproved {
+		n.Space, n.Title = e.Space, e.SpaceName
+	}
+	return n, true
+}
+
 // applySpaceRequest applies a request's events; it runs live and on
 // replay. The space and the role an approval brings are their own events
 // of the same batch.
