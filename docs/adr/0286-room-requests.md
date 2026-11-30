@@ -1,4 +1,4 @@
-# ADR-DRAFT: People ask an administrator for a room
+# ADR-0286: People ask an administrator for a room
 
 - **Status:** Proposed
 - **Implementation:** Not started
