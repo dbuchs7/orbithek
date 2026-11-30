@@ -227,7 +227,7 @@ function exportMenu(item) {
 // select, copied with one press, sent in a new mail, or handed to the
 // device's own sharing where the browser offers it. The link opens the
 // item for whoever may read it, and for nobody else
-// (ADR-draft-a-direct-link-to-an-item).
+// (ADR-0287).
 function shareMenu(item) {
   const link = itemAddress(location, item.key || item.id);
   const done = h("span", { class: "muted share-status", id: "share-status", role: "status" });
@@ -1981,7 +1981,7 @@ async function draw() {
     if (!me) {
       // So does a capture shared to the app or sent by the bookmarklet
       // (ADR-0209), and an item someone sent a link to
-      // (ADR-draft-a-direct-link-to-an-item).
+      // (ADR-0287).
       if (KEPT_AFTER_LOGIN.has(section)) try { sessionStorage.setItem("ot-after-login", location.hash); } catch { /* not kept */ }
       return loginView();
     }

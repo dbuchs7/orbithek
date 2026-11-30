@@ -5093,7 +5093,7 @@ function webSource() {
     const tasksText = require("fs").readFileSync(await tasks.path(), "utf8");
     check(tasksText.includes(exported + ",Price list"), "the task list as CSV: " + JSON.stringify(tasksText.slice(0, 300)));
 
-    step("share: an item's link to copy and send by mail; it reaches the item after signing in (ADR-draft-a-direct-link-to-an-item)");
+    step("share: an item's link to copy and send by mail; it reaches the item after signing in (ADR-0287)");
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
     await page.goto(base + "/#/item/" + exported);
     await page.waitForSelector("h1.item-title:text-is('Price list')");

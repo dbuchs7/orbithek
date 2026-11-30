@@ -1,4 +1,4 @@
-# ADR-DRAFT: A direct link to an item
+# ADR-0287: A direct link to an item
 
 - **Status:** Proposed
 - **Implementation:** Not started

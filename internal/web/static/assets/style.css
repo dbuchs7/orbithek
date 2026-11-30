@@ -1812,7 +1812,7 @@ a.button.login-sso { display: flex; gap: 10px; }
   padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
 .export-list a, .export-list button.link { display: block; padding: 6px 10px; border-radius: 6px; text-align: left; color: var(--text); text-decoration: none; }
 .export-list a:hover, .export-list button.link:hover { background: var(--row-hover); }
-/* Sharing an item's link (ADR-draft-a-direct-link-to-an-item): the link
+/* Sharing an item's link (ADR-0287): the link
    to select, the actions, and what a press did. */
 .share-list { min-width: 20rem; }
 .share-list #share-link { width: 100%; margin-bottom: 4px; font-size: 0.9em; }

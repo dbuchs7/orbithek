@@ -1,4 +1,4 @@
-// Sharing an item by its address (ADR-draft-a-direct-link-to-an-item):
+// Sharing an item by its address (ADR-0287):
 // the link that opens an item, the mail that carries it, and which
 // addresses survive signing in.
 //

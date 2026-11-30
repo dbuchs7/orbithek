@@ -1,5 +1,5 @@
 // Unit tests of sharing an item by its address (share.js,
-// ADR-draft-a-direct-link-to-an-item): the link, the mail that carries it
+// ADR-0287): the link, the mail that carries it
 // and the addresses kept through signing in. They run in Node.js without a
 // browser and without dependencies:
 //

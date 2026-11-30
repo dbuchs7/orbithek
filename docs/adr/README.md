@@ -299,3 +299,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0284](0284-every-view-works-by-touch.md) | Every view works by touch, on a phone and on a tablet | Proposed | Partial |
 | [0285](0285-the-shop-is-removed.md) | The shop is removed, and Atlas reads its texts from the pages again | Proposed | Partial |
 | [0286](0286-room-requests.md) | People ask an administrator for a room | Accepted | Not started |
+| [0287](0287-a-direct-link-to-an-item.md) | A direct link to an item | Proposed | Not started |
