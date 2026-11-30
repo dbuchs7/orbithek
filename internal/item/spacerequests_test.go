@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dbuchs7/orbithek/internal/budget"
 )
@@ -241,5 +242,40 @@ func TestTheRequesterIsToldOfTheDecision(t *testing.T) {
 		if list, _ := s.As(who).Notifications(0, 10); len(list) != 0 {
 			t.Errorf("%s is told %+v", who, list)
 		}
+	}
+}
+
+// A new request tells the installation's administrators, naming the
+// requester; nobody else, and not the requester
+// (ADR-0290).
+func TestAdministratorsAreToldOfANewRequest(t *testing.T) {
+	s := setup(t)
+	noErr(t, s.GrantSystemRole("admin", "boss", RoleAdmin))
+	noErr(t, s.GrantSystemRole("admin", "carl", RoleAdmin))
+	seen := s.Seq()
+	_, err := s.As("anna").RequestSpace("DOCS", "Documentation", "Handbooks")
+	noErr(t, err)
+	// An administrator's own request does not tell them, but the others.
+	_, err = s.As("carl").RequestSpace("OWN", "Own", "Mine")
+	noErr(t, err)
+
+	got, _ := s.As("boss").Notifications(0, 10)
+	if len(got) != 2 || got[1].Kind != SpaceRequested || got[1].Actor != "anna" || got[1].Space != "DOCS" || got[1].Title != "Documentation" || got[1].Item != "" {
+		t.Fatalf("boss's notifications = %+v", got)
+	}
+	if n := s.As("boss").Unread(seen, 10); n != 2 {
+		t.Errorf("boss's unread = %d", n)
+	}
+	if got, _ := s.As("carl").Notifications(0, 10); len(got) != 1 || got[0].Actor != "anna" {
+		t.Errorf("carl's notifications = %+v", got)
+	}
+	for _, who := range []string{"anna", "ben"} {
+		if got, _ := s.As(who).Notifications(0, 10); len(got) != 0 {
+			t.Errorf("%s is told %+v", who, got)
+		}
+	}
+	// One who became an account after the request is not told of it.
+	if got, _ := s.As("boss").Since(s.Log()[len(s.Log())-1].At.Add(time.Second)).Notifications(0, 10); len(got) != 0 {
+		t.Errorf("a later account is told %+v", got)
 	}
 }

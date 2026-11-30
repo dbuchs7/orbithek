@@ -1415,6 +1415,7 @@ export default {
   "notif.spaceRequestApproved": "approved your request for the room",
   "notif.spaceRequestRejected": "rejected your request for the room",
   "notif.administration": "The administration",
+  "notif.spaceRequested": "asked for a room:",
   "accessRequest.title": "Ask for access",
   "accessRequest.ask": "Ask for access",
   "accessRequest.askMore": "Ask for access…",
