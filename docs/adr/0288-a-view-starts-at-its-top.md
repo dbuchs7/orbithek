@@ -1,4 +1,4 @@
-# ADR-DRAFT: A view reached by a link starts at its top; Back and Forward return to where it was left
+# ADR-0288: A view reached by a link starts at its top; Back and Forward return to where it was left
 
 - **Status:** Proposed
 - **Implementation:** Partial

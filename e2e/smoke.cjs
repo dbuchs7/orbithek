@@ -1338,7 +1338,7 @@ function webSource() {
     await page.evaluate((h) => { location.hash = h; }, beforeRecent);
     await page.waitForSelector("text=mentions (from the body)");
 
-    step("a view opened from a scrolled one starts at the top; Back returns to where one was; the item beside keeps the place (ADR-draft-a-view-starts-at-its-top)");
+    step("a view opened from a scrolled one starts at the top; Back returns to where one was; the item beside keeps the place (ADR-0288)");
     // A low window, so that the start page scrolls.
     const tallSize = page.viewportSize();
     await page.setViewportSize({ width: tallSize.width, height: 360 });

@@ -1,5 +1,5 @@
 // Where the window is scrolled when a view is drawn
-// (ADR-draft-a-view-starts-at-its-top).
+// (ADR-0288).
 //
 // The UI draws every view into one document and routes by the address's
 // fragment. A browser keeps the window's scroll position across a change of

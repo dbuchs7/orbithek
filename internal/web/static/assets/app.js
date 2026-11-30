@@ -1950,7 +1950,7 @@ function retitle() {
 // A view reached by a link starts at the top of the page; Back and
 // Forward go back to where a view was left; a view drawn again at its own
 // path keeps its place (assets/scrollplace.js,
-// ADR-draft-a-view-starts-at-its-top). The browser's own restoring is off:
+// ADR-0288). The browser's own restoring is off:
 // it would scroll before the view is drawn.
 try { history.scrollRestoration = "manual"; } catch { /* not offered */ }
 
