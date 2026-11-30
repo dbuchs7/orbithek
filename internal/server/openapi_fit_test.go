@@ -98,20 +98,6 @@ var notDescribedYet = map[string]string{
 	"GET /.well-known/oauth-protected-resource/mcp": "protected resource metadata, as RFC 9728 describes it",
 	"POST /oauth/token":                             "the token endpoint, as RFC 6749 describes it",
 	"POST /oauth/register":                          "dynamic client registration, as RFC 7591 describes it",
-	// The shop hands the engine's answers on as they are (ADR-0251): their
-	// shape is the engine's, described by the engine.
-	"GET /api/engines/{id}/shop/catalogs":                                                 "the engine's answer, handed on as it is",
-	"GET /api/engines/{id}/shop/forms/{form}":                                             "the engine's answer, handed on as it is",
-	"POST /api/engines/{id}/shop/releases/{release}/items/{item}/form-data/{field}/query": "the engine's request and answer, handed on as they are",
-	"POST /api/engines/{id}/shop/orders":                                                  "the engine's request and answer, handed on as they are",
-	"GET /api/engines/{id}/shop/orders":                                                   "the engine's answer, handed on as it is",
-	"GET /api/engines/{id}/shop/orders/{order}":                                           "the engine's answer, handed on as it is",
-	"POST /api/engines/{id}/shop/orders/{order}/cancel":                                   "the engine's request and answer, handed on as they are",
-	"POST /api/engines/{id}/shop/orders/{order}/lines/{item}/cancel":                      "the engine's request and answer, handed on as they are",
-	"POST /api/engines/{id}/shop/orders/{order}/lines/{item}/return":                      "the engine's request and answer, handed on as they are",
-	"GET /api/engines/{id}/shop/approvals":                                                "the engine's answer, handed on as it is",
-	"POST /api/engines/{id}/shop/approvals/decide":                                        "the engine's request and answer, handed on as they are",
-	"GET /api/engines/{id}/shop/tasks":                                                    "the engine's answer, handed on as it is",
 }
 
 // fits reports why a JSON text is not a value of the type of want: a

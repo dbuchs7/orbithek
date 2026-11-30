@@ -26,12 +26,12 @@ const (
 // Picture is a line of sources.txt: a picture and what it shows.
 type Picture struct {
 	// Name is the picture without its language and extension: "tasks" for
-	// img/<lang>/tasks.png in every language, "icons/shop" for the
-	// language-neutral img/icons/shop.png.
+	// img/<lang>/tasks.png in every language, "icons/album" for the
+	// language-neutral img/icons/album.png.
 	Name string
-	// Sources are what draws it: a file of the assets directory ("shop.js"),
+	// Sources are what draws it: a file of the assets directory ("calendarview.js"),
 	// a top-level function or constant of one ("app.js#homeView") or a
-	// prefix of catalogue keys ("key:shop.setup").
+	// prefix of catalogue keys ("key:calendar.").
 	Sources []string
 }
 

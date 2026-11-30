@@ -9,7 +9,6 @@ package server
 // by member is described as an object, without its members.
 
 import (
-	"encoding/json"
 	"time"
 
 	"github.com/dbuchs7/orbithek/internal/audit"
@@ -22,7 +21,6 @@ import (
 	"github.com/dbuchs7/orbithek/internal/noteimport"
 	"github.com/dbuchs7/orbithek/internal/notes"
 	"github.com/dbuchs7/orbithek/internal/notify"
-	"github.com/dbuchs7/orbithek/internal/shopcat"
 	"github.com/dbuchs7/orbithek/internal/site"
 )
 
@@ -343,13 +341,6 @@ type itemOrderAnswer struct {
 // relationsAnswer is what GET /api/items/{ref}/relations answers.
 type relationsAnswer struct {
 	Relations []relationJSON `json:"relations"`
-}
-
-// documentAnswer is what GET /api/items/{ref}/shop/document answers.
-type documentAnswer struct {
-	Document shopcat.Document  `json:"document"`
-	Engine   string            `json:"engine"`
-	Problems []shopcat.Problem `json:"problems"`
 }
 
 // versionAnswer is what GET /api/items/{ref}/versions/{seq} answers.
@@ -763,14 +754,6 @@ type completeAnswer struct {
 type updateFileAnswer struct {
 	Changed bool     `json:"changed"`
 	Item    itemJSON `json:"item"`
-}
-
-// publishAnswer is what POST /api/items/{ref}/shop/publish answers.
-type publishAnswer struct {
-	Catalogue string          `json:"catalogue"`
-	DryRun    bool            `json:"dryRun"`
-	Engine    string          `json:"engine"`
-	Result    json.RawMessage `json:"result"`
 }
 
 // readWebLinkAgainAnswer is what POST /api/items/{ref}/weblink answers.

@@ -329,7 +329,7 @@ both keep the same outline of headings (ADR-0183).
 Two checks hold changes to this (ADR-0185).
 A test fails when a manual names in bold a label its catalogue does not have: rename the label in the manual as the UI now calls it, or list bold text that is no label (a key, a symbol, a concept) in `internal/web/manual_terms.txt` with a reason.
 On pull requests, the job `Manual (user-visible changes)` fails, and so blocks the merge, when catalogue values, routes, views or UI modules are added or changed and not every manual is: update the manuals, or write a line of its own `Manual: not needed — <reason>` into the pull request description.
-The same job fails when a pull request changes what a picture of the manual shows, as `internal/web/static/assets/manual/img/sources.txt` names it (a file, a function `app.js#homeView` or a key prefix `key:shop.setup`), and not the picture in every language: take the pictures again with the two commands below or the workflow *Manual pictures* on GitHub, or write a line of its own `Pictures: not needed — <reason>`; a new picture gets a line in `sources.txt`, and a test fails when a line names what has gone (ADR-0254).
+The same job fails when a pull request changes what a picture of the manual shows, as `internal/web/static/assets/manual/img/sources.txt` names it (a file, a function `app.js#homeView` or a key prefix `key:calendar.`), and not the picture in every language: take the pictures again with the two commands below or the workflow *Manual pictures* on GitHub, or write a line of its own `Pictures: not needed — <reason>`; a new picture gets a line in `sources.txt`, and a test fails when a line names what has gone (ADR-0254).
 
 **UI code never turns a string into markup or code** (ADR-0014, ADR-0031).
 Create elements with `h()` from `internal/web/static/assets/dom.js`;
@@ -511,7 +511,6 @@ internal/connector/ connectors that keep catalog spaces in step with sources suc
 internal/noteimport/ imports ZIP archives of notes into a room: folders of Markdown notes and workspace exports of Markdown and CSV, through the room administrator's session (ADR-0211)
 internal/engine/   reads processes from process engines (atlas): newest versions, BPMN models, operations as counts (ADR-0129); forms with their schemas and decisions with their DMN models (ADR-0144); the architecture sketches of releases as SVG pictures (ADR-0146); the forms of a process's steps, public start links and starts through them without the credential (ADR-0148); the open user tasks, with a credential of their own (ADR-0151)
 internal/tasklink/ keeps linked tasks in step with the engines' open user tasks, by the rules set per engine (ADR-0151)
-internal/shopcat/  writes a catalogue maintained as items — a shop-catalogue and the shop-product items below it — as the catalogue document a process engine imports (ADR-0251)
 internal/markdown/  converts Markdown into the block document: goldmark parses, its own walker makes every block and mark (ADR-0138)
 internal/wordtemplate/ reads Word templates, checks and cleans them, writes documents into them and frames pages as them for the reading view (ADR-0167)
 internal/gitrepo/   reads files and folders of Git repositories through the public APIs of GitHub, GitLab, Bitbucket, Gitea and Forgejo (ADR-0138)

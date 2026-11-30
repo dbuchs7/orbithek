@@ -25,7 +25,6 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - A room's administrators set how long its own trash keeps items — as the site does, for a period of its own, or until someone deletes them — and an entry is marked in its last days, with a notice on the room's page. **API:** `GET` and `PUT /api/spaces/{space}/trash/retention`; entries of `GET /api/spaces/{space}/trash` carry `until` and `soon` (ADR-0276).
 - A list holds lists: Tab and Shift+Tab move a list item or a task a level, up to six; Markdown, imported pages and the PDF, Word and Markdown exports keep the levels. **API:** a list item or a task may carry `indent` (ADR-0271).
 - A master key protects the keys at rest: with `OT_MASTER_KEY` or `OT_MASTER_KEY_FILE` every item's key is stored encrypted, and the data directory does not open without it; `orbithek master-key` makes one (ADR-0272). A backup made by the server is read with its passphrase alone, also under a master key (ADR-0274).
-- The shop draws order forms with a field that searches the engine's directory: matches are listed while typing, and the order carries the ID chosen. An order opens alone at an address of its own (ADR-0279).
 - An import from Jira or Confluence brings what was said and attached: comments become comments that name their author and time in the source, attachments become files of the item, and the source's history — an issue's changelog, a page's versions — a text file beside them. A run again brings only what is new (ADR-0023, ADR-0280).
 - **API:** the description at `/api/openapi.json` says what nearly every route takes and answers — 260 routes name their answer and 116 their request, where 15 did (ADR-0282). No route answers differently.
 
@@ -41,7 +40,10 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 ### Fixed
 
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
-- A field of an order form that searches a directory no longer opens its list again after a match is chosen or the field is left, and **More** in its list is reached and pressed with the keyboard.
+
+### Removed
+
+- The shop is gone from Orbithek: the module **Shop** and its tile on the start page, ordering, orders and approvals of a process engine, maintaining a catalogue as `shop-catalogue` and `shop-product` items and publishing it, the field of an order form that searches a directory, and **Set up the types** on an engine's page (ADR-0285). The shop is Atlas's again, and Atlas reads the texts of its products from Orbithek's pages, as before. Items of the two types and their types stay as they are and may change their type now; a connection made for an engine's shop goes on working for its tasks. **API:** the routes under `/api/engines/{id}/shop/`, `/api/items/{ref}/shop/document`, `/api/items/{ref}/shop/publish` and `/api/shop/types` and the parameter `shop=1` of `/api/engines/{id}/connect` are gone.
 
 ## 0.21.7 — 2026-11-28
 

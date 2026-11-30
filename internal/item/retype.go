@@ -15,9 +15,9 @@ import (
 
 // keptTypes are the types whose items do not change their type and that no
 // item changes to: the server gives their items a meaning beyond their
-// fields — the album's folders and collections, web links, daily notes,
-// labels' pages and the shop's catalogues and products.
-var keptTypes = []string{FolderType, CollectionType, WebLinkType, DailyType, TopicType, "shop-catalogue", "shop-product"}
+// fields — the album's folders and collections, web links, daily notes
+// and labels' pages.
+var keptTypes = []string{FolderType, CollectionType, WebLinkType, DailyType, TopicType}
 
 // keepsType reports whether items of a type keep it for good.
 func keepsType(name string) bool {

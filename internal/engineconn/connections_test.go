@@ -284,3 +284,28 @@ func TestTheSystemGrantTheKeyAndADeclineAreKeptApart(t *testing.T) {
 		t.Errorf("after compaction the key is %q", seed)
 	}
 }
+
+// TestAConnectionRecordedForTheShopStillReads: a connection made for an
+// engine's shop before the shop was removed (ADR-0285)
+// carries "shop": true in its profile; it reads as a connection like any
+// other, and its token is still there, since the grant reaches the
+// person's tasks as well.
+func TestAConnectionRecordedForTheShopStillReads(t *testing.T) {
+	j, sl := &journal{}, &memSealer{keys: map[string]byte{}}
+	c := newConns(t, j, sl)
+	if _, err := c.Connect("bert", "atlas", anna, "atlasor_shop"); err != nil {
+		t.Fatal(err)
+	}
+	old := strings.Replace(string(j.records[0]), `"username":"anna"`, `"username":"anna","shop":true`, 1)
+	if old == string(j.records[0]) {
+		t.Fatalf("the record has no profile to mark: %s", j.records[0])
+	}
+	j.records[0] = []byte(old)
+	again := newConns(t, j, sl)
+	if got, ok := again.Get("bert", "atlas"); !ok || got.Username != "anna" {
+		t.Fatalf("a connection recorded for the shop = %+v, %v", got, ok)
+	}
+	if tok, err := again.Refresh("bert", "atlas"); err != nil || tok != "atlasor_shop" {
+		t.Fatalf("its token = %q, %v", tok, err)
+	}
+}
