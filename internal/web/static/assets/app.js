@@ -301,6 +301,7 @@ function what(n) {
     case "SecretDeclined": return t("notif.secretDeclined");
     case "SpaceRequestApproved": return t("notif.spaceRequestApproved");
     case "SpaceRequestRejected": return t("notif.spaceRequestRejected");
+    case "SpaceRequested": return t("notif.spaceRequested");
     default: return eventName(n.kind);
   }
 }
@@ -315,7 +316,10 @@ const spaceDecision = (n) => n.kind === "SpaceRequestApproved" || n.kind === "Sp
 function notificationRow(n) {
   const governance = n.actor === "governance";
   const who = spaceDecision(n) ? t("notif.administration") : governance ? t("gov.title") : person(n.actor);
-  const target = !spaceDecision(n) ? link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`)
+  // A new request for a room is decided in the administration
+  // (ADR-draft-administrators-hear-of-a-new-request).
+  const target = n.kind === "SpaceRequested" ? link("#/admin", `${n.space} ${n.title}`)
+    : !spaceDecision(n) ? link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`)
     : n.kind === "SpaceRequestApproved" ? link("#/space/" + encodeURIComponent(n.space), `${n.space} ${n.title}`)
     : link("#/spaces", `${n.space} ${n.title}`);
   return h("li", { class: [n.unread ? "unread" : "", governance ? "governance" : ""].join(" ").trim() },

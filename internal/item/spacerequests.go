@@ -268,7 +268,18 @@ func (s *Store) withdrawSpaceRequestsOf(principal string) []Event {
 // named, as the requester's list of requests does not name them; Actor is
 // empty. Space and Title are the room created, or the key and name asked
 // for.
+//
+// A new request tells the installation's administrators, who decide it,
+// naming the requester and the key and name asked for
+// (ADR-draft-administrators-hear-of-a-new-request); not the requester, and
+// not one who became an account after it was made.
 func (x *Session) spaceRequestAlert(e Event) (Notification, bool) {
+	if e.Kind == SpaceRequested {
+		if e.Actor == x.who || e.At.Before(x.since) || !x.s.hasSystemRole(x.who, RoleAdmin) {
+			return Notification{}, false
+		}
+		return Notification{Seq: e.Seq, At: e.At, Actor: e.Actor, Kind: e.Kind, Space: e.Space, Title: e.SpaceName}, true
+	}
 	if e.Kind != SpaceRequestApproved && e.Kind != SpaceRequestRejected {
 		return Notification{}, false
 	}

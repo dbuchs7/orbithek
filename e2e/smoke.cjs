@@ -4519,6 +4519,11 @@ function webSource() {
     await page.reload();
     await page.waitForSelector("#account-button.pending");
     await page.waitForSelector('#space-requests-table tr[data-request-key="DANA"]');
+    // The administration is told of the new request among its
+    // notifications (ADR-draft-administrators-hear-of-a-new-request); read
+    // through the API, so the bell keeps what it has not shown.
+    const roomRequestTold = (await (await page.request.get(base + "/api/notifications?limit=10")).json()).notifications;
+    check(roomRequestTold.some((n) => n.kind === "SpaceRequested" && n.space === "DANA" && n.title === "Dana's room"), "the administration is told of the request for a room");
     check(await page.locator('#space-requests-table tr[data-request-key="DANA"] td').nth(3).textContent() === hostile, "the purpose of a request for a room shows as text");
     await page.click('#space-requests-table tr[data-request-key="DANA"] button.approve');
     await page.fill("#approve-space-request [name=key]", "DANAROOM");

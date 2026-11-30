@@ -1413,6 +1413,7 @@ export default {
   "notif.spaceRequestApproved": "hat Ihren Raumantrag genehmigt:",
   "notif.spaceRequestRejected": "hat Ihren Raumantrag abgelehnt:",
   "notif.administration": "Die Administration",
+  "notif.spaceRequested": "beantragt einen Raum:",
   "accessRequest.title": "Freigabe beantragen",
   "accessRequest.ask": "Freigabe beantragen",
   "accessRequest.askMore": "Freigabe beantragen…",

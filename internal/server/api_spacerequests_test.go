@@ -40,6 +40,16 @@ func TestRequestsForARoomThroughTheAPI(t *testing.T) {
 	// requester cannot see.
 	plat := w.carla.expect("POST", "/api/space-requests", `{"key":"PLAT","name":"Platform","purpose":"Ours"}`, http.StatusCreated)["request"].(map[string]any)
 
+	// The administrators are told of each new request, naming the
+	// requester.
+	adminNotes := w.admin.expect("GET", "/api/notifications?kind=changes", "", http.StatusOK)["notifications"].([]any)
+	if len(adminNotes) != 2 || adminNotes[1].(map[string]any)["kind"] != "SpaceRequested" || adminNotes[1].(map[string]any)["space"] != "DOCS" ||
+		adminNotes[1].(map[string]any)["actor"] != w.ids["carla"] {
+		t.Fatalf("admin's notifications %v", adminNotes)
+	}
+	if notes := w.bert.expect("GET", "/api/notifications", "", http.StatusOK)["notifications"].([]any); len(notes) != 0 {
+		t.Fatalf("bert is told %v", notes)
+	}
 	if me := w.admin.expect("GET", "/api/me", "", http.StatusOK); me["spaceRequests"] != float64(2) {
 		t.Fatalf("an administrator sees the waiting requests: %v", me["spaceRequests"])
 	}
@@ -141,7 +151,7 @@ func TestDeletingAnAccountWithdrawsItsRequestsForARoom(t *testing.T) {
 
 // A requester with a channel hears of the decision in the next digest,
 // as of any notification (ADR-0289).
-func TestTheDigestTellsTheRequesterOfTheDecision(t *testing.T) {
+func TestTheDigestTellsOfRequestsAndDecisions(t *testing.T) {
 	w, box := messagingWorld(t)
 	if err := w.db.Accounts.SetContacts(auth.UserID(w.ids["carla"]), auth.Contacts{Email: "carla@example.org"}); err != nil {
 		t.Fatal(err)
@@ -151,6 +161,17 @@ func TestTheDigestTellsTheRequesterOfTheDecision(t *testing.T) {
 	m := w.deps.Messages
 	m.Digest(context.Background()) // the first round only marks where carla stands
 	w.admin.expect("POST", "/api/space-requests/"+id+"/approve", `{}`, http.StatusOK)
+	// The administration hears of a new request the same way.
+	adminID := w.admin.expect("GET", "/api/me", "", http.StatusOK)["user"].(map[string]any)["id"].(string)
+	if err := w.db.Accounts.SetContacts(auth.UserID(adminID), auth.Contacts{Email: "admin@example.org"}); err != nil {
+		t.Fatal(err)
+	}
+	m.Digest(context.Background()) // marks where the administrator stands
+	w.bert.expect("POST", "/api/space-requests", `{"key":"OPS","name":"Operations","purpose":"Runbooks"}`, http.StatusCreated)
+	m.Digest(context.Background())
+	if got := box.to("admin@example.org"); len(got) != 1 || got[0].Link != "https://wiki.example.org/#/notifications" {
+		t.Fatalf("the administrator's messages %+v", got)
+	}
 	m.Digest(context.Background())
 	if got := box.to("carla@example.org"); len(got) != 1 || got[0].Link != "https://wiki.example.org/#/notifications" {
 		t.Fatalf("carla's messages %+v", got)
