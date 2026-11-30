@@ -123,6 +123,7 @@ OT_MASTER_KEY_FILE=/run/secrets/orbithek-master-key ./orbithek serve -data-dir d
 
 - `OT_MASTER_KEY_FILE` names a file whose first line is the key; `OT_MASTER_KEY` holds the key itself. The first start with a master key writes every key again under it.
 - **Without the master key the data directory does not open.** A backup made by the server is the way back: it takes the keys along as they are, inside its own encryption, and is read with its passphrase alone. So a backup's passphrase is as precious as the master key — whoever has a backup and its passphrase reads everything — and a master key that is lost costs what was written since the last backup. A file-level copy of the data directory is no such backup: it needs the master key.
+- **The master key guards the disk, not against administrators.** An administrator downloads a backup under a passphrase they choose, and that backup holds the keys. Who must not read all content must not be an administrator.
 - To replace the key, start once with the new one in `OT_MASTER_KEY` (or `OT_MASTER_KEY_FILE`) and the old one in `OT_MASTER_KEY_PREVIOUS` (or `OT_MASTER_KEY_PREVIOUS_FILE`). To take it off, start once with only the old one in `OT_MASTER_KEY_PREVIOUS`.
 - The commands `check`, `restore` and `import` read the same variables.
 - It protects the keys on disk, not a running server: the server holds the keys in memory, and an administrator of the server reads what the server reads.

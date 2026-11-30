@@ -7765,8 +7765,15 @@ function webSource() {
       await page.fill("#shop-dialog input[data-directory=approver]", "ann");
       await page.waitForFunction(() => document.querySelectorAll("#shop-dialog .dirfield-list li").length === 1);
       check(engine.shop.queries.at(-1).filters?.office === "Bern" && engine.shop.queries.at(-1).search === "ann", "the search says what was typed and the bound field: " + JSON.stringify(engine.shop.queries.at(-1)));
+      // One more letter, and the match is chosen before its search has
+      // begun: the search that waited must not open the list again.
+      await page.keyboard.press("a");
       await page.keyboard.press("Enter"); // the first match is chosen with the keyboard
       await page.waitForSelector("#shop-dialog .dirfield-note:has-text('Chosen: Anna Müller')");
+      const asked = engine.shop.queries.length;
+      await page.waitForTimeout(700);
+      check(await page.locator("#shop-dialog .dirfield-list").isHidden() && (await page.textContent("#shop-dialog .dirfield-note")).includes("Chosen: Anna Müller") && engine.shop.queries.length === asked,
+        "a choice ends the search that waited: " + await page.textContent("#shop-dialog .dirfield-note"));
       check(await page.inputValue("#shop-dialog input[data-directory=approver]") === "Anna Müller", "the field shows the label");
       await page.click("#shop-add");
       await page.waitForSelector("#shop-dialog", { state: "detached" });

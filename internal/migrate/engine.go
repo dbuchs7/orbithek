@@ -624,10 +624,16 @@ func (e *engine) comments(ref string, it item.Item, system string, list []SrcCom
 	for _, c := range list {
 		want := e.commentText(system, c)
 		mark := commentMark(system, c.ID)
+		// The comment is found again by its mark, among the comments the
+		// import wrote: a line anyone can type names no comment of the
+		// source.
 		var have *item.Comment
 		for i := range it.Comments {
+			if it.Comments[i].Deleted || it.Comments[i].Author != e.opt.Actor {
+				continue
+			}
 			first, _, _ := strings.Cut(it.Comments[i].Text, "\n")
-			if !it.Comments[i].Deleted && strings.HasSuffix(first, " · "+mark) {
+			if strings.HasSuffix(first, " · "+mark) {
 				have = &it.Comments[i]
 				break
 			}

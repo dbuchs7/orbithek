@@ -46,7 +46,16 @@ export function attachDirectory(input, field, { query, readData, chosen }) {
       it.description ? h("span", { class: "muted dirfield-description", text: " " + it.description }) : "")));
     if (active >= 0) input.setAttribute("aria-activedescendant", `${id}-${active}`);
   };
+  // stop ends a search that waits or is on its way: its answer must not
+  // open the list again once a match is chosen or the field is left.
+  const stop = () => {
+    clearTimeout(timer);
+    timer = 0;
+    seq++;
+    ctrl?.abort();
+  };
   const pick = (it) => {
+    stop();
     picked = { value: String(it.value), label: String(it.label || it.value) };
     chosen(picked);
     input.value = picked.label;
@@ -96,7 +105,7 @@ export function attachDirectory(input, field, { query, readData, chosen }) {
       note.textContent = t("dirfield.hint", { n: minSearch(field.source) });
       return;
     }
-    timer = setTimeout(() => run(false), DEBOUNCE_MS);
+    timer = setTimeout(() => { timer = 0; run(false); }, DEBOUNCE_MS);
   });
   input.addEventListener("keydown", (ev) => {
     if (list.hidden) return;
@@ -115,7 +124,31 @@ export function attachDirectory(input, field, { query, readData, chosen }) {
       show(false);
     }
   });
-  input.addEventListener("blur", () => show(false));
-  more.addEventListener("mousedown", (ev) => { ev.preventDefault(); run(true); });
+  // Leaving the field closes the list and ends its search — unless the
+  // focus goes to More, which belongs to the list.
+  const leave = (ev) => {
+    if (ev.relatedTarget === more || ev.relatedTarget === input) return;
+    const searching = timer !== 0 || note.textContent === t("dirfield.searching");
+    stop();
+    show(false);
+    if (searching) note.textContent = picked ? t("dirfield.chosen", { label: picked.label }) : t("dirfield.hint", { n: minSearch(field.source) });
+  };
+  input.addEventListener("blur", leave);
+  more.addEventListener("blur", leave);
+  // A press with the mouse leaves the focus in the field; the click that
+  // follows, or Enter and Space on the button, loads the next matches.
+  more.addEventListener("mousedown", (ev) => ev.preventDefault());
+  more.addEventListener("click", async () => {
+    const held = document.activeElement === more;
+    await run(true);
+    if (held && more.hidden) input.focus(); // nothing more to load: back to the field
+  });
+  more.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    show(false);
+    input.focus();
+  });
   return { destroy() { clearTimeout(timer); ctrl?.abort(); box.remove(); } };
 }
