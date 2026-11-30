@@ -15,7 +15,7 @@ const errorBox = (err) => h("p", { class: "error", role: "alert", text: err inst
 function returned() {
   const q = new URLSearchParams(location.search);
   const out = { connected: q.get("engine_connected"), error: q.get("engine_error") };
-  if (out.connected || out.error) history.replaceState(null, "", location.pathname + location.hash);
+  if (out.connected || out.error) history.replaceState(history.state, "", location.pathname + location.hash);
   return out;
 }
 

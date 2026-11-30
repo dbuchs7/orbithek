@@ -44,6 +44,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
 - A view opened by a link starts at the top of the page; before, an item opened from a scrolled start page or list started as far down, without its title and buttons. Back and Forward return to where one was, and editing, the item beside and changes on a page leave it where it is (ADR-0288).
+- Back and Forward also return to where one was in planning, on boards, in the calendar, the label map and the PDF reader, and after connecting an engine or an identity, in browsers without the Navigation API: these views no longer drop the mark of their history entry when they rewrite their address (ADR-0288).
 - The manual's pictures of a page and of the planning view show them from their top: the page with its title, its key, type and state and the buttons above its text, the planning view with its heading; before, they started further down. The picture of a process engine's settings shows them whole, no longer covered at their top by the top bar.
 
 ### Removed

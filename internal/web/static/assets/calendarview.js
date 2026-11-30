@@ -683,7 +683,7 @@ export async function calendarView(container, params, helpers, after = {}) {
       unavailable: t("extcal.error.unavailable") };
     if (error) after = { ...after, others: true, notice: { ok: false, text: told[error] || told.unavailable } };
     else after = { ...after, pick: back.get("calendar_account") };
-    history.replaceState(null, "", location.pathname + location.hash);
+    history.replaceState(history.state, "", location.pathname + location.hash);
   }
   const [{ types }, { spaces }, { views, feeds }, cals] = await Promise.all([get("/api/types"), get("/api/spaces"),
     get("/api/me/calendar-views").catch(() => ({ views: [], feeds: false })),

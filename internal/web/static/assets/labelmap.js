@@ -47,7 +47,7 @@ function drawMap(data, rooms, state) {
   const labels = data.labels || [];
   const pairs = data.pairs || [];
   const known = new Map(labels.map((l) => [l.label, l.count]));
-  const keep = () => history.replaceState(null, "", address(state));
+  const keep = () => history.replaceState(history.state, "", address(state));
 
   // --- the filters ---
   const room = h("select", { id: "labelmap-space", "aria-label": t("labelmap.space") },
