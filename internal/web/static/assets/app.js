@@ -48,6 +48,7 @@ import { pdfView } from "./pdfview.js";
 import { attachmentLink, isPdf, onPdf, readerHref } from "./pdfparts.js";
 import { bookmarklet, captureAddress, readCapture } from "./capture.js";
 import { captureView } from "./captureview.js";
+import { KEPT_AFTER_LOGIN, itemAddress, mailHref } from "./share.js";
 import { childDepthQuery, childHideQuery } from "./childpages.js";
 import { isWebLink, webLinkCard } from "./weblink.js";
 import { fieldInput, fieldView, isRich } from "./fields.js";
@@ -219,6 +220,45 @@ function exportMenu(item) {
       h("a", { href: path + "/export/docx?children=true", id: "export-docx-handbook", download: "", text: t("export.docxHandbook") }),
       h("a", { href: path + "/export/md.zip?children=true", id: "export-md-handbook", download: "", text: t("export.markdownHandbook") }));
   });
+  return menu;
+}
+
+// shareMenu offers an item's link to pass on by chat or mail: shown to
+// select, copied with one press, sent in a new mail, or handed to the
+// device's own sharing where the browser offers it. The link opens the
+// item for whoever may read it, and for nobody else
+// (ADR-draft-a-direct-link-to-an-item).
+function shareMenu(item) {
+  const link = itemAddress(location, item.key || item.id);
+  const done = h("span", { class: "muted share-status", id: "share-status", role: "status" });
+  const box = h("input", { type: "text", readonly: true, value: link, id: "share-link", "aria-label": t("share.link"), onfocus: (ev) => ev.target.select() });
+  const close = (ev) => { ev.target.closest("details").open = false; };
+  const menu = h("details", { class: "export-menu share-menu", id: "item-share" },
+    h("summary", { class: "button", text: t("share.open") }),
+    h("div", { class: "export-list share-list" },
+      box,
+      h("button", { type: "button", class: "link", id: "share-copy", text: t("share.copy"), onclick: async () => {
+        // Where the clipboard cannot be written (plain HTTP, no
+        // permission), the link stays selected to copy by hand.
+        box.focus();
+        box.select();
+        try {
+          await navigator.clipboard.writeText(link);
+          done.textContent = t("share.copied");
+        } catch {
+          done.textContent = t("share.copyHint");
+        }
+      } }),
+      h("a", { href: mailHref(item.title, link), id: "share-mail", text: t("share.mail"), onclick: (ev) => close(ev) }),
+      typeof navigator.share === "function"
+        ? h("button", { type: "button", class: "link", id: "share-device", text: t("share.device"), onclick: async (ev) => {
+          close(ev);
+          // Cancelling the device's dialog is no error.
+          try { await navigator.share({ title: item.title || link, url: link }); } catch { /* not shared */ }
+        } }) : null,
+      done,
+      h("p", { class: "muted share-note", text: t("share.note") })));
+  menu.addEventListener("toggle", () => { if (!menu.open) done.textContent = ""; });
   return menu;
 }
 
@@ -1940,8 +1980,9 @@ async function draw() {
     // included, which returns to the start page (ADR-0068).
     if (!me) {
       // So does a capture shared to the app or sent by the bookmarklet
-      // (ADR-0209).
-      if (section === "oauth" || section === "capture") try { sessionStorage.setItem("ot-after-login", location.hash); } catch { /* not kept */ }
+      // (ADR-0209), and an item someone sent a link to
+      // (ADR-draft-a-direct-link-to-an-item).
+      if (KEPT_AFTER_LOGIN.has(section)) try { sessionStorage.setItem("ot-after-login", location.hash); } catch { /* not kept */ }
       return loginView();
     }
     let after = null;
@@ -5447,6 +5488,7 @@ async function itemView(ref, params = new URLSearchParams()) {
     editing && !type.body ? done : null,
     canEdit && !editing ? link(newHref(item.space, item.id), t("item.newChild"), "button", "item-new-child") : null,
     !editing ? exportMenu(item) : null,
+    !editing ? shareMenu(item) : null,
     live && type.body ? editors : null,
     live ? watchButton(path, watches.some((w) => w.item === item.id), status) : null);
   let body = null;

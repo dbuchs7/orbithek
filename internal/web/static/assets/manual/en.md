@@ -123,6 +123,8 @@ An item shows its title, its key, type and state, and its text. The panel **Abou
 
 Above the text, **Export** and **Watch** are available; the comments follow below the text.
 
+**Share** shows the item's link, to pass on by chat or e-mail: **Copy link** copies it, **Send by e-mail** opens a new mail with the title as subject and the link in the text, and **Share…**, where the device offers it, hands the link to an app such as a messenger. Where the browser cannot copy, the link stays selected to copy with Ctrl+C. The link opens the item only for people who may read it; whoever is not signed in signs in first, single sign-on included, and then sees the item. It keeps working when the item moves to another room.
+
 The section **Context** at the side lists what belongs to the item without being in it: under **Referred to by** the items that mention it, embed it, link to it or relate to it, each with the sentence the mention or link stands in; under **Sharing labels** the items that carry its labels, most labels in common first; and under **In daily notes** your daily notes that name it. Only items you may read are listed, and each list shows its first entries.
 
 Shift+click on a link to another item, or **Beside** next to an entry of the context, opens that item in a pane beside the current one: you read it there, and edit its text with **Edit** if you may. The address keeps the item beside, so the pair can be shared and comes back with **Back**. **Open on its own** shows it as a page; Esc or the × closes the pane. On a phone, the pane follows below the page.
