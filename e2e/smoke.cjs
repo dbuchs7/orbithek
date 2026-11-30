@@ -4488,9 +4488,15 @@ function webSource() {
     await guest.waitForSelector('.space-request[data-request-key="DANA"][data-state="approved"]', { state: "attached" });
     await Promise.all([accessSaved(), page.uncheck("#space-requests-open")]);
     // The room goes again, so the steps after this one see the rooms they
-    // made.
+    // made. The administration is left first, and every request of its
+    // page has ended, so nothing it draws asks for the room once it is gone.
+    await page.goto(base + "/#/");
+    await page.waitForSelector("#home-recent");
+    await page.waitForLoadState("networkidle");
     check((await page.request.delete(base + "/api/spaces/DANAROOM")).status() === 204, "dana's room goes into the trash");
     check((await page.request.post(base + "/api/spaces/DANAROOM/purge", { data: { confirm: "DANAROOM" } })).status() === 204, "dana's room is deleted for good");
+    await page.goto(base + "/#/admin");
+    await page.waitForSelector("#no-requests");
     await guestCtx.close();
     if (process.env.SMTP_SINK_PORT) {
       check((await mailTo(sink, "dana@example.org")).includes("Your account dana was approved"), "dana is told of the approval");
