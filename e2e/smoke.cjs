@@ -475,7 +475,7 @@ function engineSource() {
       documentOf(q.get("client_id") || "").then((doc) => {
         if (!doc || !doc.redirect_uris.includes(q.get("redirect_uri")) || q.get("code_challenge_method") !== "S256") back.searchParams.set("error", "invalid_request");
         else if (q.get("resource") === self + "/system") approve("system");
-        else if (!people.includes(q.get("resource"))) back.searchParams.set("error", "invalid_target");
+        else if (q.get("resource") !== self + "/tasks") back.searchParams.set("error", "invalid_target");
         else if (q.get("prompt") === "none" && !(system.grant?.preconsent && system.grant.client === q.get("client_id"))) back.searchParams.set("error", "consent_required");
         else {
           if (q.get("prompt") === "none") system.silent++;
