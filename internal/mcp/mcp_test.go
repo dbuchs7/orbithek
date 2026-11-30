@@ -142,6 +142,8 @@ func TestEachToolIsOneAPIRequest(t *testing.T) {
 		want       call
 	}{
 		{"list_spaces", `{}`, call{"GET", "/api/spaces", ""}},
+		{"request_space", `{"key":"DOCS","name":"Documentation","purpose":"Handbooks"}`, call{"POST", "/api/space-requests", `{"key":"DOCS","name":"Documentation","purpose":"Handbooks"}`}},
+		{"list_space_requests", `{}`, call{"GET", "/api/space-requests", ""}},
 		{"list_types", `{}`, call{"GET", "/api/types", ""}},
 		{"get_own_roles", `{}`, call{"GET", "/api/me/roles", ""}},
 		{"list_changes", `{"after":12,"limit":50}`, call{"GET", "/api/changes?after=12&limit=50", ""}},

@@ -5,6 +5,9 @@ type Access struct {
 	// AccountRequests lets people ask for an account at the sign-in page;
 	// an administrator approves or rejects each request.
 	AccountRequests bool `json:"accountRequests"`
+	// SpaceRequests lets anyone signed in ask for a room; an
+	// administrator approves or rejects each request (ADR-0286).
+	SpaceRequests bool `json:"spaceRequests"`
 }
 
 // Access returns the access settings.

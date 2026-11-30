@@ -375,18 +375,22 @@ type labelPageAnswer struct {
 
 // meAnswer is what GET /api/me answers.
 type meAnswer struct {
-	Admin     bool       `json:"admin"`
-	Avatar    string     `json:"avatar"`
-	Erasure   bool       `json:"erasure"`
-	Language  string     `json:"language"`
-	Languages []string   `json:"languages"`
-	Password  bool       `json:"password"`
-	Requests  int        `json:"requests"`
-	Revision  string     `json:"revision"`
-	Scope     auth.Scope `json:"scope"`
-	User      userJSON   `json:"user"`
-	Version   string     `json:"version"`
-	Via       string     `json:"via"`
+	Admin     bool     `json:"admin"`
+	Avatar    string   `json:"avatar"`
+	Erasure   bool     `json:"erasure"`
+	Language  string   `json:"language"`
+	Languages []string `json:"languages"`
+	Password  bool     `json:"password"`
+	Requests  int      `json:"requests"`
+	Revision  string   `json:"revision"`
+	// SpaceRequests and SpaceRequestsOpen are the requests for a room
+	// waiting, for administrators, and whether one may ask (ADR-0286).
+	SpaceRequests     int        `json:"spaceRequests"`
+	SpaceRequestsOpen bool       `json:"spaceRequestsOpen"`
+	Scope             auth.Scope `json:"scope"`
+	User              userJSON   `json:"user"`
+	Version           string     `json:"version"`
+	Via               string     `json:"via"`
 }
 
 // accountCalendarsAnswer is what GET /api/me/calendar-accounts/{id}/calendars answers.

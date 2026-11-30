@@ -136,6 +136,9 @@ func who(r *http.Request) string {
 // fail answers an item-model error with its HTTP status.
 func (h itemHandlers) fail(w http.ResponseWriter, err error) {
 	var qe *querylang.Error
+	if spaceRequestFailure(w, err) {
+		return
+	}
 	switch {
 	case errors.As(err, &qe):
 		// A mistake in a query says where it is (ADR-0136).

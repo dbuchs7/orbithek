@@ -298,6 +298,7 @@ func Routes(d Deps) []Route {
 	routes = append(routes, oidcRoutes(d)...)
 	routes = append(routes, signInRoutes(d)...)
 	routes = append(routes, itemRoutes(d)...)
+	routes = append(routes, spaceRequestRoutes(d)...)
 	routes = append(routes, calendarRoutes(d)...)
 	routes = append(routes, extcalRoutes(d)...)
 	routes = append(routes, diskRoutes(d)...)
