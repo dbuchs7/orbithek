@@ -1,4 +1,4 @@
-# ADR-DRAFT: The shop is removed, and Atlas reads its texts from the pages again
+# ADR-0285: The shop is removed, and Atlas reads its texts from the pages again
 
 - **Status:** Proposed
 - **Implementation:** Partial

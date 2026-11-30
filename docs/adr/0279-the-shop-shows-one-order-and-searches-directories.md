@@ -1,6 +1,6 @@
 # ADR-0279: The shop draws a directory search itself and gives an order an address
 
-- **Status:** Superseded by ADR-draft-the-shop-is-removed
+- **Status:** Superseded by ADR-0285
 - **Implementation:** Superseded
 - **Date:** 2026-11-29
 - **Deciders:** Project initiators. The review of release v0.21.6 found two routes of the shop that the UI did not use — one order, and the search behind a field of an order form; asked on 2026-11-29, the maintainer decided to build both and to test them against a stand-in for the engine.

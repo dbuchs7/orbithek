@@ -43,7 +43,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ### Removed
 
-- The shop is gone from Orbithek: the module **Shop** and its tile on the start page, ordering, orders and approvals of a process engine, maintaining a catalogue as `shop-catalogue` and `shop-product` items and publishing it, the field of an order form that searches a directory, and **Set up the types** on an engine's page (ADR-draft-the-shop-is-removed). The shop is Atlas's again, and Atlas reads the texts of its products from Orbithek's pages, as before. Items of the two types and their types stay as they are and may change their type now; a connection made for an engine's shop goes on working for its tasks. **API:** the routes under `/api/engines/{id}/shop/`, `/api/items/{ref}/shop/document`, `/api/items/{ref}/shop/publish` and `/api/shop/types` and the parameter `shop=1` of `/api/engines/{id}/connect` are gone.
+- The shop is gone from Orbithek: the module **Shop** and its tile on the start page, ordering, orders and approvals of a process engine, maintaining a catalogue as `shop-catalogue` and `shop-product` items and publishing it, the field of an order form that searches a directory, and **Set up the types** on an engine's page (ADR-0285). The shop is Atlas's again, and Atlas reads the texts of its products from Orbithek's pages, as before. Items of the two types and their types stay as they are and may change their type now; a connection made for an engine's shop goes on working for its tasks. **API:** the routes under `/api/engines/{id}/shop/`, `/api/items/{ref}/shop/document`, `/api/items/{ref}/shop/publish` and `/api/shop/types` and the parameter `shop=1` of `/api/engines/{id}/connect` are gone.
 
 ## 0.21.7 — 2026-11-28
 

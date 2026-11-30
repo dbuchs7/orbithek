@@ -169,7 +169,7 @@ func TestRetypeRefusals(t *testing.T) {
 }
 
 // TestAFormerShopItemChangesItsType: the shop was removed
-// (ADR-draft-the-shop-is-removed), and the catalogues and products an
+// (ADR-0285), and the catalogues and products an
 // installation kept are items of ordinary types now; they change their type
 // like any other, so they can be turned into pages.
 func TestAFormerShopItemChangesItsType(t *testing.T) {

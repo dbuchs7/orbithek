@@ -1,6 +1,6 @@
 # ADR-0251: A process engine's shop in the wiki, and its catalogues maintained as items
 
-- **Status:** Superseded by ADR-draft-the-shop-is-removed
+- **Status:** Superseded by ADR-0285
 - **Implementation:** Superseded
 - **Date:** 2026-11-24
 - **Deciders:** the maintainer asked whether atlas's shop could be built in the wiki, with forms, decisions and processes staying in atlas and the catalogue and the shop in the wiki; they decided that catalogues are maintained with the wiki's means and shown in it, that both parts are built, and that for now only people with an account order (2026-11-24)

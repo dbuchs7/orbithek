@@ -286,7 +286,7 @@ func TestTheSystemGrantTheKeyAndADeclineAreKeptApart(t *testing.T) {
 }
 
 // TestAConnectionRecordedForTheShopStillReads: a connection made for an
-// engine's shop before the shop was removed (ADR-draft-the-shop-is-removed)
+// engine's shop before the shop was removed (ADR-0285)
 // carries "shop": true in its profile; it reads as a connection like any
 // other, and its token is still there, since the grant reaches the
 // person's tasks as well.
