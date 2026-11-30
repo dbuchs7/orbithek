@@ -1,9 +1,9 @@
 # ADR-0288: A view reached by a link starts at its top; Back and Forward return to where it was left
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-11-30
-- **Deciders:** Requested on 2026-11-30 by a contributor, after a picture of the manual showed an item 191 px down, without its title and the buttons above its text, because the picture taken before it had scrolled the start page. Not yet accepted.
+- **Deciders:** Requested on 2026-11-30 by a contributor, after a picture of the manual showed an item 191 px down, without its title and the buttons above its text, because the picture taken before it had scrolled the start page. Accepted on 2026-11-30 at their request, with option 4 as recorded; it landed with dbuchs7/orbithek#491. The open questions below were not settled with the acceptance.
 - **Open question:** whether a parameter of an address should ever start its view at the top (none is known to need it); whether the places of scrolling areas inside a view — the page tree, a board's columns — should be kept as well; whether browsers without the Navigation API should keep the place of an entry whose address a view replaces.
 - **Question checked:** 2026-11
 
