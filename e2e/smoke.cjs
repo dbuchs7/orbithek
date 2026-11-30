@@ -4464,6 +4464,33 @@ function webSource() {
     await guest.fill("#contacts [name=slack]", "https://hooks.slack.com/services/T0/B0/x");
     await guest.click("#contacts button[type=submit]");
     await guest.waitForSelector("#channels:has-text('Mail address, Slack')");
+    step("requests for a room: dana, who holds no role, asks for a room; an administrator approves it with another key, and dana administers the room (ADR-0286)");
+    const accessSaved = () => page.waitForResponse((r) => r.url().endsWith("/api/settings/access") && r.request().method() === "PUT" && r.ok());
+    await page.goto(base + "/#/admin");
+    await Promise.all([accessSaved(), page.check("#space-requests-open")]);
+    await guest.goto(base + "/#/spaces");
+    await guest.fill("#space-request-form [name=key]", "DANA");
+    await guest.fill("#space-request-form [name=name]", "Dana's room");
+    await guest.fill("#space-request-form [name=purpose]", hostile);
+    await guest.click("#space-request-form button[type=submit]");
+    await guest.waitForSelector('.space-request[data-request-key="DANA"][data-state="waiting"]');
+    await page.reload();
+    await page.waitForSelector("#account-button.pending");
+    await page.waitForSelector('#space-requests-table tr[data-request-key="DANA"]');
+    check(await page.locator('#space-requests-table tr[data-request-key="DANA"] td').nth(3).textContent() === hostile, "the purpose of a request for a room shows as text");
+    await page.click('#space-requests-table tr[data-request-key="DANA"] button.approve');
+    await page.fill("#approve-space-request [name=key]", "DANAROOM");
+    await page.click("#approve-space-request-ok");
+    await page.waitForSelector("#no-space-requests");
+    await page.waitForFunction(() => !document.querySelector("#account-button.pending"));
+    await guest.reload();
+    await guest.waitForSelector('[data-space-key="DANAROOM"]');
+    await guest.waitForSelector('.space-request[data-request-key="DANA"][data-state="approved"]', { state: "attached" });
+    await Promise.all([accessSaved(), page.uncheck("#space-requests-open")]);
+    // The room goes again, so the steps after this one see the rooms they
+    // made.
+    check((await page.request.delete(base + "/api/spaces/DANAROOM")).status() === 204, "dana's room goes into the trash");
+    check((await page.request.post(base + "/api/spaces/DANAROOM/purge", { data: { confirm: "DANAROOM" } })).status() === 204, "dana's room is deleted for good");
     await guestCtx.close();
     if (process.env.SMTP_SINK_PORT) {
       check((await mailTo(sink, "dana@example.org")).includes("Your account dana was approved"), "dana is told of the approval");
