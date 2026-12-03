@@ -1,6 +1,6 @@
 name: Gazetteer
 
-# ADR-0293, ADR-draft-the-gazetteer-is-checked-at-every-release: renews the
+# ADR-0293, ADR-0296: renews the
 # list of places the binary embeds, internal/gazetteer/places.gz, from
 # GeoNames. Every release checks how old the list is and stops when it is
 # older than a year; this workflow is how it is renewed. Run it from the

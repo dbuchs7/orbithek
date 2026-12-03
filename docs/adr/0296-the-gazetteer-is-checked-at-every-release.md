@@ -1,4 +1,4 @@
-# ADR-DRAFT: Every release checks the list of places, and a workflow renews it
+# ADR-0296: Every release checks the list of places, and a workflow renews it
 
 - **Status:** Proposed
 - **Implementation:** Partial

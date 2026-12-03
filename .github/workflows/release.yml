@@ -44,7 +44,7 @@ jobs:
   # 90 days and stops the release when it is older than 365. It is renewed by
   # the workflow Gazetteer and a pull request, never here, so a release
   # holds exactly what its tag holds
-  # (ADR-draft-the-gazetteer-is-checked-at-every-release).
+  # (ADR-0296).
   gazetteer:
     name: check the list of places
     runs-on: ubuntu-latest

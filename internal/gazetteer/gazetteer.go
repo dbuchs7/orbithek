@@ -67,7 +67,7 @@ type Entry struct {
 // List is the gazetteer: its places, the names of their regions,
 // "CH.BE" → "Bern", and the day GeoNames' files were fetched,
 // "2026-12-03", by which a release tells how old it is
-// (ADR-draft-the-gazetteer-is-checked-at-every-release).
+// (ADR-0296).
 type List struct {
 	Date    string
 	Entries []Entry

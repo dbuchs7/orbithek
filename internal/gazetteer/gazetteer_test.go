@@ -165,7 +165,7 @@ func TestTheEmbeddedListNamesTowns(t *testing.T) {
 // TestTheNoticeNamesTheEmbeddedListsDate: THIRD_PARTY_NOTICES.md names the
 // day the embedded list was fetched from GeoNames, as its licence asks to
 // say which data are used; the workflow Gazetteer changes both together
-// (ADR-draft-the-gazetteer-is-checked-at-every-release).
+// (ADR-0296).
 func TestTheNoticeNamesTheEmbeddedListsDate(t *testing.T) {
 	l, err := Read(bytes.NewReader(embedded))
 	if err != nil {

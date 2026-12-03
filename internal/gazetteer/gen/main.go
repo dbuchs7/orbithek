@@ -1,6 +1,6 @@
 // Gen converts the list of places GeoNames publishes into the compact
 // form the gazetteer embeds (ADR-0293), and tells how old that list is
-// (ADR-draft-the-gazetteer-is-checked-at-every-release). The workflow
+// (ADR-0296). The workflow
 // Gazetteer fetches cities1000.zip, unpacked, and admin1CodesASCII.txt
 // from https://download.geonames.org/export/dump/ and runs:
 //
@@ -119,7 +119,7 @@ func runCheck(w io.Writer, path string, now time.Time, warn, fail int) error {
 	}
 	age := int(now.Sub(day).Hours() / 24)
 	fmt.Fprintf(w, "The list of places is of %s, %d days old: %d places, %d regions.\n", l.Date, age, len(l.Entries), len(l.Regions))
-	renew := "Run the workflow Gazetteer on a branch and merge its pull request (ADR-draft-the-gazetteer-is-checked-at-every-release)."
+	renew := "Run the workflow Gazetteer on a branch and merge its pull request (ADR-0296)."
 	switch {
 	case age > fail:
 		fmt.Fprintf(w, "::error title=List of places too old::The list of places is %d days old, more than %d. %s\n", age, fail, renew)
