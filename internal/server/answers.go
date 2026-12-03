@@ -851,6 +851,13 @@ type setPictureFavouriteAnswer struct {
 	Item      item.ID `json:"item"`
 }
 
+// setPictureHiddenAnswer is what PUT /api/album/hidden answers.
+type setPictureHiddenAnswer struct {
+	First  item.ID `json:"first"`
+	Hidden bool    `json:"hidden"`
+	Item   item.ID `json:"item"`
+}
+
 // setAlbumRetentionAnswer is what PUT /api/album/retention answers.
 type setAlbumRetentionAnswer struct {
 	Settings site.AlbumRetention `json:"settings"`

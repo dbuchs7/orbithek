@@ -440,7 +440,10 @@ Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die ma
 - **Favoriten**: die mit dem Stern markierten Bilder;
 - **An diesem Tag**: Bilder, die an diesem Tag in früheren Jahren aufgenommen wurden;
 - **Karte**: die Aufnahmeorte;
-- **Duplikate**: Bilder, die dieselbe Datei sind oder gleich aussehen (siehe *Duplikate*).
+- **Duplikate**: Bilder, die dieselbe Datei sind oder gleich aussehen (siehe *Duplikate*);
+- **Ausgeblendet**: die Bilder, die man ausgeblendet hat (siehe unten).
+
+Ein ausgeblendetes Bild erscheint nicht mehr in der eigenen **Zeitachse**, unter **An diesem Tag**, auf der **Karte** und unter **Personen**, bleibt aber in seinem Ordner, in Sammlungen und unter den Favoriten, und das Album aller anderen bleibt unverändert. Man blendet ein Bild mit **Ausblenden** in der Ansicht aus, oder mehrere zugleich unter **Mehrere auswählen**; **Wieder einblenden** holt es zurück. Ein ausgeblendetes Bild trägt auf seiner Karte den Chip *Ausgeblendet*.
 
 Man sucht nach Name, Label, Schlüssel oder Titel und schränkt nach Art, Raum und Label ein. Die Suche nimmt auch ein Datum und findet die Bilder, die dann aufgenommen wurden, oder, wenn ein Bild keine Zeit nennt, dann hinzugefügt wurden: ein Jahr (*2026*), einen Monat (*11.2026*, *2026-11*, *November 2026*), einen Tag (*10.11.2026*, *2026-11-10*, *10. November 2026*) oder einen Tag oder Monat ohne Jahr (*10.11.*, *November*), der in jedem Jahr gefunden wird.
 

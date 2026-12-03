@@ -12,7 +12,9 @@
 // As a photo library (ADR-0177) it shows pictures by the time they were
 // taken, on a map, as one's favourites and as memories of the same day in
 // earlier years; pictures are chosen many at once, and photos come in from
-// files, ZIP archives, Google Photos and shared iCloud albums. A picture,
+// files, ZIP archives, Google Photos and shared iCloud albums. One hides
+// pictures from one's own timeline, memories, map and people, and finds
+// them under Hidden (ADR-draft-hidden-pictures). A picture,
 // or every chosen one, is moved by dragging it onto a folder (ADR-0184).
 // Shown in the order of slides, the pictures of a folder or collection
 // are dragged among each other to set that order by hand (ADR-0195).
@@ -26,7 +28,7 @@ import { t } from "./i18n.js";
 import { get, post, put, del, upload } from "./api.js";
 import { DRAWING } from "./drawing.js";
 import { exportFormats, exportPicture } from "./picexport.js";
-import { allFolders, copyTo, moveTo, dayText, deckText, googleImport, icloudImport, importDeck, importFiles, monthText, openViewer, rememberedAlbum, setFavourite, importPlace, PLACES, summaryText, thumbURL, turnPicture, zipPictures } from "./photos.js";
+import { allFolders, copyTo, moveTo, dayText, deckText, googleImport, icloudImport, importDeck, importFiles, monthText, openViewer, rememberedAlbum, setFavourite, setHidden, importPlace, PLACES, summaryText, thumbURL, turnPicture, zipPictures } from "./photos.js";
 import { dragged, durationText, folderDrop, folderTargets, groups, isVideo, onShare, orderDrop, range, shareLink, shiftTaken, turnable, yearsAgo } from "./photoparts.js";
 import { askTime } from "./phototime.js";
 import { photoMap } from "./photomap.js";
@@ -42,7 +44,12 @@ import { hoverPreview } from "./hoverpreview.js";
 const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
 
 // VIEWS are the album's ways of showing pictures (ADR-0177).
-const VIEWS = ["folders", "timeline", "favourites", "memories", "map", "people", "duplicates"];
+const VIEWS = ["folders", "timeline", "favourites", "memories", "map", "people", "duplicates", "hidden"];
+
+// HIDING are the views that leave out the pictures one hid; the view
+// hidden shows them alone (ADR-draft-hidden-pictures). Folders,
+// collections and favourites, where one looks on purpose, show them.
+const HIDING = new Set(["timeline", "memories", "map", "people"]);
 
 // SORT keeps, in this browser, how a folder or collection is shown:
 // in the order of its slides ("slides", ADR-0195) or newest first ("").
@@ -475,6 +482,7 @@ export function albumBrowser({ pick, pickText } = {}) {
             p.drawing ? h("span", { class: "chip", text: t("album.drawing") }) : null,
             isVideo(p) ? h("span", { class: "chip album-video-chip", text: t("album.video") }) : null,
             onShare(p) ? h("span", { class: "chip album-share-chip", text: t("album.onShare"), title: p.attachment.share.path }) : null,
+            p.hidden && !p.versionOf ? h("span", { class: "chip album-hidden-chip", text: t("photos.hiddenChip"), title: t("photos.hiddenChipTitle") }) : null,
             version ? h("span", { class: "chip album-version", text: t("album.version", { n: version }) }) : null,
             stacked && p.retention ? h("span", { class: "chip album-own-rule", text: t("retention.chip") }) : null,
             // In the view of duplicates, how it matches the others (ADR-0196).
@@ -492,7 +500,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       thumb.setAttribute("role", "button");
       thumb.setAttribute("tabindex", "0");
       thumb.setAttribute("aria-label", t("photos.openOf", { name }));
-      const act = (e) => (choosing ? choose(p, e.shiftKey) : openViewer(shown, Math.max(0, shown.indexOf(p)), (q) => { refreshFavourite(q || p); refreshThumb(q || p); }));
+      const act = (e) => (choosing ? choose(p, e.shiftKey) : openViewer(shown, Math.max(0, shown.indexOf(p)), (q) => { refreshFavourite(q || p); refreshThumb(q || p); refreshHidden(q || p); }));
       thumb.addEventListener("click", act);
       thumb.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(e); } });
     }
@@ -589,6 +597,25 @@ export function albumBrowser({ pick, pickText } = {}) {
       b.title = t(p.favourite ? "photos.unfavourite" : "photos.favourite");
       b.setAttribute("aria-label", t(p.favourite ? "photos.unfavouriteOf" : "photos.favouriteOf", { name: captionOf(p.attachment.name) }));
     }
+  };
+
+  // refreshHidden shows whether a picture is hidden on its cards, and
+  // shows the album again where the view no longer shows it
+  // (ADR-draft-hidden-pictures).
+  const refreshHidden = (p) => {
+    if (view === "hidden" ? !p.hidden : p.hidden && HIDING.has(view)) return refresh();
+    for (const li of root.querySelectorAll(`li.album-card[data-attachment="${p.attachment.id}"]`)) {
+      const chips = li.querySelector(".album-chips");
+      chips?.querySelector(".album-hidden-chip")?.remove();
+      if (p.hidden && chips) chips.prepend(h("span", { class: "chip album-hidden-chip", text: t("photos.hiddenChip"), title: t("photos.hiddenChipTitle") }));
+    }
+  };
+
+  // markHidden shows the album again after chosen pictures were hidden or
+  // shown again, keeping the chosen ones and the status that says so.
+  const markHidden = () => {
+    if (view === "hidden" || HIDING.has(view)) return refresh();
+    for (const p of chosen.values()) refreshHidden(p);
   };
 
   // refreshThumb shows a picture's card with its thumbnail as it is now,
@@ -1130,6 +1157,8 @@ export function albumBrowser({ pick, pickText } = {}) {
     if (view !== "folders") q.set("order", "taken");
     else if (bySlides()) q.set("order", "slides");
     if (view === "favourites") q.set("favourites", "on");
+    if (HIDING.has(view)) q.set("hidden", "off");
+    if (view === "hidden") q.set("hidden", "only");
     if (view === "people" && person) q.set("person", person);
     if (view === "memories") {
       const today = new Date();
@@ -1219,7 +1248,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       more.hidden = !page.next;
       // The album's filters work as every list's do (ADR-0098).
       const on = filteredNow();
-      const none = { favourites: t("photos.noFavourites"), memories: t("photos.noMemories"), people: t("faces.noPictures") }[view] || t("album.none");
+      const none = { hidden: t("photos.noHidden"), favourites: t("photos.noFavourites"), memories: t("photos.noMemories"), people: t("faces.noPictures") }[view] || t("album.none");
       // An empty folder or collection invites pictures (ADR-0187).
       const invite = !pick && view === "folders" && Boolean(here()) && !page.total && !on;
       dropZone.hidden = !invite;
@@ -1356,7 +1385,8 @@ export function albumBrowser({ pick, pickText } = {}) {
 
   // The views (ADR-0177): folders, timeline, favourites, memories, map.
   const viewText = { folders: t("photos.viewFolders"), timeline: t("photos.viewTimeline"), favourites: t("photos.viewFavourites"),
-    memories: t("photos.viewMemories"), map: t("photos.viewMap"), people: t("faces.viewPeople"), duplicates: t("duplicates.view") };
+    memories: t("photos.viewMemories"), map: t("photos.viewMap"), people: t("faces.viewPeople"), duplicates: t("duplicates.view"),
+    hidden: t("photos.viewHidden") };
   const viewBar = h("div", { class: "album-views segmented", role: "group", "aria-label": t("photos.views") },
     VIEWS.map((v) => h("button", { type: "button", class: "segment", "data-view": v, id: "album-view-" + v, text: viewText[v], onclick: () => {
       view = v;
@@ -1445,6 +1475,16 @@ export function albumBrowser({ pick, pickText } = {}) {
       h("button", { type: "button", class: "link", id: "album-choose-none", text: t("photos.chooseNone"), onclick: () => { chosen.clear(); markChosen(); } }),
       h("button", { type: "button", class: "secondary", id: "album-bulk-favourite", disabled: !any, text: t("photos.favourite"), onclick: async () => {
         await together("photos.favourited", async (p) => { if (p.favourite) return false; await setFavourite(p, true); refreshFavourite(p); return true; });
+      } }),
+      // Hidden from one's own timeline, memories, map and people, or shown
+      // there again (ADR-draft-hidden-pictures).
+      h("button", { type: "button", class: "secondary", id: "album-bulk-hide", disabled: !any, text: t("photos.hide"), title: t("photos.hideTitle"), onclick: async () => {
+        const n = await together("photos.hiddenMany", async (p) => { if (p.hidden) return false; await setHidden(p, true); return true; });
+        if (n) markHidden();
+      } }),
+      h("button", { type: "button", class: "secondary", id: "album-bulk-unhide", disabled: !any, text: t("photos.unhide"), title: t("photos.unhideTitle"), onclick: async () => {
+        const n = await together("photos.shownMany", async (p) => { if (!p.hidden) return false; await setHidden(p, false); return true; });
+        if (n) markHidden();
       } }),
       h("span", { class: "album-bulk-group" }, labelInput, h("button", { type: "button", class: "secondary", id: "album-bulk-label-add", disabled: !any, text: t("photos.addLabel"), onclick: async () => {
         const add = labelInput.value.split(",").map((l) => l.trim()).filter(Boolean);
