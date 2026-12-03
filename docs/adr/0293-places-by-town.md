@@ -1,10 +1,10 @@
 # ADR-0293: The album groups pictures by the town they were taken in
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-03
-- **Deciders:** Requested on 2026-12-03 by a contributor who asked that the album show its pictures grouped by the place they were taken, by town and country; drafted for the maintainer's decision.
-- **Open question:** whether the towns should be named in the reader's language (the list holds one name per place, mostly the local one, and alternate names would multiply its size); how the list is brought up to date, and whether with every release; whether a town should be chosen by region too, and whether the starmap or a collection's rule should take a town.
+- **Deciders:** Requested on 2026-12-03 by a contributor who asked that the album show its pictures grouped by the place they were taken, by town and country; accepted on 2026-12-03 at their request, as recorded; it landed with dbuchs7/orbithek#499, and ADR-0296 answered how the list is brought up to date. The open questions below were not settled with the acceptance.
+- **Open question:** whether the towns should be named in the reader's language (the list holds one name per place, mostly the local one, and alternate names would multiply its size); whether a town should be chosen by region too, and whether the starmap or a collection's rule should take a town.
 - **Question checked:** 2026-12
 
 ## Context and problem statement

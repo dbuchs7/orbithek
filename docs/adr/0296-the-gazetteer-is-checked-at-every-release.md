@@ -1,9 +1,9 @@
 # ADR-0296: Every release checks the list of places, and a workflow renews it
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-03
-- **Deciders:** Requested on 2026-12-03 by a contributor who asked for a step in the release for the list of GeoNames; of three ways offered, they chose a check in the release with a workflow that renews the list. Drafted for the maintainer's decision.
+- **Deciders:** Requested on 2026-12-03 by a contributor who asked for a step in the release for the list of GeoNames; of three ways offered, they chose a check in the release with a workflow that renews the list. Accepted on 2026-12-03 at their request, with option 1 as recorded; it landed with dbuchs7/orbithek#502. The open questions below were not settled with the acceptance.
 - **Open question:** whether the workflow should run on a schedule and open its pull request by itself, rather than on demand; whether 90 and 365 days are the right bounds; whether the view of places should show the list's date beside its credit.
 - **Question checked:** 2026-12
 

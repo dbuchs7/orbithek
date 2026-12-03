@@ -304,8 +304,8 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0289](0289-the-requester-hears-of-the-decision.md) | The requester hears of the decision about a request for a room | Proposed | Partial |
 | [0290](0290-administrators-hear-of-a-new-request.md) | Administrators hear of a new request for a room | Proposed | Partial |
 | [0291](0291-search-and-starmap-find-items-by-their-contributors.md) | Search and starmap find items by everyone who made or changed them | Proposed | Partial |
-| [0292](0292-hidden-pictures.md) | A person hides pictures from their own timeline | Proposed | Partial |
-| [0293](0293-places-by-town.md) | The album groups pictures by the town they were taken in | Proposed | Partial |
-| [0294](0294-pictures-edited-as-new-versions.md) | Pictures are edited in the browser and saved as new versions | Proposed | Partial |
+| [0292](0292-hidden-pictures.md) | A person hides pictures from their own timeline | Accepted | Landed |
+| [0293](0293-places-by-town.md) | The album groups pictures by the town they were taken in | Accepted | Landed |
+| [0294](0294-pictures-edited-as-new-versions.md) | Pictures are edited in the browser and saved as new versions | Accepted | Landed |
 | [0295](0295-public-links-to-an-album-folder.md) | A link shows an album folder or collection to people without an account | Proposed | Not started |
-| [0296](0296-the-gazetteer-is-checked-at-every-release.md) | Every release checks the list of places, and a workflow renews it | Proposed | Partial |
+| [0296](0296-the-gazetteer-is-checked-at-every-release.md) | Every release checks the list of places, and a workflow renews it | Accepted | Landed |
