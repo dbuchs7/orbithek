@@ -45,6 +45,10 @@ export async function setFavourite(p, on) {
   p.favourite = on;
 }
 
+// placeTitle names a photo's place: by the name set by hand, else by the
+// town the server's gazetteer names it in (ADR-0293).
+const placeTitle = (photo, town) => photo?.placeName || (town ? [town.name, town.region].filter(Boolean).join(", ") : "");
+
 // setHidden hides a picture from one's own timeline, memories, map and
 // people, or shows it there again (ADR-0292).
 export async function setHidden(p, on) {
@@ -167,7 +171,7 @@ export function openViewer(list, index, changed = () => {}) {
         row(t("photos.exposure"), exposureText(photo)),
         row(t("photos.duration"), durationText(photo?.duration)),
         row(t("photos.size"), [photo?.width && `${photo.width} × ${photo.height}`, p.attachment.size && bytesText(p.attachment.size), photo?.orientationManual && t("photos.turnedByHand")].filter(Boolean).join(" · ")),
-        row(t("photos.place"), place && h("span", {}, photo.placeName ? photo.placeName + " · " : "",
+        row(t("photos.place"), place && h("span", {}, placeTitle(photo, p.town) ? placeTitle(photo, p.town) + " · " : "",
           h("a", { href: `https://www.openstreetmap.org/?mlat=${photo.lat}&mlon=${photo.lon}#map=15/${photo.lat}/${photo.lon}`,
             target: "_blank", rel: "noopener noreferrer", text: place, title: t("photos.placeOpen") }))),
         row(t("photos.labels"), (p.attachment.labels || []).join(", ")),

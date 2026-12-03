@@ -1152,6 +1152,8 @@ dialog.photo-viewer #photo-viewer-close { margin-left: auto; }
 .album-person-face img { position: absolute; max-width: none; opacity: 0; }
 .album-person-face.ready img { opacity: 1; }
 .album-person-label { font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.album-town-cover { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: var(--border); flex: none; }
+.album-towns-credit { font-size: .8rem; margin-top: 1rem; }
 .album-person-head { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
 .album-person-name { margin: 0; font-size: 1.25rem; }
 .album-suggested { margin: 1rem 0; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }

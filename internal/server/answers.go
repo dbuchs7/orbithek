@@ -82,6 +82,13 @@ type albumMonthsAnswer struct {
 	Months []map[string]any `json:"months"`
 }
 
+// albumTownsAnswer is what GET /api/album/towns answers.
+type albumTownsAnswer struct {
+	Credit  string     `json:"credit"`
+	Towns   []townJSON `json:"towns"`
+	Unnamed int        `json:"unnamed"`
+}
+
 // albumPeopleAnswer is what GET /api/album/people answers.
 type albumPeopleAnswer struct {
 	People []map[string]any `json:"people"`

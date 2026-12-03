@@ -2562,6 +2562,23 @@ function webSource() {
     await page.waitForSelector("#album .album-timeline .album-card", { state: "detached" });
     await page.click("#album-view-timeline");
     await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))");
+    // A place in Bern names the town: Places lists it under its country,
+    // and the town shows its pictures (ADR-0293).
+    const holidayPic = (await (await page.request.get(base + "/api/album?q=holiday&order=taken")).json()).pictures.find((p) => p.attachment.name.startsWith("holiday."));
+    const geotag = `${base}/api/items/${holidayPic.item.id}/attachments/${holidayPic.attachment.id}/geotag`;
+    check((await page.request.put(geotag, { data: { lat: 46.948, lon: 7.4474, name: "" } })).status() === 200, "a place is set on the picture");
+    await page.click("#album-view-towns");
+    await page.waitForSelector("#album-towns .album-town[data-town='CH/BE/Bern']");
+    check(/\(\d+\)$/.test(await page.textContent("#album-towns h2.album-country[data-country=CH]")), "the town stands under its country, with its pictures counted");
+    check((await page.textContent("#album-towns .album-towns-credit")).includes("GeoNames"), "the names are credited");
+    await page.click("#album-towns .album-town[data-town='CH/BE/Bern']");
+    await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))");
+    check((await page.textContent("#album-town-name")).startsWith("Bern, Bern"), "the town's pictures are headed by its name");
+    await page.click("#album-towns-back");
+    await page.waitForSelector("#album-towns .album-town[data-town='CH/BE/Bern']");
+    check((await page.request.delete(geotag)).status() === 200, "the place is removed again");
+    await page.click("#album-view-timeline");
+    await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))");
     await page.click("#album-choose");
     await page.click("#album-choose-all");
     check(/^[1-9]\d* pictures? chosen$/.test(await page.textContent("#album-chosen-count")), "all shown pictures are chosen");

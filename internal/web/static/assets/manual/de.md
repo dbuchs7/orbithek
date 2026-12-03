@@ -440,10 +440,13 @@ Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die ma
 - **Favoriten**: die mit dem Stern markierten Bilder;
 - **An diesem Tag**: Bilder, die an diesem Tag in früheren Jahren aufgenommen wurden;
 - **Karte**: die Aufnahmeorte;
+- **Orte**: die Orte, an denen Bilder aufgenommen wurden, nach Ländern;
 - **Duplikate**: Bilder, die dieselbe Datei sind oder gleich aussehen (siehe *Duplikate*);
 - **Ausgeblendet**: die Bilder, die man ausgeblendet hat (siehe unten).
 
-Ein ausgeblendetes Bild erscheint nicht mehr in der eigenen **Zeitachse**, unter **An diesem Tag**, auf der **Karte** und unter **Personen**, bleibt aber in seinem Ordner, in Sammlungen und unter den Favoriten, und das Album aller anderen bleibt unverändert. Man blendet ein Bild mit **Ausblenden** in der Ansicht aus, oder mehrere zugleich unter **Mehrere auswählen**; **Wieder einblenden** holt es zurück. Ein ausgeblendetes Bild trägt auf seiner Karte den Chip *Ausgeblendet*.
+Ein ausgeblendetes Bild erscheint nicht mehr in der eigenen **Zeitachse**, unter **An diesem Tag**, auf der **Karte**, unter **Orte** und unter **Personen**, bleibt aber in seinem Ordner, in Sammlungen und unter den Favoriten, und das Album aller anderen bleibt unverändert. Man blendet ein Bild mit **Ausblenden** in der Ansicht aus, oder mehrere zugleich unter **Mehrere auswählen**; **Wieder einblenden** holt es zurück. Ein ausgeblendetes Bild trägt auf seiner Karte den Chip *Ausgeblendet*.
+
+**Orte** nennt zu jedem Bild den Ort, an dem es aufgenommen wurde, gruppiert die Orte nach Ländern und zeigt, wie viele Bilder jeder enthält; ein Klick auf einen Ort zeigt seine Bilder, **Alle Orte** führt zurück. Die Namen stammen aus einer Liste der Orte der Welt, die Orbithek selbst mitbringt (GeoNames), so dass kein Aufnahmeort zur Benennung irgendwohin gesendet wird; ein Bild fern von jedem Ort wird gezählt, aber nicht benannt. Ein Aufnahmeort, den die hochladende Person für sich behält, nennt für niemanden sonst einen Ort. Die Suche findet Bilder auch nach dem Namen ihres Orts oder ihrer Region, und die Ansicht nennt den Ort neben dem Aufnahmeort.
 
 Man sucht nach Name, Label, Schlüssel oder Titel und schränkt nach Art, Raum und Label ein. Die Suche nimmt auch ein Datum und findet die Bilder, die dann aufgenommen wurden, oder, wenn ein Bild keine Zeit nennt, dann hinzugefügt wurden: ein Jahr (*2026*), einen Monat (*11.2026*, *2026-11*, *November 2026*), einen Tag (*10.11.2026*, *2026-11-10*, *10. November 2026*) oder einen Tag oder Monat ohne Jahr (*10.11.*, *November*), der in jedem Jahr gefunden wird.
 
