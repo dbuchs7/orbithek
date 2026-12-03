@@ -1,4 +1,4 @@
-# ADR-DRAFT: A link shows an album folder or collection to people without an account
+# ADR-0295: A link shows an album folder or collection to people without an account
 
 - **Status:** Proposed
 - **Implementation:** Not started
