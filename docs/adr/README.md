@@ -303,3 +303,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0288](0288-a-view-starts-at-its-top.md) | A view reached by a link starts at its top; Back and Forward return to where it was left | Accepted | Landed |
 | [0289](0289-the-requester-hears-of-the-decision.md) | The requester hears of the decision about a request for a room | Proposed | Partial |
 | [0290](0290-administrators-hear-of-a-new-request.md) | Administrators hear of a new request for a room | Proposed | Partial |
+| [0291](0291-search-and-starmap-find-items-by-their-contributors.md) | Search and starmap find items by everyone who made or changed them | Proposed | Partial |

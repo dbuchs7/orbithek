@@ -67,7 +67,7 @@ func itemRoutes(d Deps) []Route {
 		{Method: get, Pattern: "/api/items/{ref}", Summary: "Get an item by ID or key", Handler: http.HandlerFunc(h.getItem), Response: getItemAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/title", Summary: "Set the title", Handler: http.HandlerFunc(h.setTitle), Request: titleRequest{}, Response: itemAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/labels", Summary: "Replace the labels", Handler: http.HandlerFunc(h.setLabels), Request: labelsRequest{}, Response: itemAnswer{}},
-		{Method: get, Pattern: "/api/people", Summary: "The people who made or changed readable items, by username, with how many readable items each made or changed (q: holding it), most items first; only contributors to items the caller reads are named (ADR-0263, ADR-draft-search-and-starmap-find-items-by-their-contributors)", Handler: http.HandlerFunc(h.listPeople), Response: listPeopleAnswer{}},
+		{Method: get, Pattern: "/api/people", Summary: "The people who made or changed readable items, by username, with how many readable items each made or changed (q: holding it), most items first; only contributors to items the caller reads are named (ADR-0263, ADR-0291)", Handler: http.HandlerFunc(h.listPeople), Response: listPeopleAnswer{}},
 		{Method: get, Pattern: "/api/labels", Summary: "The labels of readable items with how many carry each (space; q: holding it; tasks: count only items whose type has a workflow), most used first; pairs adds how many carry two of them at once", Handler: http.HandlerFunc(h.listLabels), Response: listLabelsAnswer{}},
 		{Method: put, Pattern: "/api/items/{ref}/properties/{field}", Summary: "Set a property; null unsets it", Handler: http.HandlerFunc(h.setProperty), Request: propertyRequest{}, Response: itemAnswer{}},
 		{Method: post, Pattern: "/api/items/{ref}/transitions", Summary: "Perform a workflow transition", Handler: http.HandlerFunc(h.transition), Request: transitionRequest{}, Response: itemAnswer{}},
@@ -934,7 +934,7 @@ func (h itemHandlers) usernames() func(user string) string {
 // listPeople names the people who made or changed readable items, with
 // how many each made or changed, those whose username holds q, most items
 // first: the suggestions of the search at the top (ADR-0263,
-// ADR-draft-search-and-starmap-find-items-by-their-contributors). It names
+// ADR-0291). It names
 // only contributors to items the caller reads, so it cannot list the
 // accounts.
 func (h itemHandlers) listPeople(w http.ResponseWriter, r *http.Request) {
@@ -1547,7 +1547,7 @@ type starNodeJSON struct {
 	// (ADR-0263).
 	Creator string `json:"creator,omitempty"`
 	// Contributors are the usernames of the others who changed an item
-	// (ADR-draft-search-and-starmap-find-items-by-their-contributors).
+	// (ADR-0291).
 	Contributors []string `json:"contributors,omitempty"`
 }
 

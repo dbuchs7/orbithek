@@ -451,7 +451,7 @@ func (m *matcher) match(it *Item, terms []string, wholeKey, people string) (Hit,
 	}
 	// The names of those who made or changed the item are found as words,
 	// as properties are (ADR-0263,
-	// ADR-draft-search-and-starmap-find-items-by-their-contributors).
+	// ADR-0291).
 	if people != "" {
 		m.add(people, scoreOther, -1, -1)
 	}

@@ -237,7 +237,7 @@ export function matches(node, query) {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return false;
   // An item is also found by the usernames of whoever made or changed it
-  // (ADR-0263, ADR-draft-search-and-starmap-find-items-by-their-contributors).
+  // (ADR-0263, ADR-0291).
   const text = fold([node.title, node.key, node.name, node.creator, ...(node.contributors || []), ...(node.labels || [])].filter(Boolean).join(" "));
   return words.every((w) => text.includes(w));
 }

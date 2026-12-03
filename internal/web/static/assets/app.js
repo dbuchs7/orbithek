@@ -1440,7 +1440,7 @@ function bellIcon(filled = false) {
 
 // contributorQuery is the address of the query that lists what a person
 // made or changed, the last changed first (ADR-0136, ADR-0261;
-// ADR-0263, ADR-draft-search-and-starmap-find-items-by-their-contributors).
+// ADR-0263, ADR-0291).
 function contributorQuery(username) {
   return "#/query?" + new URLSearchParams({ q: `contributor = "${username.replace(/["\\]/g, "\\$&")}" ORDER BY updated DESC` });
 }
@@ -1498,7 +1498,7 @@ function searchSuggestions(form) {
       const shownLabels = labels.slice(0, 4);
       // The people who made or changed readable items, by username:
       // choosing one lists what they made or changed (ADR-0263,
-      // ADR-draft-search-and-starmap-find-items-by-their-contributors).
+      // ADR-0291).
       const shownPeople = (people || []).slice(0, 4);
       list.replaceChildren(
         ...(shownLabels.length ? [group(t("search.labelsGroup")), ...shownLabels.map((l) =>

@@ -4404,7 +4404,7 @@ function webSource() {
     await page.waitForSelector("h1:has-text('Hero image'), .page-head :has-text('Hero image')");
     // They offer the people who made or changed readable items, by
     // username; choosing one lists what they made or changed as a query
-    // (ADR-0263, ADR-draft-search-and-starmap-find-items-by-their-contributors).
+    // (ADR-0263, ADR-0291).
     const myName = await page.evaluate(async () => (await (await fetch("/api/me")).json()).user.username);
     await page.locator("#nav .search input").pressSequentially(myName.slice(0, 4));
     await page.click(`#search-suggest:not([hidden]) [role=option][data-person='${myName}']`);

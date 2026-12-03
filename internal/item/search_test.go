@@ -319,7 +319,7 @@ func TestSpacedIsTheJoinedWords(t *testing.T) {
 // made or changed each item searched too: an editor changed every
 // hundredth page, and the word is in the editor's username only, so the
 // same pages are found, and each search walks every item's changes
-// (ADR-draft-search-and-starmap-find-items-by-their-contributors).
+// (ADR-0291).
 func BenchmarkSearchByContributors(b *testing.B) {
 	s := NewStore()
 	for _, td := range builtinTypes() {

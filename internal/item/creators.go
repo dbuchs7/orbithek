@@ -14,7 +14,7 @@ func (s *Store) creatorOf(it *Item) string {
 // once: its creator first, then the actor of every event that changed the
 // item itself, in the order of their first change, as the query field
 // contributor counts them (changesItem; ADR-0261,
-// ADR-draft-search-and-starmap-find-items-by-their-contributors). It
+// ADR-0291). It
 // allocates only for an item changed by many people.
 func (s *Store) eachContributor(it *Item, do func(user string)) {
 	var seen [8]string
@@ -60,7 +60,7 @@ func (s *Store) contributorsOf(it *Item) []string {
 }
 
 // Contributors counts, per user, the readable live items that user made or
-// changed (ADR-draft-search-and-starmap-find-items-by-their-contributors).
+// changed (ADR-0291).
 // Only the contributors to items the principal reads are named, so the
 // answer cannot list the accounts, nor reveal an item the principal may
 // not read (D10).

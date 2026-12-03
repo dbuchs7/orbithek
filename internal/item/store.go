@@ -1164,7 +1164,7 @@ type Query struct {
 	// Names returns the words a user is found by in a search: their
 	// username. A search finds an item by a word of the names of whoever
 	// made or changed it (ADR-0263,
-	// ADR-draft-search-and-starmap-find-items-by-their-contributors); nil
+	// ADR-0291); nil
 	// finds no item by who made or changed it. Only Search reads it.
 	Names func(user string) string
 	// Within and Scope narrow to a page (ScopePage), the page and the

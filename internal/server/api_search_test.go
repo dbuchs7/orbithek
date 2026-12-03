@@ -98,7 +98,7 @@ func TestSearchFindsItemsByTheirCreator(t *testing.T) {
 
 // A search, the people suggested and the starmap also name whoever changed
 // an item, not only its creator
-// (ADR-draft-search-and-starmap-find-items-by-their-contributors).
+// (ADR-0291).
 func TestSearchFindsItemsByWhoChangedThem(t *testing.T) {
 	w := newWorld(t)
 	w.bert.expect("POST", "/api/items", `{"space":"PLAT","type":"task","title":"Runbook","properties":{"priority":"low"}}`, http.StatusCreated)

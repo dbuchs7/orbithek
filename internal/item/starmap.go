@@ -61,7 +61,7 @@ type StarNode struct {
 	Creator string
 	// Contributors are the others who changed an item, in the order of
 	// their first change, derived from the log
-	// (ADR-draft-search-and-starmap-find-items-by-their-contributors).
+	// (ADR-0291).
 	Contributors []string
 }
 
