@@ -3,6 +3,7 @@ package gazetteer
 import (
 	"bytes"
 	"compress/gzip"
+	"os"
 	"strings"
 	"testing"
 )
@@ -10,6 +11,7 @@ import (
 // list is a small gazetteer around Bern and at the date line.
 func list() List {
 	return List{
+		Date:    "2026-12-03",
 		Regions: map[string]string{"CH.BE": "Bern", "FJ.03": "Northern", "FJ.01": "Central"},
 		Entries: []Entry{
 			{Name: "Bern", Lat: 4694798, Lon: 744744, Country: "CH", Region: "BE", Population: 121631},
@@ -70,14 +72,19 @@ func TestTheCompactFormKeepsTheList(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(l.Entries) != 5 || len(l.Regions) != 3 || l.Regions["CH.BE"] != "Bern" {
+	if len(l.Entries) != 5 || len(l.Regions) != 3 || l.Regions["CH.BE"] != "Bern" || l.Date != "2026-12-03" {
 		t.Fatalf("read %+v", l)
 	}
 	if l.Entries[0].Name != "Lovonivonu" || l.Entries[4] != list().Entries[2] {
 		t.Errorf("order %+v", l.Entries)
 	}
-	if err := Write(&bytes.Buffer{}, List{Entries: []Entry{{Name: "Nowhere", Country: "X"}}}); err == nil {
+	if err := Write(&bytes.Buffer{}, List{Date: "2026-12-03", Entries: []Entry{{Name: "Nowhere", Country: "X"}}}); err == nil {
 		t.Error("a country of one letter was written")
+	}
+	for _, d := range []string{"", "3.12.2026", "2026-12-3"} {
+		if err := Write(&bytes.Buffer{}, List{Date: d}); err == nil {
+			t.Errorf("a list dated %q was written", d)
+		}
 	}
 	gz := func(s string) []byte {
 		var b bytes.Buffer
@@ -90,9 +97,10 @@ func TestTheCompactFormKeepsTheList(t *testing.T) {
 		"no gzip":   []byte("plain"),
 		"no magic":  gz("something else entirely"),
 		"truncated": buf.Bytes()[:buf.Len()/2],
-		"too many":  gz(magic + "\x00\xff\xff\xff\xff\x0f"),
-		"no point":  gz(magic + "\x00\x01\x80\xd0\xac\xf3\x0e\x00CH\x00\x01A\x00"),
-		"long name": gz(magic + "\x00\x01\x00\x00CH\x00\xff\x7f"),
+		"no date":   gz(magic + "yesterday!\x00\x00"),
+		"too many":  gz(magic + "2026-12-03\x00\xff\xff\xff\xff\x0f"),
+		"no point":  gz(magic + "2026-12-03\x00\x01\x80\xd0\xac\xf3\x0e\x00CH\x00\x01A\x00"),
+		"long name": gz(magic + "2026-12-03\x00\x01\x00\x00CH\x00\xff\x7f"),
 	} {
 		if _, err := Read(bytes.NewReader(bad)); err == nil {
 			t.Errorf("%s was read", name)
@@ -151,5 +159,23 @@ func TestTheEmbeddedListNamesTowns(t *testing.T) {
 		if ok != (c.name != "") || got.Name != c.name || got.Country != c.country {
 			t.Errorf("%v, %v: %+v %v", c.lat, c.lon, got, ok)
 		}
+	}
+}
+
+// TestTheNoticeNamesTheEmbeddedListsDate: THIRD_PARTY_NOTICES.md names the
+// day the embedded list was fetched from GeoNames, as its licence asks to
+// say which data are used; the workflow Gazetteer changes both together
+// (ADR-draft-the-gazetteer-is-checked-at-every-release).
+func TestTheNoticeNamesTheEmbeddedListsDate(t *testing.T) {
+	l, err := Read(bytes.NewReader(embedded))
+	if err != nil {
+		t.Fatal(err)
+	}
+	notice, err := os.ReadFile("../../THIRD_PARTY_NOTICES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "`admin1CodesASCII.txt` of " + l.Date + ","; !strings.Contains(string(notice), want) {
+		t.Errorf("THIRD_PARTY_NOTICES.md does not name the list's date: want %q", want)
 	}
 }

@@ -39,8 +39,39 @@ env:
   TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
 
 jobs:
+  # The list of places the binary embeds (ADR-0293) is checked before
+  # anything is built: the step names its date, warns when it is older than
+  # 90 days and stops the release when it is older than 365. It is renewed by
+  # the workflow Gazetteer and a pull request, never here, so a release
+  # holds exactly what its tag holds
+  # (ADR-draft-the-gazetteer-is-checked-at-every-release).
+  gazetteer:
+    name: check the list of places
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the tag
+        run: |
+          set -euo pipefail
+          if [ -n "${TAG}" ] && ! printf '%s' "${TAG}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::${TAG} is not a version tag such as v0.1.0"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.sha }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Check how old the list of places is
+        run: go run ./internal/gazetteer/gen -check internal/gazetteer/places.gz -warn 90 -fail 365
+
   build:
     name: build ${{ matrix.goos }}/${{ matrix.goarch }}
+    needs: gazetteer
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
