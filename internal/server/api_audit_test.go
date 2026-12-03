@@ -10,7 +10,7 @@ import (
 func TestTheAuditTrailRecordsSecurityEvents(t *testing.T) {
 	w := newWorld(t)
 	w.bert.expect("POST", "/api/login", `{"username":"bert","password":"wrong password!"}`, http.StatusUnauthorized)
-	tok := w.bert.expect("POST", "/api/tokens", `{"name":"ci","scope":"read","days":1}`, http.StatusCreated)
+	tok := w.bert.expect("POST", "/api/tokens", `{"password":"bert's password","name":"ci","scope":"read","days":1}`, http.StatusCreated)
 	it := w.bert.expect("POST", "/api/items", `{"space":"PLAT","type":"task","title":"x","properties":{"priority":"low"}}`, http.StatusCreated)
 	id := field(it, "item", "id").(string)
 	w.bert.expect("POST", "/api/items/"+id+"/trash", "", http.StatusOK)

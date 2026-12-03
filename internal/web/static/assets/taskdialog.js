@@ -10,6 +10,7 @@ import { get, post } from "./api.js";
 import { t } from "./i18n.js";
 import { engineOnly } from "./taskparts.js";
 import { loadForm } from "./engineviews.js";
+import { showDialog } from "./dialogs.js";
 
 const pathOf = (it) => "/api/items/" + encodeURIComponent(it.id) + "/engine-task";
 const errorBox = (err) => h("p", { class: "error", role: "alert", text: err instanceof Error ? err.message : String(err) });
@@ -54,22 +55,18 @@ export function taskDialog(it, state) {
   return new Promise((resolve) => {
     let done = false;
     let form = null;
-    const body = h("div", { class: "task-dialog-body" }, h("p", { class: "muted", text: t("autobackup.loading") }));
+    const body = h("div", { class: "task-dialog-body" }, h("p", { class: "muted", text: t("common.loading") }));
     const status = h("div", { class: "status", role: "status" });
     const actions = h("div", { class: "actions-row" });
     const dialog = h("dialog", { class: "task-dialog", id: "task-dialog" },
       h("h2", { text: t("enginetask.title", { title: it.title || it.key }) }), body, status, actions);
-    const close = () => {
-      form?.destroy();
-      dialog.close();
-      dialog.remove();
-      resolve(done);
-    };
-    dialog.addEventListener("cancel", (ev) => { ev.preventDefault(); close(); });
+    let leave = () => {};
+    const close = () => leave();
     const cancel = h("button", { type: "button", class: "secondary", id: "task-dialog-cancel", text: t("common.cancel"), onclick: close });
     actions.append(cancel);
-    document.body.append(dialog);
-    dialog.showModal();
+    // However it closes, the form is freed and the caller learns whether
+    // the task was completed.
+    leave = showDialog(dialog, { onClose: () => { form?.destroy(); resolve(done); } });
 
     const send = (variables) => async (ev) => {
       const button = ev.currentTarget;
@@ -128,7 +125,7 @@ export function taskDialog(it, state) {
 // engine, take it on or give it back, complete it. reload shows the page
 // anew after a change.
 export function taskPanel(it, reload) {
-  const panel = h("section", { class: "card engine-task", id: "engine-task" }, h("p", { class: "muted", text: t("autobackup.loading") }));
+  const panel = h("section", { class: "card engine-task", id: "engine-task" }, h("p", { class: "muted", text: t("common.loading") }));
   const status = h("div", { class: "status" });
   const act = (fn) => async (ev) => {
     ev.currentTarget.disabled = true;

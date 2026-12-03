@@ -19,15 +19,15 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0004](0004-go-without-cgo.md) | Go as implementation language, without CGO | Accepted | Landed |
 | [0005](0005-test-driven-development.md) | Test-driven development as the default workflow | Accepted | Landed |
 | [0006](0006-decision-record-states-and-open-questions.md) | A decision record has two states, and its open questions expire | Accepted | Landed |
-| [0007](0007-adr-numbers-assigned-at-merge.md) | ADR numbers are assigned at merge, not on a branch | Accepted | Partial |
+| [0007](0007-adr-numbers-assigned-at-merge.md) | ADR numbers are assigned at merge, not on a branch | Accepted | Landed |
 | [0008](0008-event-sourced-persistence.md) | Event-sourced persistence in an embedded store, with a single writer | Accepted | Partial |
-| [0009](0009-single-binary-with-embedded-web-ui.md) | A single binary with an embedded web UI | Accepted | Partial |
+| [0009](0009-single-binary-with-embedded-web-ui.md) | A single binary with an embedded web UI | Accepted | Landed |
 | [0010](0010-real-time-collaboration-with-block-locks.md) | Real-time collaboration starts with block-level locks, not a CRDT | Accepted | Partial |
 | [0011](0011-http-api-route-table-and-access-classes.md) | The HTTP API is one route table, described by OpenAPI, and every route declares its access class | Accepted | Partial |
 | [0012](0012-mcp-adapter-over-http-api.md) | An MCP server as an adapter over the HTTP API, acting as its caller | Accepted | Partial |
 | [0013](0013-authentication-and-security-boundary.md) | Authentication is required by default, behind one principal boundary | Accepted | Partial |
 | [0014](0014-closed-renderer-for-user-content.md) | User content is rendered by one closed renderer, never as raw HTML | Accepted | Partial |
-| [0015](0015-resource-budgets-and-paged-listings.md) | One place names every resource budget, and a capped listing answers with a page | Accepted | Partial |
+| [0015](0015-resource-budgets-and-paged-listings.md) | One place names every resource budget, and a capped listing answers with a page | Accepted | Landed |
 | [0016](0016-metrics-and-backup.md) | Operational metrics behind authentication, and an allowlisted backup | Accepted | Landed |
 | [0017](0017-internationalisation-via-message-catalogue.md) | The UI is translated through a message catalogue, with English as source | Accepted | Partial |
 | [0018](0018-pull-request-level-dco-sign-off.md) | The DCO sign-off may be given once per pull request | Accepted | Partial |
@@ -41,7 +41,7 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0026](0026-crypto-shredding-of-item-content.md) | Item content is encrypted with a key per item; purge and redaction destroy the key | Accepted | Partial |
 | [0027](0027-local-accounts-sessions-and-api-tokens.md) | Local accounts with PBKDF2, in-memory sessions and scoped API tokens | Accepted | Partial |
 | [0028](0028-item-api.md) | The item API exposes one command per request, through the permission model and one writer | Accepted | Partial |
-| [0029](0029-persisted-security-audit-trail.md) | The security audit trail is its own append-only journal | Accepted | Partial |
+| [0029](0029-persisted-security-audit-trail.md) | The security audit trail is its own append-only journal | Accepted | Landed |
 | [0030](0030-openid-connect-single-sign-on.md) | Single sign-on through OpenID Connect, with go-oidc and just-in-time accounts without roles | Accepted | Partial |
 | [0031](0031-web-ui-shell.md) | The first web UI is a buildless shell over the item API, tested in a real browser | Accepted | Partial |
 | [0032](0032-prosemirror-rich-text-editor.md) | The rich-text editor is ProseMirror, vendored as one pre-built bundle | Accepted | Partial |
@@ -261,19 +261,45 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0246](0246-a-display-name-each-person-chooses.md) | A display name each person chooses | Accepted | Landed |
 | [0247](0247-a-page-tree-that-widens-by-dragging.md) | A page tree that widens by dragging | Accepted | Landed |
 | [0248](0248-the-provider-names-a-first-display-name.md) | The sign-in provider names a first display name | Accepted | Landed |
-| [0249](0249-module-addresses-follow-their-names.md) | Planning and My journal are reached at #/planning and #/journal; the old addresses send on | Proposed | Partial |
+| [0249](0249-module-addresses-follow-their-names.md) | Planning and My journal are reached at #/planning and #/journal; the old addresses send on | Accepted | Landed |
 | [0250](0250-starmap-items-show-the-page-trees-symbols.md) | Items on the starmap show the page tree's symbols, finished tasks in green | Proposed | Partial |
-| [0251](0251-a-shop-and-catalogues-from-an-engine.md) | A process engine's shop in the wiki, and its catalogues maintained as items | Proposed | Partial |
+| [0251](0251-a-shop-and-catalogues-from-an-engine.md) | A process engine's shop in the wiki, and its catalogues maintained as items | Superseded by ADR-0285 | Superseded |
 | [0252](0252-a-starmap-in-a-text.md) | A starmap in a text, narrowed at first, a click opening the item | Proposed | Partial |
 | [0253](0253-pictures-and-help-links-in-the-manual.md) | Pictures of the UI in the manual, and help links that open its chapters | Proposed | Partial |
 | [0254](0254-the-manuals-pictures-kept-current.md) | The manual's pictures are kept current by a check, as its text is | Accepted | Landed |
-| [0255](0255-a-role-goes-to-someone-who-exists.md) | A role goes to someone who exists, and a grant that reaches nobody is shown as such | Proposed | Partial |
-| [0256](0256-readers-and-members-exist.md) | Readers of protected passages, members of groups and holders of system roles exist | Proposed | Partial |
-| [0257](0257-the-administration-marks-principals-without-an-account.md) | The administration marks group members and system role holders without an account | Proposed | Partial |
-| [0258](0258-the-start-repairs-only-what-the-operator-names.md) | The start warns when no administrator has an account, and repairs only for the account the operator names | Proposed | Partial |
+| [0255](0255-a-role-goes-to-someone-who-exists.md) | A role goes to someone who exists, and a grant that reaches nobody is shown as such | Accepted | Landed |
+| [0256](0256-readers-and-members-exist.md) | Readers of protected passages, members of groups and holders of system roles exist | Accepted | Landed |
+| [0257](0257-the-administration-marks-principals-without-an-account.md) | The administration marks group members and system role holders without an account | Accepted | Landed |
+| [0258](0258-the-start-repairs-only-what-the-operator-names.md) | The start warns when no administrator has an account, and repairs only for the account the operator names | Accepted | Landed |
 | [0259](0259-a-folder-is-shown-in-the-order-of-its-slides.md) | A folder or collection is shown in the order of its slides by default | Accepted | Landed |
 | [0260](0260-a-slide-deck-in-a-text.md) | A slide deck in a text, kept as it was saved and presented from the text | Proposed | Partial |
 | [0261](0261-a-query-field-for-who-made-or-changed-an-item.md) | A query field for who made or changed an item | Accepted | Landed |
 | [0262](0262-suspending-and-deleting-accounts.md) | Administrators suspend accounts and delete them, leaving the account's ID as deleted | Accepted | Landed |
 | [0263](0263-search-and-starmap-find-items-by-their-creator.md) | Search and starmap find items by their creator; a dropped node stays until released | Accepted | Landed |
 | [0264](0264-a-search-field-in-a-text.md) | A search field in a text, narrowed to a room or to a page and the pages below it | Accepted | Landed |
+| [0265](0265-search-folds-diacritics.md) | Search compares a letter with a diacritic as the letter without it | Accepted | Partial |
+| [0266](0266-the-tab-names-the-view.md) | The browser's tab names the view and the instance | Accepted | Partial |
+| [0267](0267-an-item-changes-its-type.md) | An item changes its type and stays the item | Accepted | Partial |
+| [0268](0268-a-person-orders-their-rooms.md) | A person puts their rooms in an order of their own | Accepted | Partial |
+| [0269](0269-a-changelog-in-the-repository.md) | A changelog kept in the repository | Accepted | Partial |
+| [0270](0270-the-trash-keeps-items-for-a-time.md) | The trash keeps items for a time administrators set | Accepted | Partial |
+| [0271](0271-list-items-are-indented.md) | List items are indented: a list holds lists | Accepted | Partial |
+| [0272](0272-a-master-key-protects-the-keys-file.md) | A master key protects the keys file at rest | Accepted | Partial |
+| [0273](0273-a-change-of-type-keeps-the-state.md) | A change of type keeps the state, and is refused when it cannot | Proposed | Partial |
+| [0274](0274-a-backup-is-read-with-its-passphrase.md) | A backup is read with its passphrase alone, also under a master key | Proposed | Partial |
+| [0275](0275-a-pull-request-says-what-changes.md) | The manual check asks for a line in the changelog | Proposed | Partial |
+| [0276](0276-a-rooms-trash-keeps-its-own-time.md) | A room's trash keeps its own time, and says what goes soon | Proposed | Partial |
+| [0277](0277-rooms-are-arranged-by-touch-too.md) | Rooms are arranged by touch too, and the order can be dropped | Proposed | Partial |
+| [0278](0278-an-svg-is-a-drawing-and-a-request-tells-nothing.md) | A request for an account tells nothing, and an SVG is a drawing | Proposed | Partial |
+| [0279](0279-the-shop-shows-one-order-and-searches-directories.md) | The shop draws a directory search itself and gives an order an address | Superseded by ADR-0285 | Superseded |
+| [0280](0280-an-import-brings-comments-files-and-history.md) | An import brings comments, files and the source's history | Proposed | Partial |
+| [0281](0281-every-dialog-opens-and-closes-alike.md) | Every dialog opens and closes alike | Proposed | Partial |
+| [0282](0282-the-description-is-held-against-the-answers.md) | The API's description is held against what the tests see | Proposed | Partial |
+| [0283](0283-a-start-decodes-the-log-on-every-core.md) | A start decodes the log on every core; snapshots and compaction wait for a decision | Proposed | Partial |
+| [0284](0284-every-view-works-by-touch.md) | Every view works by touch, on a phone and on a tablet | Proposed | Partial |
+| [0285](0285-the-shop-is-removed.md) | The shop is removed, and Atlas reads its texts from the pages again | Proposed | Partial |
+| [0286](0286-room-requests.md) | People ask an administrator for a room | Accepted | Landed |
+| [0287](0287-a-direct-link-to-an-item.md) | A direct link to an item | Accepted | Landed |
+| [0288](0288-a-view-starts-at-its-top.md) | A view reached by a link starts at its top; Back and Forward return to where it was left | Accepted | Landed |
+| [0289](0289-the-requester-hears-of-the-decision.md) | The requester hears of the decision about a request for a room | Proposed | Partial |
+| [0290](0290-administrators-hear-of-a-new-request.md) | Administrators hear of a new request for a room | Proposed | Partial |

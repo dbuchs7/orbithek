@@ -33,7 +33,7 @@ Chosen option: **3.**
 - **Access classes:** every route declares `public` or `authenticated`; the zero value is `authenticated`. A request is classified by asking the serving router which pattern matched, so a route registered without a declaration is gated, not open.
 - An interactive explorer is served behind authentication (ADR-0013) and works offline from a vendored asset.
 
-**Implementation so far:** one route table in `internal/server` registers every handler; access classes with an authenticated zero value; `GET /api/openapi.json` generated from the table, with a test that served and described operations are the same ([ADR-0028](0028-item-api.md)). Not built: request and response schemas, the interactive explorer.
+**Implementation so far:** one route table in `internal/server` registers every handler; access classes with an authenticated zero value; `GET /api/openapi.json` generated from the table, with a test that served and described operations are the same ([ADR-0028](0028-item-api.md)). A route names the Go types its handler decodes and answers with (`Route.Request`, `Route.Response`), and the document derives their schemas from those types (`internal/server/schema.go`), so a schema cannot say something the code does not do; a schema names members and types, not which members are required. Described so far: the routes that create and change one item — create, create embedded, title, labels, property, transition, move. Not built: the schemas of the other routes, the interactive explorer.
 
 ### Consequences
 

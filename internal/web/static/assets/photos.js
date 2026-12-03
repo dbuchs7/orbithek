@@ -7,6 +7,7 @@
 // server, which asks Google or Apple for them.
 import { facesPanel, scanFile } from "./faces.js";
 import { h, shareHref, when } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 import { askDuplicates, findDuplicates } from "./duplicates.js";
 import { get, post, put, del, upload, download } from "./api.js";
@@ -273,9 +274,7 @@ export function openViewer(list, index, changed = () => {}) {
     if (e.key === "ArrowLeft" && i > 0) { e.preventDefault(); i--; show(); }
     if (e.key === "ArrowRight" && i < list.length - 1) { e.preventDefault(); i++; show(); }
   });
-  dialog.addEventListener("close", () => dialog.remove());
-  document.body.append(dialog);
-  dialog.showModal();
+  showDialog(dialog);
   show();
 }
 

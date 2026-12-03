@@ -153,6 +153,9 @@ type user struct {
 	// favourites are the keys of the spaces the user marked as favourites,
 	// in the order they were marked (ADR-0145).
 	favourites []string
+	// spaceOrder is the order the user put spaces in, by key; empty for
+	// the order they come in (ADR-0268).
+	spaceOrder []string
 	// views are the calendar views the user saved, with their feeds
 	// (ADR-0168).
 	views []viewRecord
@@ -250,7 +253,9 @@ type event struct {
 	Reason  string `json:"reason,omitempty"`
 	// OAuth names the application of an OAuth event (ADR-0068).
 	OAuth *oauthRecord `json:"oauth,omitempty"`
-	// Spaces are the keys of a FavouritesSet, the whole list (ADR-0145).
+	// Spaces are the keys of a FavouritesSet, the whole list (ADR-0145),
+	// or of a SpaceOrderSet, the whole order
+	// (ADR-0268).
 	Spaces []string `json:"spaces,omitempty"`
 	// Views are a user's saved calendar views of a CalendarViewsSet, the
 	// whole list with their feeds' hashes (ADR-0168).
@@ -297,6 +302,10 @@ const (
 	// favouritesSet records the spaces a user marked as favourites, the
 	// whole list (ADR-0145).
 	favouritesSet = "FavouritesSet"
+	// spaceOrderSet records the order a user put spaces in, the whole
+	// list; an empty one clears it
+	// (ADR-0268).
+	spaceOrderSet = "SpaceOrderSet"
 	// calendarViewsSet records the calendar views a user saved, the whole
 	// list (ADR-0168).
 	calendarViewsSet = "CalendarViewsSet"
@@ -370,6 +379,12 @@ func (a *Accounts) apply(e event) error {
 			return fmt.Errorf("favourites of unknown user %s", e.User)
 		}
 		u.favourites = slices.Clone(e.Spaces)
+	case spaceOrderSet:
+		u, ok := a.users[e.User]
+		if !ok {
+			return fmt.Errorf("space order of unknown user %s", e.User)
+		}
+		u.spaceOrder = slices.Clone(e.Spaces)
 	case calendarViewsSet:
 		return a.applyViews(e)
 	case dailyRoomSet:
@@ -593,29 +608,50 @@ func (a *Accounts) Language(id UserID) string {
 }
 
 // SetPassword replaces a user's password after checking the current one.
-func (a *Accounts) SetPassword(id UserID, current, next string) error {
+func (a *Accounts) SetPassword(id UserID, current, next, addr string) error {
 	if err := validPassword(next); err != nil {
 		return err
 	}
+	now := a.now()
 	a.mu.Lock()
 	u, ok := a.users[id]
-	var old string
-	if ok {
-		old = u.hash
-	}
-	a.mu.Unlock()
 	if !ok {
+		a.mu.Unlock()
 		return ErrNotFound
 	}
-	if !checkPassword(old, current) {
-		return ErrUnauthorized
+	old := u.hash
+	// A wrong current password counts as a failed login does, per client
+	// address and per username: a session in other hands must not be a way
+	// to try passwords without limit.
+	name := "user:" + fold(u.Username)
+	if wait := a.throttle.charge(now, "addr:"+addr, name); wait > 0 {
+		a.mu.Unlock()
+		return &ThrottledError{Wait: wait}
 	}
+	a.mu.Unlock()
+	if !checkPassword(old, current) {
+		return ErrUnauthorized // the attempt stays charged
+	}
+	a.mu.Lock()
+	a.throttle.refund(now, "addr:"+addr)
+	a.throttle.reset(name)
+	a.mu.Unlock()
 	hash, err := hashPassword(next, a.iter, a.random)
 	if err != nil {
 		return err
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	// Checked again: the account may have been deleted, or its password
+	// changed, while hashing. Recording a password for an account that is
+	// gone would leave a journal no start can replay.
+	u, ok = a.users[id]
+	if !ok {
+		return ErrNotFound
+	}
+	if u.hash != old {
+		return ErrUnauthorized
+	}
 	if err := a.record(event{Kind: passwordSet, User: id, Hash: hash}); err != nil {
 		return err
 	}
@@ -627,6 +663,16 @@ func (a *Accounts) SetPassword(id UserID, current, next string) error {
 		}
 	}
 	return nil
+}
+
+// Made is when an account was made; zero for an unknown one.
+func (a *Accounts) Made(id UserID) time.Time {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if u, ok := a.users[id]; ok {
+		return u.Created
+	}
+	return time.Time{}
 }
 
 // Users lists the accounts, ordered by username.
@@ -643,12 +689,13 @@ func (a *Accounts) Users() []User {
 
 // Login checks a username and password from a client address and returns a
 // new session secret. Failures are throttled per address and per username,
-// and charged before the account is looked up, so the answer and its timing
-// do not reveal which usernames exist.
+// and charged before the account is looked up and the password checked, so
+// the answer and its timing do not reveal which usernames exist, and
+// attempts that arrive together count like attempts in a row.
 func (a *Accounts) Login(username, password, addr string) (secret string, p Principal, err error) {
 	now := a.now()
 	a.mu.Lock()
-	if wait := a.throttle.blocked(now, "addr:"+addr, "user:"+fold(username)); wait > 0 {
+	if wait := a.throttle.charge(now, "addr:"+addr, "user:"+fold(username)); wait > 0 {
 		a.mu.Unlock()
 		return "", Principal{}, &ThrottledError{Wait: wait}
 	}
@@ -666,9 +713,9 @@ func (a *Accounts) Login(username, password, addr string) (secret string, p Prin
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if !good {
-		a.throttle.fail(now, "addr:"+addr, "user:"+fold(username))
-		return "", Principal{}, ErrUnauthorized
+		return "", Principal{}, ErrUnauthorized // the attempt stays charged
 	}
+	a.throttle.refund(now, "addr:"+addr)
 	a.throttle.reset("user:" + fold(username))
 	if !a.active(id) {
 		return "", Principal{}, ErrSuspended

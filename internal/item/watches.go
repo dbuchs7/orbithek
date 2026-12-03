@@ -81,7 +81,7 @@ func (s *Store) applyWatch(e Event) {
 var notifyKinds = map[EventKind]bool{
 	ItemCreated: true, TitleSet: true, PropertySet: true, Transitioned: true, ItemMoved: true, BodyCommitted: true,
 	ItemTrashed: true, ItemRestored: true, CommentAdded: true, LabelsSet: true, AttachmentAdded: true, ItemImported: true,
-	AttachmentMovedIn: true,
+	AttachmentMovedIn: true, ItemRetyped: true,
 }
 
 // Notification is one change a watcher is told of. Key and Title are the
@@ -207,7 +207,18 @@ func (x *Session) scan(before, after int, fn func(Notification) bool) {
 		if e.Seq <= after {
 			return
 		}
-		if (before > 0 && e.Seq >= before) || e.Item == "" {
+		if before > 0 && e.Seq >= before {
+			continue
+		}
+		// The decision about one's own request for a room carries no item
+		// (ADR-0289).
+		if n, ok := x.spaceRequestAlert(e); ok {
+			if !fn(n) {
+				return
+			}
+			continue
+		}
+		if e.Item == "" {
 			continue
 		}
 		if x.governanceAlert(e) {
@@ -265,7 +276,7 @@ func (x *Session) scan(before, after int, fn func(Notification) bool) {
 // deleted or erased since is no longer told. A text names them when an
 // edit by someone else adds the name to it (ADR-0096).
 func (x *Session) mentioned(e Event) bool {
-	if (e.Kind != CommentAdded && e.Kind != BodyCommitted) || x.name == "" || e.Actor == x.who {
+	if (e.Kind != CommentAdded && e.Kind != BodyCommitted) || x.name == "" || e.Actor == x.who || e.At.Before(x.since) {
 		return false
 	}
 	it := x.s.items[e.Item]

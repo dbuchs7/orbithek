@@ -21,17 +21,15 @@ func spaceIconRoutes(d Deps) []Route {
 	h := itemHandlers{d: d}
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/spaces/{space}/icon", Summary: "A space's icon or logo; not found when it has none", Handler: http.HandlerFunc(h.spaceIcon)},
-		{Method: http.MethodPut, Pattern: "/api/spaces/{space}/icon", Summary: "Set a space's icon or logo: PNG, JPEG, GIF, WebP or SVG as application/octet-stream (space administrators)", Handler: http.HandlerFunc(h.setSpaceIcon)},
+		{Method: http.MethodPut, Pattern: "/api/spaces/{space}/icon", Summary: "Set a space's icon or logo: PNG, JPEG, GIF, WebP or SVG as application/octet-stream (space administrators)", Handler: http.HandlerFunc(h.setSpaceIcon), Response: map[string]string{}},
 		{Method: http.MethodDelete, Pattern: "/api/spaces/{space}/icon", Summary: "Remove a space's icon (space administrators)", Handler: http.HandlerFunc(h.removeSpaceIcon)},
-		{Method: http.MethodPut, Pattern: "/api/spaces/{space}/name", Summary: "Rename a space; its key stays (space administrators, ADR-0086)", Handler: http.HandlerFunc(h.renameSpace)},
+		{Method: http.MethodPut, Pattern: "/api/spaces/{space}/name", Summary: "Rename a space; its key stays (space administrators, ADR-0086)", Handler: http.HandlerFunc(h.renameSpace), Response: map[string]string{}, Request: renameSpaceRequest{}},
 	}
 }
 
 // renameSpace changes a space's display name (ADR-0086).
 func (h itemHandlers) renameSpace(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Name string `json:"name"`
-	}
+	var req renameSpaceRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -105,6 +103,12 @@ func readIcon(w http.ResponseWriter, r *http.Request) ([]byte, string, bool) {
 	if !spaceIconTypes[mediaType] {
 		writeError(w, http.StatusBadRequest, fmt.Sprintf("this file is %s; an icon is PNG, JPEG, GIF, WebP or SVG", mediaType))
 		return nil, "", false
+	}
+	if mediaType == "image/svg+xml" {
+		if err := checkSVG(data); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return nil, "", false
+		}
 	}
 	return data, mediaType, true
 }

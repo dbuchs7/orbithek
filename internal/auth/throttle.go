@@ -64,3 +64,34 @@ func (t *throttle) fail(now time.Time, keys ...string) {
 }
 
 func (t *throttle) reset(key string) { delete(t.failures, key) }
+
+// charge counts an attempt against its keys before its password is
+// checked, or refuses it with how long to wait. Checking takes time, and an
+// attempt counted only once it had failed would let as many attempts as
+// arrive together through at once, whatever the limit. A caller holds the
+// lock for the call; an attempt that turns out right is taken back with
+// refund or reset.
+func (t *throttle) charge(now time.Time, keys ...string) time.Duration {
+	if wait := t.blocked(now, keys...); wait > 0 {
+		return wait
+	}
+	t.fail(now, keys...)
+	return 0
+}
+
+// refund takes back the attempt charged at now against a key that is not
+// reset by a success, such as a client address others fail from too.
+func (t *throttle) refund(now time.Time, key string) {
+	f := t.failures[key]
+	for i := len(f) - 1; i >= 0; i-- {
+		if f[i].Equal(now) {
+			f = append(f[:i:i], f[i+1:]...)
+			break
+		}
+	}
+	if len(f) == 0 {
+		delete(t.failures, key)
+		return
+	}
+	t.failures[key] = f
+}

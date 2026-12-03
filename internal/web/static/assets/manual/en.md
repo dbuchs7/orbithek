@@ -29,7 +29,7 @@ Administrators of the installation act as room administrators everywhere and als
 
 ### Signing in
 
-Sign in with your username and password, or with single sign-on if your organisation has set it up. If self-service accounts are enabled, **Request an account** on the sign-in page sends a request that an administrator approves. If a single sign-on is refused because it is linked to no account here, sign in with your password instead.
+Sign in with your username and password, or with single sign-on if your organisation has set it up. If self-service accounts are enabled, **Request an account** on the sign-in page sends a request that an administrator approves. The page answers the same whether the username is free or already in use, so that it tells nobody who has an account; a request for a username in use is not kept, so ask the administration if you hear nothing. If a single sign-on is refused because it is linked to no account here, sign in with your password instead.
 
 To sign in with an account at a provider your organisation has set up, link it once: open **Account**, find **Sign-in with other accounts**, give your password and choose **Link**; the provider asks you to sign in there and brings you back. From then on that account signs you in to your existing account. Where calendars of other services are allowed, a linked Google account offers **Show the calendars of this account**: Google proposes the same account and asks you to allow reading its calendars, and you choose which calendars the wiki's calendar shows. Apple's calendars are connected under **Other calendars** in the calendar, with an app-specific password. **Unlink** ends the link; an account without a password keeps its only way to sign in. An account at the provider is linked to one account here only; if it already holds an account of its own, an administrator removes that link first, in the user list under **Administration**. If you forgot your password, ask for a reset link by mail; the link lets you choose a new password and ends your other sessions.
 
@@ -41,22 +41,31 @@ The bar at the top of every page holds, from left to right:
 
 - **Nine dots** (Modules): opens the module switcher with Rooms, Create, Planning, My journal, Comments, Album, Whiteboards, Starmap, AI access, Governance, Account and, for administrators, Administration.
 - **Start page**, **Back** and **Forward**.
+  A page opened by a link starts at its top; **Back** and **Forward** return to where you were on the page before, and a page drawn again after a change on it, or with an item beside it, stays where you are.
 - The **logo**, which also leads to the start page.
 - The **search** field.
 - **+ New**: creates a page or item where you are.
 - **Today**: your daily note of today (Alt+Shift+D); see *Daily notes*. On a narrow screen it is in the module switcher as **My journal**.
 - The **bell**: your notifications, with the number of unread ones.
 - **DE** and **EN**: the language of the interface.
+  When something cannot be done, the interface says in your language what kind of failure it is — not accepted, not allowed, not found — and adds the server's detail after it, which is in English and names people by their usernames.
+  A question the interface asks — before deleting, before taking a right back, for a line to type — opens as a small window of its own: its button is named by what it does — **Delete**, **Suspend**, **Rename** — and is red where that cannot be undone; the button or **Enter** goes on, **Cancel** or the Escape key leaves everything as it was.
+  What you have typed and not yet sent — a comment half written — stays when the page is drawn again after another change on it, such as a label added.
 - The **light and dark mode** switch.
 - **Reading mode** (Ctrl+Shift+F, F11): the page fills the screen; Esc leaves it.
-- Your **profile picture** or initials: opens the account menu with *Account and password*, *AI access*, *Manual*, *Administration* (administrators only) and *Log out*.
+- Your **profile picture** or initials: opens the account menu with *Account and password*, *AI access*, *Manual*, *Administration* (administrators only) and *Sign out*.
+
+The browser's tab names what it shows and then the instance, for example *Runbook – ACME*, so that several tabs of one instance are told apart.
 
 ### The start page {#start-page}
 
-The start page greets you by your display name (see *Your account*), shows counts of pages, tasks and pictures, and offers quick access to the starmap, the **Rooms** (the overview of your rooms, also reached from the module switcher), your tasks under **Planning**, notifications, the album, the whiteboards, the **Shop** with its shopping cart, AI access and, at the end, **My journal** (today's daily note, with today's date) and right beside it **My notes** (your personal notes).
+The start page greets you by your display name (see *Your account*), shows counts of pages, tasks and pictures, and offers quick access to the starmap, the **Rooms** (the overview of your rooms, also reached from the module switcher), your tasks under **Planning**, notifications, the album, the whiteboards, AI access and, at the end, **My journal** (today's daily note, with today's date) and right beside it **My notes** (your personal notes).
 Point at a tile with the mouse to see what it offers.
 Below the tiles, **Recently created or changed** lists the items of your rooms that were created or changed last, newest first: ten rows with title, type, room and the time of the change, and ten more with each **Show more**. Content, fields, state, labels, moving, comments and files count as changes; only what you may read is listed. The switch **All** | **By me** narrows the list to the items you created or changed at some point; the browser remembers the choice.
-The overview of rooms lists your rooms, as tiles or as a list; a star marks a room as a favourite. If there are no rooms yet, administrators find the first steps on the start page: create a room, add types from the ready-made templates (page, task, decision, daily note), and give people a role.
+The overview of rooms lists your rooms, as tiles or as a list; a star marks a room as a favourite. Drag a tile or a row before or after another to put your rooms in an order of your own, or move the focused room with Ctrl+Shift and an arrow key; on a touch screen, **Arrange** shows two arrows on every room that move it one place, and **Reset order** goes back to the order the rooms come in; the order is kept with your account, on every device, and every choice of a room follows it. Favourites stay first, so a room moves among the favourites or among the others. If there are no rooms yet, administrators find the first steps on the start page: create a room, add types from the ready-made templates (page, task, decision, daily note), and give people a role.
+
+Where administrators allow it, anyone who may not create rooms asks for one with **Ask for a room** on the overview of rooms: a proposed key of capital letters and digits, a name and what the room is for, then **Send request**. An administrator decides about each request and may choose another key; an approved request creates the room and makes you its room administrator, so you give your team its roles yourself. Below the form, your requests are listed with what became of them: waiting (**Withdraw** takes a request back), approved with a link to the room, rejected with the administrator's reason, or withdrawn. By default, at most three of your requests wait at once.
+When an administrator approves or rejects your request, your notifications tell you, linking the room or your requests; if you set a channel for messages, the digest brings it there too.
 
 ![The tiles of the start page](img/en/home.png)
 
@@ -86,10 +95,6 @@ Each tile wears the symbol of its module, the same as behind the nine dots:
 
 **Whiteboards**: drawing together, live.
 
-![](img/icons/shop.png "5 left")
-
-**Shop**: ordering from a process engine's catalogues.
-
 ![](img/icons/mcp.png "5 left")
 
 **AI access**: connecting an AI assistant.
@@ -106,7 +111,7 @@ Each tile wears the symbol of its module, the same as behind the nine dots:
 
 ### Creating a page or item
 
-Choose **+ New** in the top bar or **New page** in a room. The creation view asks for the room, the type and the title, and places the new item below the page you came from. On a page, **New child page** creates a page below it. If a type has a start text, a new item begins with it; if the type numbers headings, the new item begins with its headings numbered. In a start text, a line `[toc]` stands for a table of contents and `[toc:2]` for one down to headings of level 2; a line `[children]` stands for a list of child pages; `[children:3]` or `[children:all]` sets its depth, and `[children:all without task, decision]` also leaves types out. A room's own types are offered only when that room is chosen.
+Choose **+ New** in the top bar or **New page** in a room. The creation view asks for the room, the type and the title, and places the new item below the page you came from. Where that page has a text, **and shown in its text, at the end** also shows the new item there, in the same step. On a page, **New child page** creates a page below it. If a type has a start text, a new item begins with it; if the type numbers headings, the new item begins with its headings numbered. In a start text, a line `[toc]` stands for a table of contents and `[toc:2]` for one down to headings of level 2; a line `[children]` stands for a list of child pages; `[children:3]` or `[children:all]` sets its depth, and `[children:all without task, decision]` also leaves types out. A room's own types are offered only when that room is chosen.
 
 ### Reading an item
 
@@ -122,6 +127,8 @@ An item shows its title, its key, type and state, and its text. The panel **Abou
 
 Above the text, **Export** and **Watch** are available; the comments follow below the text.
 
+**Share** shows the item's link, to pass on by chat or e-mail: **Copy link** copies it, **Send by e-mail** opens a new mail with the title as subject and the link in the text, and **Share…**, where the device offers it, hands the link to an app such as a messenger. Where the browser cannot copy, the link stays selected to copy with Ctrl+C. The link opens the item only for people who may read it; whoever is not signed in signs in first, single sign-on included, and then sees the item. It keeps working when the item moves to another room.
+
 The section **Context** at the side lists what belongs to the item without being in it: under **Referred to by** the items that mention it, embed it, link to it or relate to it, each with the sentence the mention or link stands in; under **Sharing labels** the items that carry its labels, most labels in common first; and under **In daily notes** your daily notes that name it. Only items you may read are listed, and each list shows its first entries.
 
 Shift+click on a link to another item, or **Beside** next to an entry of the context, opens that item in a pane beside the current one: you read it there, and edit its text with **Edit** if you may. The address keeps the item beside, so the pair can be shared and comes back with **Back**. **Open on its own** shows it as a page; Esc or the × closes the pane. On a phone, the pane follows below the page.
@@ -131,6 +138,7 @@ Shift+click on a link to another item, or **Beside** next to an entry of the con
 Choose **Edit** to edit the text and **Done** to finish. Changes are saved continuously; the status line shows *Saving…* and then *All changes saved.* The toolbar offers:
 
 - the block kind: paragraph, heading 1 to 3, bulleted, numbered and task items, quote, code block, and info, note, warning, tip and error panels;
+- **Indent the list item (Tab)** and **Move the list item up a level (Shift+Tab)**: a list holds lists. Tab moves a bulleted item, a numbered item or a task a level below the item before it, Shift+Tab a level up, up to six levels; several chosen items move together. Numbered items count on each level by themselves. Enter keeps the level, and Enter on an empty item moves it up a level. In a list, Tab does not leave the text. Lists keep their levels when Markdown is pasted or imported, and in the PDF, Word and Markdown exports;
 - bold, italic, underline, strike-through, highlight, inline code and alignment;
 - **Text colour** and **Size** for the text of a paragraph, a heading, a list item, a task, a quote or a panel: the selected text, or what you type next at the cursor; a code block keeps the text's own colour and size;
 - **Link** (Ctrl+K): a web address, or a page or task found by its title;
@@ -223,12 +231,15 @@ The fields of an item stand in the panel at the side and are saved as soon as th
 ### Moving, copying and deleting
 
 - **Move…** puts a page with its child pages below another page or at the top of the room. Within a room, **Move up** and **Move down** change the order.
+- **Change type…** turns an item into one of another type, such as a task into a decision. It stays the same item, with its key, place, text, files, comments, labels and history. Before the change it lists what is kept and what is lost: a value is kept when the new type has a field of the same name and kind that takes it. Fields the new type requires are asked for. The state stays. When the new type has no such state, the change is refused: move the item to a state both types have first. An item without a state begins at the new type's first state. Web links, daily notes, labels' pages, the album's folders and collections and tasks of a process engine keep their type.
 - **Copy…** copies a page, optionally **With its child pages**.
+  It is offered to whoever may create in some room; likewise commenting on a passage needs the right to edit the item, **New task** under Planning and **+ New** at the top a room to create in, and importing notes the room's administration. What one may not do is not offered.
 - **Move to trash** removes an item from sight. It is possible only when no other item outside its subtree refers to it. From the trash it can be restored with **Restore**, or erased with **Delete for good**, which cannot be undone.
+  What was moved to the trash is listed under **Trash** in its room, newest first, with who moved it and when and how many items went with it; **Restore** and **Delete for good** are offered there too. The trash also says how long it keeps items: until someone deletes them for good, or — when the administration set a period — until the day shown beside each entry, after which they are removed for good by themselves. In its last days an entry is marked **removed soon**, and the room's page says how many entries go within those days. A room's administrators set under **This room's trash** how long it keeps items: **as long as the site does**, **for a period of its own** of at least seven days, or **until someone deletes them for good**.
 
 ### History and versions
 
-**History** lists every change of an item, who made it and when. A version of the text shows its **Changes**; **Restore this version** brings an earlier text back as a new version. Nothing is lost by restoring.
+**History** lists every change of an item, who made it and when. Each change is named in your language, and the list can be narrowed by the kind of change and by who made it. A version of the text shows its **Changes**; **Restore this version** brings an earlier text back as a new version. Nothing is lost by restoring.
 
 ### Importing notes
 
@@ -284,6 +295,7 @@ The module **Comments** gathers comments on the items you watch, your own and th
 ### Watching and notifications
 
 **Watch** on a page or a room tells you of what happens there: new child pages, edits, changes of state and fields, comments, labels and files. The bell in the top bar leads to your **Notifications**, filtered by *Mentions*, *Comments* and *Changes*, or *Unread only*. You are also told when someone mentions you, answers an access request or when a page you saved was restricted because of sensitive data. Under **Account and password** you set the channels through which messages reach you, such as a mail address.
+You are told as well when an administrator decides about your request for a room (see *The start page*).
 
 ### Personal notes {#notes}
 
@@ -304,6 +316,7 @@ Several people can edit a text at once. Each block someone is working on is lock
 ### Search {#search}
 
 Type words of a title, a text or a comment, or a key such as `PLAT-12`, into the search field. Suggestions appear while you type; **Enter** shows all results, ordered by relevance (one to five stars). The search finds only what you may read.
+Upper and lower case and accents do not matter: `zurich` finds *Zürich*, `cafe` finds *Café*, and `strasse` finds *Straße*.
 
 A word of a username finds the items that person created or changed, too: usernames only, never mail addresses or display names.
 Under **People**, the suggestions name the people who created or changed items you may read, with how many; choosing one lists what that person created or changed, the last changed first, as a query (`contributor = "…"`).
@@ -378,7 +391,7 @@ A label's page shows the items carrying its label as a view: **Table**, **Galler
 
 ### The task list {#tasks}
 
-The module **Planning** lists open work across your rooms: items of the type *task* and of every type with a workflow and an *assignee* or *due* field. The tabs show **Assigned to me**, **Unassigned** and **All open**; filters narrow by room, state, person, due date and labels. **Take over** assigns a task to you, **Give back** releases it. Overdue tasks are marked.
+The module **Planning** lists open work across your rooms: items of the type *task* and of every type with a workflow and an *assignee* or *due* field. The tabs show **Assigned to me**, **Unassigned** and **All open**; filters narrow by room, state, person, due date and labels. **Assign to me** assigns a task to you, **Give back** releases it. Overdue tasks are marked. A due date is written as a date in your language; a point in time reads the same in every view, to the minute.
 
 ![The task list under Planning](img/en/tasks.png)
 
@@ -420,7 +433,7 @@ The **Calendar** shows items with date fields as a **Month**, **Week** or **Agen
 
 ### Views of the album
 
-The **Album** shows the pictures and drawings of every page and task you may read. Choose how it shows them:
+The **Album** shows the pictures and drawings of every page and task you may read. Resting the mouse on a picture for two to three seconds shows it larger beside its card; the preview goes when the pointer leaves, and a click opens the picture as before. Choose how it shows them:
 
 - **Folders**: pictures in folders of a room; a **collection** gathers labelled pictures of every room;
 - **Timeline**: by the month they were taken;
@@ -431,7 +444,7 @@ The **Album** shows the pictures and drawings of every page and task you may rea
 
 Search by name, label, key or title, and narrow by kind, room and label. The search also takes a date and finds the pictures taken then, or added then when a picture tells no time: a year (*2026*), a month (*11.2026*, *2026-11*, *November 2026*), a day (*10.11.2026*, *2026-11-10*, *10 November 2026*), or a day or month without a year (*10.11.*, *November*), which finds it in every year.
 
-In the **Folders** view, the path to the open folder stands above its contents, with what changes the folder itself beside it: **New folder**, **New collection** and **Delete folder**, or **Change rule** and **Delete collection** in a collection. Below it are the ways to add pictures, then the folders, and right above the pictures their number, **Choose several** and **Present N pictures**.
+In the **Folders** view, the path to the open folder stands above its contents, with what changes the folder itself beside it: **New folder**, **New collection** and **Move folder to trash**, or **Change rule** and **Move collection to trash** in a collection. Below it are the ways to add pictures, then the folders, and right above the pictures their number, **Choose several** and **Present N pictures**.
 
 ### Uploading and importing
 
@@ -508,11 +521,11 @@ If an administrator lets an S3 share sign links, **Open original** opens the ori
 
 **Move folder** in an open folder moves it with its folders, pictures and videos into another folder or to the top level of a room. Choose the place under **Move to…** and click **Move**; the path then leads to the folder where it went. A folder can also be dragged onto a folder listed beside it or onto a folder above it in the path; dragged onto **All pictures**, it goes to the top level of its room. Moved into another room, the folder is asked about first: afterwards that room decides who may see and change it. A folder is moved only by someone who may change it and everything in it and may create where it goes; it cannot go into itself or a folder below it.
 
-### Deleting a folder
+### Moving a folder to the trash
 
-**Delete folder** in an open folder moves it to the trash with its folders, pictures and videos, after saying how many go with it. Its page restores it with **Restore**. A folder is not deleted while something outside it, such as a page, still uses what is in it; the album names it.
+**Move folder to trash** in an open folder moves it to the trash with its folders, pictures and videos, after saying how many go with it. Its page restores it with **Restore**. A folder is not moved while something outside it, such as a page, still uses what is in it; the album names it.
 
-**Delete collection** in an open collection moves only the collection to the trash. Its pictures and videos stay where they are, with their labels; its page restores it with **Restore**.
+**Move collection to trash** in an open collection moves only the collection to the trash. Its pictures and videos stay where they are, with their labels; its page restores it with **Restore**.
 
 ### Importing a PowerPoint presentation
 
@@ -600,6 +613,8 @@ Every drawing can be opened with **Open as whiteboard**: up to 20 people and AI 
 
 While people work on a whiteboard, the drawing cannot be edited alone; the page offers to join instead.
 
+**Process** places a BPMN model or a process of a process engine on a whiteboard as on a drawing; everyone on the whiteboard sees it at once.
+
 ## Maps of connections {#starmap}
 
 ### Starmap of a room
@@ -671,42 +686,9 @@ If your administrator has connected a process engine, a text can show its proces
 
 ![Connecting this server to the engine](img/en/engine-connect.png)
 
-Tasks of an engine can appear as linked tasks in a room. Under **Account and password → Connected engines** you connect your account to an engine; then you take a task on, give it back and complete it with its form directly in Orbithek (**Take on**, **Give back**, **Complete…**). A linked task's title and fields belong to the engine; it ends when the engine ends it.
+Administrators find **This server's signing key** on an engine's page: the document this server names itself by at engines, and **Replace the signing key**, for a key that may have come into other hands. The key is one for all engines; each engine must read the document again before it accepts this server's requests.
 
-### The shop of an engine {#shop}
-
-If an engine offers a shop, **Shop** in the module switcher, or its tile with the shopping cart on the start page, shows the catalogues you may order from, your orders and the approvals you hold.
-The engine decides what you see, order and approve; you act as yourself.
-The first time, **Connect for the shop** takes you to the engine, where you sign in and allow Orbithek your shop and your tasks.
-A connection made only for tasks is asked to connect again once.
-If the shop is not set up yet, the page says so; administrators see there what to set up, step by step, and a button to the process engines.
-
-![The shop before it is set up, as most people see it](img/en/shop-user.png)
-
-![The same page for administrators, with the steps to set it up](img/en/shop-setup.png)
-
-Under **Catalogues**, **Choose** opens a product with what comes with it, its options, its version and its order form.
-**Add to basket** puts it in the **Basket**; **Place order** places one order per catalogue.
-Under **My orders** you follow each position, **Withdraw order** stops what has not happened yet, and **Give back** returns a delivered position.
-Under **Approvals** you decide the approvals you hold with **Approve** or **Refuse**; a refusal needs a reason, which the person who ordered reads.
-
-### Maintaining a shop catalogue {#shop-catalogue}
-
-A catalogue of an engine's shop can be written in a room.
-An administrator sets up the types once, on the engine's page under **Administration** with **Set up the types**.
-A catalogue is an item of type `shop-catalogue` with the engine, chosen among those set up here, its languages and its rank; its products are items of type `shop-product` below it in the page tree.
-A product names the processes that provision it and take it back, its approval, its order form and price; it is offered once it is active.
-Relations of the types `composition`, `aggregation`, `requires` and `excludes` between products become the catalogue's structure; a product's labels become its keywords and its text, without protected passages, its description.
-
-![Setting up the types once](img/en/shop-types.png "60")
-
-![The card of a catalogue, with what goes into its fields](img/en/shop-catalogue.png "45 right")
-
-On the catalogue's page, the card **Shop catalogue** shows what would be published or what stops it (**Check**).
-The card and the card **Shop product** on a product's page say what goes into each field (**What goes into the fields?**).
-**Dry run** asks the engine whether it would accept the catalogue, without changing anything; **Publish** replaces what the engine holds of it and offers a new release.
-You publish with your own connection to the shop; whether you may maintain catalogues there, the engine decides.
-Afterwards the engine accepts changes to the catalogue only from Orbithek.
+Tasks of an engine can appear as linked tasks in a room. Under **Account and password → Connected engines** you connect your account to an engine; then you take a task on, give it back and complete it with its form directly in Orbithek (**Take on**, **Give back**, **Complete…**). A linked task's title and fields belong to the engine; it ends when the engine ends it. Where an administrator's rule says so (**Who holds the task goes into**), a field of the task names who holds it: the account connected to the engine as that person.
 
 ## AI assistants {#ai}
 
@@ -727,8 +709,8 @@ Moving, deleting, restrictions and administration are deliberately not available
 - the **Language** of the interface;
 - the **Look**: as the system, light, dark, or *Cockpit*;
 - **Change password**;
-- **API tokens** for scripts and tools, each with an expiry; a token is shown only once and can be revoked;
-- **Message channels**: a mail address and webhooks for notifications;
+- **API tokens** for scripts and tools, each with an expiry; a token is shown only once and can be revoked; making one asks for your password again;
+- **Message channels**: a mail address and webhooks for notifications; another mail address asks for your password again, because a password reset is sent there;
 - **Connected engines**.
 
 ## Governance
@@ -751,8 +733,11 @@ Administrators find under **Administration**:
   Under **Account requests** administrators also decide whether a first sign-in with single sign-on creates an account without roles.
   Turned off, only people whose account at the provider is already linked to an account here sign in with it; turn it off before single sign-on is set up if only known people shall use it;
 - **Rooms**: create rooms, open their settings, move a room to the trash and restore or delete it for good;
+  Under **Rooms** administrators also decide the requests for a room that people made: **Approve** asks for the key, the name and the requester's role, then creates the room; **Reject** asks for a reason the requester reads. Whether requests for a room are accepted is set under **Account requests**, beside the account requests; the account button shows a dot while requests wait.
+  A new request is also among the administrators' notifications, linking the administration, and reaches their channels through the digest.
 - **Item types**: create and change types in a form — name, text, fields with their kind and options, workflow with states and transitions (or simply *open → done*), start text and **Number the headings of new items** — for the whole installation or for one room; the type as JSON stays under **Advanced**. Types are also made from the ready-made templates;
 - **Backup** (also on a schedule to a directory, WebDAV, S3, FTPS or SFTP) and **Storage**;
+- **Trash: how long it keeps items**: by default the trash keeps everything. With a period of at least seven days and **Remove overdue items for good every day at 04:00 (server time)** turned on, the server removes every night what has lain in a room's trash longer, with everything moved with it; this cannot be undone. The card says how many entries the trash holds and how many would go now, and **Remove overdue items now** starts a run at once. Rooms in the trash are not touched, and a room whose administrators set a period of its own, or none, keeps to that;
 - **Calendars of other services**, **Album: older versions**, **File shares**, **Connectors** and **Process engines**.
   Under **File shares** an album folder is bound to a directory the operator allows or to an S3 bucket, read now (**Read now**, **Dry run**) or on its schedule.
   Whoever may read the folder sees every picture the server can read on the share; a run that would withdraw more than half of a share's pictures withdraws none until **Confirm withdrawals**.
@@ -774,6 +759,7 @@ Under **Groups**, a member stored without an account is shown with its ID and ma
 take them out with ×.
 System roles held by IDs without an account are listed under **Users and system roles** as **System roles without an account**, with a button to take each back;
 such a holder does not count as the last administrator.
+Taking a system role back, taking a person out of a group and withdrawing an assistant's approval ask before they are done, as taking back a room's role does.
 
 Under **Users and system roles**, **Suspend** ends an account's sessions at once and keeps it from signing in — by password, single sign-on, API tokens or connected assistants — until **Reactivate**;
 the account keeps its roles, tokens and settings, and is marked **Suspended**.

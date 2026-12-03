@@ -160,4 +160,11 @@ func TestConvertStorageRichBlocks(t *testing.T) {
 	if strings.Join(got, " ") != want || len(problems) != 0 {
 		t.Fatalf("got %s (problems %v), want %s", strings.Join(got, " "), problems, want)
 	}
+	// The item of the list inside an item stands a level below it
+	// (ADR-0271).
+	for i, level := range []int{0, 0, 0, 0, 0, 1} {
+		if doc.Blocks[i].Indent != level {
+			t.Errorf("block %d (%s): indent %d, want %d", i, doc.Blocks[i].Text, doc.Blocks[i].Indent, level)
+		}
+	}
 }

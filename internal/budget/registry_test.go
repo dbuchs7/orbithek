@@ -100,6 +100,7 @@ var classified = map[string]string{
 	"internal/server.maxKeptVectors":                   "a bound of the face vectors kept in memory for suggestions (ADR-0194), at most a few hundred bytes a picture; past it they are read again, so nothing a caller claims grows with it",
 	"internal/storage.maxFaceVectorBytes":              "the size of a file of face vectors (ADR-0194), fixed by MaxFaces and the 128 numbers of a face; written by this server, not a caller's upload",
 	"internal/storage/faces.go:maxFaceVectorBytes + 1": "the same bound, where the file is read",
+	"internal/item.MaxListIndent":                      "the shape of a list (ADR-0271): how deep an item is indented, like a heading's level",
 	"internal/item.MaxChildrenDepth":                   "the shape of a list of child pages (ADR-0239): how many levels it names by number, like a heading's level; how many pages it shows is the budget ChildPages",
 	"internal/item.MaxHiddenTypes":                     "the shape of a list of child pages (ADR-0240): how many types it leaves out, a list a person chooses, like the columns of a view",
 	"internal/item.MaxSlides":                          "the shape of a slide deck in a text (ADR-0260): how many slides it keeps, files of its own item, which the budget of an item's files bounds as well",
@@ -119,6 +120,7 @@ var classified = map[string]string{
 	"internal/auth.MaxFailures":                        "a security policy (ADR-0013): failed logins before the throttle, not a memory setting",
 	"internal/auth.MaxTokenLifetime":                   "a security policy (ADR-0027): how long an API token may live",
 	"internal/auth.MaxReasonLength":                    "the shape of an account request (ADR-0061), like the length of a username; the waiting requests are bounded by AccountRequests",
+	"internal/item.MaxSpaceRequestText":                "the shape of a request for a room (ADR-0286), like the length of an account request's note; the waiting requests are bounded by SpaceRequests",
 	"internal/auth.maxCalendarViews":                   "the shape of one's preferences (ADR-0168), like the number of favourites: views are kept whole in each journal record, and what a request carries is bounded by RequestBody",
 	"internal/auth.maxViewName":                        "the shape of a saved view (ADR-0168), like the length of a username",
 	"internal/auth.MaxDisplayName":                     "the shape of an account (ADR-0246): the length of a display name, like the length of a username",
@@ -166,16 +168,21 @@ var classified = map[string]string{
 	"internal/extcal.maxLine":                          "part of reading iCalendar (ADR-0174): the longest unfolded line, within an answer maxBody bounds",
 	"internal/extcal.maxPeriods":                       "a guard of the walk through a repeating entry's periods (ADR-0174), not a choice: daily since 1970 ends far below it",
 	"internal/extcal.maxOccurrences":                   "a guard of what a window shows of one repeating entry of another service (ADR-0174), not a choice",
+	"internal/extcal.maxWork":                          "a guard of one reading of another service's calendar (ADR-0174), not a choice: the steps of all its repeating entries together, where maxPeriods bounds one",
+	"internal/markdown.maxNesting":                     "a guard of reading a Markdown file, not a choice: the depth of its quotes and lists, with whose square the reading costs; a text nests a few levels",
 	"internal/extcal.maxBody":                          "a guard of reading another service's answer (ADR-0174): one calendar, read at most four at once, every 15 minutes",
 	"internal/extcal/reader.go:maxBody + 1":            "the same bound, where the answer is read",
-	"internal/engine/shop.go:64 << 10": "the start of an engine's refusal of a person's shop request, quoted in its words and handed on when it names problems (ADR-0251); " +
-		"its successful answers are bounded by EngineResponseBytes",
-	"internal/engineauth/engineauthtest/engineauthtest.go:1 << 20": "the fake engine of the tests reading a shop request's body; test code, never served",
-	"internal/extcal/reader.go:64 << 10":                           "the start of a refusal, read only to be dropped",
-	"internal/extcal.maxPages":                                     "a guard of reading Google's pages (ADR-0174): ten pages of 2,500 events of one month and its edges",
-	"internal/extcal.maxPending":                                   "a guard of begun Google connections (ADR-0174), as EngineConnectsPending is for engines: each expires after ten minutes",
-	"internal/extcal.maxRedirects":                                 "a guard of following a calendar service's redirects (ADR-0174), not a choice",
-	"internal/server.maxEventDays":                                 "the shape of a request for another service's entries (ADR-0174): a calendar shows at most a few weeks",
+	"internal/extcal/reader.go:64 << 10":               "the start of a refusal, read only to be dropped",
+	"internal/extcal.maxPages":                         "a guard of reading Google's pages (ADR-0174): ten pages of 2,500 events of one month and its edges",
+	"internal/extcal.maxPending":                       "a guard of begun Google connections (ADR-0174), as EngineConnectsPending is for engines: each expires after ten minutes",
+	"internal/extcal.maxRedirects":                     "a guard of following a calendar service's redirects (ADR-0174), not a choice",
+	"internal/server.maxEventDays":                     "the shape of a request for another service's entries (ADR-0174): a calendar shows at most a few weeks",
+	"internal/auth.maxOrderedSpaces": "the shape of one's preferences (ADR-0268), like maxFavourites: an order names space keys, each once, " +
+		"far more than anyone holds a role in",
+	"internal/site.MaxTrashDays": "the shape of a setting (ADR-0270): how long the trash keeps items is a number of days an administrator sets, " +
+		"and ten years is where a period stops being one",
+	"internal/migrate.maxImportedFiles": "the pace of an import (ADR-0280), not a limit on what is kept: one run stores so many files of the source and the next goes on, " +
+		"as a file stored is not fetched again; each file is bounded by AttachmentBytes",
 	"internal/auth.maxFavourites": "the shape of one's preferences (ADR-0145), like the length of a username: favourites are space keys, " +
 		"which only an administrator creates, so the list cannot outgrow the spaces",
 	"internal/wal.MaxRecord": "part of the event log format: a server must read every record a server wrote, " +

@@ -142,6 +142,8 @@ func TestEachToolIsOneAPIRequest(t *testing.T) {
 		want       call
 	}{
 		{"list_spaces", `{}`, call{"GET", "/api/spaces", ""}},
+		{"request_space", `{"key":"DOCS","name":"Documentation","purpose":"Handbooks"}`, call{"POST", "/api/space-requests", `{"key":"DOCS","name":"Documentation","purpose":"Handbooks"}`}},
+		{"list_space_requests", `{}`, call{"GET", "/api/space-requests", ""}},
 		{"list_types", `{}`, call{"GET", "/api/types", ""}},
 		{"get_own_roles", `{}`, call{"GET", "/api/me/roles", ""}},
 		{"list_changes", `{"after":12,"limit":50}`, call{"GET", "/api/changes?after=12&limit=50", ""}},
@@ -162,6 +164,8 @@ func TestEachToolIsOneAPIRequest(t *testing.T) {
 		{"set_title", `{"ref":"PLAT-1","title":"New"}`, call{"PUT", "/api/items/PLAT-1/title", `{"title":"New"}`}},
 		{"set_property", `{"ref":"PLAT-1","field":"priority","value":"high"}`, call{"PUT", "/api/items/PLAT-1/properties/priority", `{"value":"high"}`}},
 		{"set_property", `{"ref":"PLAT-1","field":"estimate","value":null}`, call{"PUT", "/api/items/PLAT-1/properties/estimate", `{"value":null}`}},
+		{"plan_type_change", `{"ref":"PLAT-1","type":"decision"}`, call{"POST", "/api/items/PLAT-1/type/plan", `{"type":"decision"}`}},
+		{"change_type", `{"ref":"PLAT-1","type":"decision","properties":{"deciders":"anna"}}`, call{"PUT", "/api/items/PLAT-1/type", `{"properties":{"deciders":"anna"},"type":"decision"}`}},
 		{"transition", `{"ref":"PLAT-1","name":"finish"}`, call{"POST", "/api/items/PLAT-1/transitions", `{"name":"finish"}`}},
 		{"commit_body", `{"ref":"PLAT-1","blocks":[{"kind":"paragraph","text":"hi"}]}`, call{"PUT", "/api/items/PLAT-1/body", `{"blocks":[{"kind":"paragraph","text":"hi"}]}`}},
 		{"append_to_body", `{"ref":"PLAT-1","blocks":[{"kind":"quote","text":"hi"}]}`, call{"POST", "/api/items/PLAT-1/body/blocks", `{"blocks":[{"kind":"quote","text":"hi"}]}`}},
@@ -199,6 +203,9 @@ func TestBadArgumentsReachNoAPI(t *testing.T) {
 		`{"ref":""}`,               // empty
 		`{"ref":"x","extra":true}`, // unknown
 		`"PLAT-1"`,                 // not an object
+		`{"ref":".."}`,             // a step up the path, not a name
+		`{"ref":"."}`,              // the path itself
+		`{"ref":"..."}`,            // nothing but dots
 	} {
 		api := &fakeAPI{}
 		if code := errorCode(t, handle(t, api, toolCall("get_item", args))); code != codeInvalidParams {
@@ -223,8 +230,17 @@ func TestBadArgumentsReachNoAPI(t *testing.T) {
 	if code := errorCode(t, handle(t, api, toolCall("create_item", `{"space":"P","type":"t","title":"x","properties":[1]}`))); code != codeInvalidParams {
 		t.Errorf("properties must be an object, code %v", code)
 	}
+	// Every part of a path, not the first alone.
+	if code := errorCode(t, handle(t, api, toolCall("set_property", `{"ref":"PLAT-1","field":"..","value":1}`))); code != codeInvalidParams {
+		t.Errorf("a field named .., code %v", code)
+	}
 	if len(api.calls) != 0 {
 		t.Errorf("bad arguments reached the API: %+v", api.calls)
+	}
+	// A name that only holds dots is a name.
+	handle(t, api, toolCall("get_item", `{"ref":"v1.2..3"}`))
+	if len(api.calls) != 1 || api.calls[0].Path != "/api/items/v1.2..3" {
+		t.Errorf("a name with dots: %+v", api.calls)
 	}
 }
 

@@ -82,8 +82,8 @@ func (l *linkFlows) take(state string) (linkFlow, bool) {
 // account is reached.
 func identityRoutes(h oidcHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/me/identities", Summary: "The configured sign-in providers (id, name, kind) and whether one's account is linked to an identity at each; password says whether the account has a password", Handler: http.HandlerFunc(h.myIdentities)},
-		{Method: http.MethodPost, Pattern: "/api/me/identities/{provider}", Summary: "Begin linking one's account to an identity at a provider: password is given again (an account without one needs a sign-in of the last ten minutes); answers url, the provider's address to open in this browser", Handler: http.HandlerFunc(h.beginLink)},
+		{Method: http.MethodGet, Pattern: "/api/me/identities", Summary: "The configured sign-in providers (id, name, kind) and whether one's account is linked to an identity at each; password says whether the account has a password", Handler: http.HandlerFunc(h.myIdentities), Response: myIdentitiesAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/me/identities/{provider}", Summary: "Begin linking one's account to an identity at a provider: password is given again (an account without one needs a sign-in of the last ten minutes); answers url, the provider's address to open in this browser", Handler: http.HandlerFunc(h.beginLink), Request: beginLinkRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/me/identities/{provider}", Summary: "Unlink one's account from its identity at a provider; the only way an account without a password signs in stays", Handler: http.HandlerFunc(h.unlinkMine)},
 		{Method: http.MethodDelete, Pattern: "/api/users/{id}/identities/{provider}", Summary: "Remove an account's link to its identity at a provider, also its only way to sign in (administrators)", Handler: http.HandlerFunc(h.unlinkUser)},
 	}
@@ -143,6 +143,35 @@ func (h oidcHandlers) myIdentities(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"providers": list, "password": h.d.DB.Accounts.HasPassword(p.User)})
 }
 
+// confirmAgain has the person behind a session show again that the
+// account is theirs, before a change that would let someone else keep it:
+// how it is reached, where its password reset goes, a token that outlives
+// the session (ADR-0229). An account with a password gives it again,
+// counted as a sign-in is; one without needs a sign-in of the last ten
+// minutes. It answers a refusal itself and returns its code — throttled,
+// password or reauth — or "" when the change may go on.
+func confirmAgain(w http.ResponseWriter, r *http.Request, accounts *auth.Accounts, p auth.Principal, password string) string {
+	if accounts.HasPassword(p.User) {
+		err := accounts.ConfirmPassword(p.User, password, clientAddr(r))
+		var throttled *auth.ThrottledError
+		switch {
+		case errors.As(err, &throttled):
+			w.Header().Set("Retry-After", strconv.Itoa(int(throttled.Wait.Seconds())+1))
+			refuseCode(w, http.StatusTooManyRequests, "throttled", "too many failed attempts")
+			return "throttled"
+		case err != nil:
+			refuseCode(w, http.StatusForbidden, "password", "the password does not match")
+			return "password"
+		}
+		return ""
+	}
+	if started, ok := accounts.SessionStarted(p.Session); !ok || !signedInRecently(started, time.Now()) {
+		refuseCode(w, http.StatusForbidden, "reauth", "sign in again first: without a password this needs a sign-in of the last ten minutes")
+		return "reauth"
+	}
+	return ""
+}
+
 func refuseCode(w http.ResponseWriter, status int, code, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg, "code": code})
 }
@@ -157,29 +186,16 @@ func (h oidcHandlers) beginLink(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Password string `json:"password"`
-	}
+	var req beginLinkRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return
 	}
 	accounts := h.d.DB.Accounts
-	if accounts.HasPassword(p.User) {
-		err := accounts.ConfirmPassword(p.User, req.Password, clientAddr(r))
-		var throttled *auth.ThrottledError
-		switch {
-		case errors.As(err, &throttled):
-			w.Header().Set("Retry-After", strconv.Itoa(int(throttled.Wait.Seconds())+1))
-			refuseCode(w, http.StatusTooManyRequests, "throttled", "too many failed attempts")
-			return
-		case err != nil:
+	if reason := confirmAgain(w, r, accounts, p, req.Password); reason != "" {
+		if reason == "password" {
 			h.audit(audit.Entry{Event: audit.IdentityLinkRefused, Actor: string(p.User), Addr: clientAddr(r), Detail: map[string]string{"provider": prov.ID(), "reason": "password"}})
-			refuseCode(w, http.StatusForbidden, "password", "the password does not match")
-			return
 		}
-	} else if started, ok := accounts.SessionStarted(p.Session); !ok || !signedInRecently(started, time.Now()) {
-		refuseCode(w, http.StatusForbidden, "reauth", "sign in again first: linking without a password needs a sign-in of the last ten minutes")
 		return
 	}
 	if h.linkedAt(p.User, prov) {

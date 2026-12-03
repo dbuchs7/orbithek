@@ -183,8 +183,18 @@ func (p *Provider) Begin(ctx context.Context) (authURL, state string, err error)
 			delete(p.pending, k)
 		}
 	}
-	if len(p.pending) >= budget.Get().SSOPending {
-		return "", "", fmt.Errorf("sso: too many logins in progress")
+	// Anyone may begin a login, so the logins in progress can be filled
+	// from outside. Refusing a new one then would keep everyone out for as
+	// long as the ones begun may take; the oldest gives way instead, the
+	// one least likely to still be completed.
+	for len(p.pending) >= max(budget.Get().SSOPending, 1) {
+		oldest, at := "", time.Time{}
+		for k, f := range p.pending {
+			if oldest == "" || f.expires.Before(at) {
+				oldest, at = k, f.expires
+			}
+		}
+		delete(p.pending, oldest)
 	}
 	state, nonce, verifier := random(), random(), oauth2.GenerateVerifier()
 	p.pending[state] = flow{nonce: nonce, verifier: verifier, expires: now.Add(FlowLifetime)}

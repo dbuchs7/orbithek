@@ -28,6 +28,8 @@ func TestMetricsAreForAdministratorsAndScrapers(t *testing.T) {
 		`ot_search_duration_seconds_count 1`,
 		`ot_storage_bytes{file="events.wal"}`,
 		`ot_live_sessions 0`,
+		`ot_whiteboard_sessions 0`,
+		`ot_whiteboard_clients 0`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s", want)
@@ -37,7 +39,7 @@ func TestMetricsAreForAdministratorsAndScrapers(t *testing.T) {
 	// Only administrators make metrics tokens, and such a token reads the
 	// metrics and nothing else.
 	w.bert.expect("POST", "/api/tokens", `{"name":"scraper","scope":"metrics","days":30}`, http.StatusForbidden)
-	tok := w.admin.expect("POST", "/api/tokens", `{"name":"scraper","scope":"metrics","days":30}`, http.StatusCreated)
+	tok := w.admin.expect("POST", "/api/tokens", `{"password":"`+adminPassword+`","name":"scraper","scope":"metrics","days":30}`, http.StatusCreated)
 	scraper := &client{t: t, h: w.admin.h, bearer: tok["secret"].(string)}
 	if rec := scraper.do("GET", "/metrics", ""); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "ot_build_info") {
 		t.Fatalf("scraper: %d", rec.Code)

@@ -5,7 +5,7 @@ This file follows the [agents.md](https://agents.md) convention;
 [`CLAUDE.md`](CLAUDE.md) points here.
 It is the single source of truth for how agents work in this repository — do not duplicate its guidance elsewhere.
 
-> **Read this whole file before writing anything.** The project is at its very beginning: the decisions recorded now shape every later line of code.
+> **Read this whole file before writing anything.** The decisions recorded in the ADRs shape every line of code; what is built on them is described below.
 
 ---
 
@@ -16,8 +16,8 @@ Orbithek (called wikiwikibangbang until ADR-0153) is an open-source application 
 The core idea is recorded in [ADR-0001](docs/adr/0001-unified-item-data-model.md): every piece of user-generated content is a typed **item** with properties, an optional document body, an optional workflow and typed relations.
 Pages and issues are item *types*, not separate systems.
 
-**Current state:** early prototype.
-Besides the project's self-checks (ADR consistency, DCO rule) the module holds two prototype packages: `internal/item`, the item model with lifecycle and permissions (ADR-0001, ADR-0020 to ADR-0022), and `internal/migrate`, the import engine (ADR-0023).
+**Current state:** beta — usable and in use, released as 0.x versions; interfaces and formats may still change between releases.
+The core of the module is `internal/item`, the item model with lifecycle and permissions (ADR-0001, ADR-0020 to ADR-0022); `internal/migrate` is the import engine (ADR-0023); the project's self-checks (ADR consistency, DCO rule) live beside them.
 The item store persists to an event log on disk (`internal/wal`, `internal/storage`; ADR-0008, ADR-0025): every command is fsynced before it takes effect, and startup replays the log.
 Item content is encrypted with a key per item; purge and redaction destroy the key (ADR-0026).
 Authentication exists (`internal/auth`; ADR-0013, ADR-0027): local accounts, sessions and API tokens;
@@ -25,9 +25,11 @@ the first start creates an administrator; security events go to a persisted audi
 OpenID Connect single sign-on is optional (ADR-0030);
 administrators decide whether a first sign-in creates an account or only identities linked to an account sign in (`site.SignIn`), and a person links their existing account to an identity at a configured provider after giving the password again, which administrators may remove (`IdentityLinked`, `IdentityUnlinked`, `/api/me/identities`, `assets/identities.js`); a linked Google account offers its calendars, connected with Google proposing that account (`login_hint`, `linked=1`; ADR-0229).
 The single binary `cmd/orbithek` opens the data directory and serves the web UI, a liveness probe, the authentication API and the item API (ADR-0028, described at `/api/openapi.json`);
+a route that names the Go types of its request and response (`Route.Request`, `Route.Response`) has their schemas in that description, derived from the types (`internal/server/schema.go`, ADR-0011) — name them when adding or changing a route, so the description grows with the code: the tests of `internal/server` hold every exchange they make against these types, and fail a route that takes or answers JSON without naming them (ADR-0282);
 it is released for every common platform and as a container image (ADR-0024).
 A buildless web UI (`internal/web`, ADR-0031) runs on top of the API;
 bodies are edited with ProseMirror, vendored as one pre-built bundle (ADR-0032);
+a list holds lists: a list item or a task stands `Block.Indent` levels below the first level of its list, 0 to `MaxListIndent`, an item belonging to the nearest item before it of a lower level (codec version 76, `indent` in the API and MCP); Tab and Shift+Tab move the chosen items a level (`indentList`, `indentedBy` in `assets/editor.js`), numbered items count by level with CSS counters, and Markdown in the browser and on the server, imported pages, and the PDF, Markdown and Word exports keep the levels (proposed, ADR-0271);
 Markdown pasted or inserted through a dialog becomes blocks of the body in the browser, a table's cells keeping their formats (ADR-0214), never stored as Markdown (`assets/markdown.js`, proposed, ADR-0133);
 a table is copied as an HTML table carrying its block in `data-pm-table`, taken back whole when its cells show the same text, and a table pasted from elsewhere is read from its cells with their formats and column widths (`tableDOM`, `tableFromDOM` in `assets/tableparts.js`, proposed, ADR-0236);
 chosen cells — dragged across, or whole rows, columns or all — are formatted and coloured together, copied, cut and emptied, and cells pasted into a chosen or edited cell fill the table from there, growing it (`subTable`, `pasteCells`, `gridFromText`, ADR-0236);
@@ -64,7 +66,12 @@ removing the last block that plays a file asks whether to delete the file too, a
 Word names it, PDF plays it, Markdown links it (proposed, ADR-0224).
 A video is a slide that plays from the presentation's state (`playing`), with sound in the presentation window only and neither zoom nor laser;
 Google Photos (`=dv`, poster `=w1600-h1600`) and shared iCloud albums (largest video derivative, poster frame as poster) bring videos within `VideoBytes` (ADR-0192).
+A person puts their spaces in an order of their own, kept with the account (`SpaceOrderSet` in the accounts journal, `Accounts.SetSpaceOrder`, `PUT /api/me/spaces/order`, keys of spaces one holds no role in left out); `GET /api/spaces` lists the spaces in it, the others after them, so every choice of a space follows; favourites stay first (ADR-0145), and a tile or row of the overview is dragged, or moved with Ctrl+Shift and an arrow key, among those of its kind (`orderedSpaces` in `assets/spaceorder.js`; not offered over MCP; proposed, ADR-0268).
+Anyone signed in asks for a room while administrators allow it (`site.Access.SpaceRequests`): a request is a system object of the item journal, never an item — `SpaceRequested`, `SpaceRequestApproved`, `SpaceRequestRejected`, `SpaceRequestWithdrawn` with the field `request` (codec version 77) — whose key is checked for its form only (D10); approving records the approval, `SpaceCreated` and `RoleGranted` in one batch (`Store.ApproveSpaceRequest`), waiting requests are bounded per account and in all (`SpaceRequestsPerAccount`, `SpaceRequests`), and `RevokeAll` withdraws a deleted account's waiting requests (`internal/item/spacerequests.go`, `/api/space-requests`, MCP `request_space` and `list_space_requests`, `spaceRequestsCard` and `spaceRequestsBox` in `assets/app.js`; ADR-0286).
+The requester is told of the decision: `SpaceRequestApproved` and `SpaceRequestRejected` become a notification of the request's requester, with no item and no actor, derived in `Session.scan` before events without an item are left out (`spaceRequestAlert`), so the bell, the unread count and the digest carry it (`notificationRow` in `assets/app.js`; ADR-0289).
+A new request tells the installation's administrators the same way: `SpaceRequested` becomes a notification of whoever holds the system role `admin`, but the requester and accounts made after it, naming the requester as actor and linking the administration (`spaceRequestAlert`; ADR-0290).
 A collection is deleted from the album alone, into the trash (ADR-0193).
+The mouse resting on a picture of the album for `PREVIEW_DELAY` shows it larger beside its card, from the thumbnail of 1600 pixels, placed by `placePreview`; for a mouse only, and gone when the pointer leaves, a key is typed or the page scrolls (`assets/hoverpreview.js`).
 A folder is moved from the album with what it holds, into a folder or to the top of a room, by the item's move: *Move folder* offers the places (`folderTargets`), and a folder is dragged onto a folder or the trail (`folderDrop` in `assets/photoparts.js`);
 into another room after a warning (ADR-0200).
 A folder or collection keeps an order of its slides set by hand, the first versions of its stacks (`Item.PictureOrder`, `PicturesOrdered` in the field `order`, not sealed, codec version 52): whoever may edit it moves pictures before another or to the end (`PUT /api/album/order/{ref}`, cleared with `DELETE`, `Session.PlacePictures`), stacks a caller does not read keeping their places;
@@ -97,6 +104,8 @@ Pictures are added where one is: files chosen, dropped or pasted go into the ope
 a change shows the album again as far as it was shown (`assets/album.js`, ADR-0187). A collection keeps the folder its new pictures go into, for everyone who adds to it: an optional `folder` item field its type gains as its next version when first set (`PUT /api/album/collections/{ref}/folder`, ADR-0221).
 Administrators set the corporate design (logo, colours, background, fonts, own stylesheet), kept in `site.wal` (`internal/site`, ADR-0052).
 Full-text search scans the in-memory state through the permission check (ADR-0033).
+An item changes its type and stays the item: one event names the new type, the properties it holds from then on — the values the new type's fields of the same name and kind take, and those given — and its state, which is kept: a state the new workflow lacks refuses the change (`RetypePlan.StateMissing`, ADR-0273), and an item without a state begins the new workflow at its first; the types the server gives a meaning (`keptTypes`) and managed, linked and access-request items keep theirs (`ItemRetyped`, codec version 75, `Session.PlanRetype`, `Session.Retype`, `POST /api/items/{ref}/type/plan`, `PUT /api/items/{ref}/type`, MCP `plan_type_change` and `change_type`, `retypeForm` in `assets/app.js`; proposed, ADR-0267).
+Its comparison folds case, `ß` as `ss` and, for the Latin letters, a diacritic to its base letter (`appendFold`), as the browser's filter does; lists' filters and the query language's comparisons follow (proposed, ADR-0265).
 A search also finds an item by its creator's username, derived from the log, never by a mail address or the display name (`Query.Names`, `itemHandlers.usernames`); the search at the top suggests the people who made readable items, and choosing one opens the query `creator = "…"` (`GET /api/people`, `Session.Creators`, ADR-0263).
 Since ADR-draft-search-and-starmap-find-items-by-their-contributors it finds an item by the username of anyone who made or changed it, as the query field `contributor` counts them (`Store.eachContributor`, `Store.peopleWords`); the people suggested are counted by what they made or changed (`Session.Contributors`) and lead to `contributor = "…"`, and a starmap node also carries the others who changed it (`StarNode.Contributors`).
 A search field is placed in a text as a block of the kind `search` (codec version 73) that keeps what it searches — a room (`Space`, none for the item's own) or, by `Scope` `page`, `tree` or `below`, a page alone, the page with every page below it or the pages below it only (`Ref`, none for the item itself, mentioned so it stays) — and no item; `GET /api/search` narrows to a page with `within` and `scope` (`Query.Within`, `Query.Scope`), every reader's browser shows the hits below the field, the reader may choose another scope that is not kept, and exports name the field (`assets/searchblock.js`, `assets/searchparts.js`, `export.SearchName`, ADR-0264).
@@ -127,6 +136,8 @@ AI agents reach the API through an MCP adapter, at `POST /mcp` or as the stdio c
 Hosted assistants such as Claude connect with OAuth: the MCP endpoint is a resource server and the server its own authorization server;
 an administrator registers the assistant on the *AI access* page, each person approves it and may withdraw the approval, and its tokens count on `/mcp` only (ADR-0068).
 Administrators delete a space in two steps: into the trash, where it is out of everyone's sight and can be restored, then for good, which leaves tombstones and keeps the key taken (ADR-0069).
+A room's trash lists the readable items the trash started from, newest first, with who trashed each and when, and restores or purges them (`Session.TrashOf`, `GET /api/spaces/{space}/trash`, `#/trash/{space}`; not offered over MCP; ADR-0021).
+The trash keeps items for a period administrators set, off until they do (`site.TrashRetention`, `TrashRetentionSet` in `site.wal`, 7 to 3650 days): while it is automatic the server purges every day at 04:00, as the actor `trash`, the trash roots older than the period with what was trashed with them, at most 500 a run, items of a room in the trash left alone (`Store.Overdue`, `Store.EmptyTrash`, `server.EmptyTrash`, `GET`/`PUT /api/trash/retention`, `…/preview`, `…/run`, audit `trash.retention.change` and `trash.empty`); a room's trash says until when each entry is kept; not offered over MCP (proposed, ADR-0270).
 Pages export as Word documents (`internal/export`, pure Go) and print as PDF;
 tables of pages and lists of items export as CSV (ADR-0071); pages also export as Markdown, with their pictures in a ZIP archive, and agents read a page as Markdown over MCP (proposed, ADR-0131).
 A type can carry catalog rules — url fields, unique and recommended fields, a periodic review with an owner — so a catalog kept in step with another system by agents or a synchronisation stays free of duplicates and has someone who answers for each entry;
@@ -183,7 +194,8 @@ each person connects their account to an engine by OAuth under *Account* (`inter
 each open linked item is read and edited by the connected people whose own task list at the engine holds its task, read with their grant every two minutes;
 its page and the task dialog (`assets/taskdialog.js`) take it on, give it back and complete it at the engine with its form, and a card moved to a finished state opens the dialog;
 with `OT_ENGINE_<ID>_EVENTS_TOKEN` the rounds follow the engine's feed of task facts, so a cancelled task is told from a completed one, its cursor in `taskcursors.json`, not backed up;
-boards and pages say when an engine was last read; a task list in a text selects its tasks by a label or by a query (block field `Query`, codec version 37) (proposed, partial, ADR-0151).
+boards and pages say when an engine was last read; a task list in a text selects its tasks by a label or by a query (block field `Query`, codec version 37);
+a rule may put who holds a task into a user field of its item, the account connected to the engine under the assignee's username there (`TaskRule.HolderField`, `Runner.holders`) (proposed, partial, ADR-0151).
 An engine that offers connected systems is connected from its page with one approval at the engine: the server names itself by its client metadata document (`GET /api/engines/client-metadata`) and an Ed25519 key kept sealed in `connections.wal`, authenticates with signed assertions, and keeps the engine's system grant there under a subject no account has;
 `engine.Reader` takes every credential the environment does not set from that grant, people connect through the document — silently, on the first page of a session, where the engine approved them beforehand and they have not ended a connection themselves —, a task that leaves a list read with the grant is ended only on the engine's word, and an item whose task can no longer be followed is detached: its import event recorded again without the link, its origin kept (`Store.DetachTask`, `assets/engineconn.js`, ADR-0152).
 A query language selects items by their fields — conditions joined with AND, OR and NOT, and ORDER BY — in the view *Query*, at `GET /api/items?query=…`, in the CSV export and with the MCP tool `query_items`;
@@ -236,7 +248,7 @@ Once an administrator turns it on (`site.Calendars`, off by default), a person s
 A drawing opens as a live whiteboard at `#/whiteboard/{item}/{file}`, for up to `WhiteboardClients` (20) people and agents at once: `internal/whiteboard` holds one session per drawing, each element as Excalidraw wrote it with a lock per element and its version, the others' cursors sent ten times a second, events as server-sent events and operations as POSTs (`/api/items/{ref}/whiteboards/{file}/live`);
 the keeper's browser draws a checkpoint when the server asks and the server writes its own copy of the scene into the picture, a new version of the drawing to which the body's image blocks are pointed;
 without a browser the server writes the scene into the newest picture and marks it stale (chunk `wkSt`);
-agents read and change a whiteboard in plain terms (`get_whiteboard`, `change_whiteboard`, `create_whiteboard`), and the module *Whiteboards* lists them (`assets/whiteboard.js`, `assets/whiteboard-parts.js`, partial: the process chooser of ADR-0142 and metrics are not built yet, ADR-0169).
+agents read and change a whiteboard in plain terms (`get_whiteboard`, `change_whiteboard`, `create_whiteboard`), and the module *Whiteboards* lists them (`assets/whiteboard.js`, `assets/whiteboard-parts.js`, a process is placed on one through the dialogs of the UI around it, and `/metrics` counts the open whiteboards and who takes part; partial: a measurement with thousands of elements is open, ADR-0169).
 A whiteboard has notes, a vote whose result the ender's browser writes as a comment, a timer and a presentation that others follow frame by frame, all but the notes state of the session (ADR-0170).
 A comment may be on an element of a drawing: its anchor names the drawing's first version and the element's ID (codec version 43, `Anchor.Drawing`, `Anchor.Element`, ADR-0171).
 Every drawing of a text offers both ways in, *Open as whiteboard* and *Edit alone as a drawing* (`#/item/{key}?edit&draw={file}`), and while people are on its whiteboard with a browser the page offers to join instead;
@@ -266,6 +278,7 @@ the page shows the label's items as a view, ordered by hand and kept as item IDs
 Each person keeps a daily note per day: an item of the ready-made type `daily-note`, labelled `daily-note`, made in the room they chose once (`DailyRoomSet` in the accounts journal) and restricted to them in the same batch, one per day under concurrent requests (`Session.OpenDailyNote`, `Session.AppendToDailyNote`, `/api/daily…`, MCP `open_daily_note`);
 **Today**, Alt+Shift+D and the palette open `#/journal/<date>` (`assets/daily.js`, ADR-0205); `#/daily…` sends on to it (ADR-0249).
 A title that matches nothing after "@" or in the link dialog is offered to be created with a type and room (`assets/mentioncreate.js`, ADR-0206).
+A view reached by a link starts at the top of the page, Back and Forward return to where an entry was left, and a view drawn again at its own path — after a change, with `?edit` or `?beside=` — keeps its place (`arrival` in `assets/scrollplace.js`, `route` in `assets/app.js`, ADR-0288).
 A command palette (Ctrl+K outside a text, Ctrl+Shift+P) finds items, recent items and commands (`assets/palette.js`);
 Shift+click or *Beside* opens an item in a pane kept as `?beside=` (`assets/beside.js`);
 the side column shows an item's context — what refers to it with the sentence it stands in, items sharing its labels, daily notes naming it — within the budget `ContextEntries` (`Session.Context`, `GET /api/items/{ref}/context`, MCP `get_context`, ADR-0207).
@@ -291,6 +304,7 @@ The golden files of the current format are `internal/item/testdata/events.curren
 **Content never reaches disk in plaintext** (ADR-0026).
 Anything a user can type into an item is content: if you add such a field to an event, it belongs in `item.Event.erase` and in the sealed part of the codec (`wireContent`), and `internal/storage` must show it does not appear in the event file.
 `keys.wal` is as precious as `events.wal`: without it all content is lost.
+A master key protects `keys.wal` at rest: with `OT_MASTER_KEY` or `OT_MASTER_KEY_FILE` (32 bytes in base64 or hexadecimal) each item's key is stored wrapped under it (AES-256-GCM, bound to the item's ID; `keyRecord.Wrapped`, `Master` naming the key by a hash), the first start writes every key again under it, a data directory protected so does not open without it (`storage.ErrMasterKey`), and `OT_MASTER_KEY_PREVIOUS` replaces the key or, alone, takes it off; `orbithek master-key` makes one; nothing of it is in the data directory or a backup, and a backup takes the keys along as they are inside its own encryption, so it is read with its passphrase alone and a start with a master key wraps the restored keys again (`keyring.plain`, ADR-0274; `internal/storage/masterkey.go`, `Options.Master`; proposed, ADR-0272).
 
 **Every resource budget lives in `internal/budget`** (ADR-0015).
 A new bound on what a caller can make the server hold — a size, a count, a number of sessions — is a field of `budget.Budgets`, read with `budget.Get()`, never a constant in the package that uses it.
@@ -312,17 +326,20 @@ Offering a new route as a tool is a decision: destructive, permission-changing a
 Write `t("area.key", { name })` and add the key to `internal/web/static/assets/locales/en.js`, the source;
 add the German text to `de.js` in the same change, in Swiss spelling (ss, never ß).
 Keys are literals so the tests can find them.
+One action has one name wherever it appears, and a test holds the catalogue to it:
+*Sign in* and *Sign out* (never "log in"); *Assign to me* for taking an item on; *Move to trash* for what can be restored, *Delete* only for what is gone for good; one *Cancel*, `common.cancel`.
 Content (titles, type, field and state names) is not translated.
 A change to what people see or can do updates the user manual, `internal/web/static/assets/manual/en.md` and `de.md`, in the same change;
 both keep the same outline of headings (ADR-0183).
 Two checks hold changes to this (ADR-0185).
 A test fails when a manual names in bold a label its catalogue does not have: rename the label in the manual as the UI now calls it, or list bold text that is no label (a key, a symbol, a concept) in `internal/web/manual_terms.txt` with a reason.
 On pull requests, the job `Manual (user-visible changes)` fails, and so blocks the merge, when catalogue values, routes, views or UI modules are added or changed and not every manual is: update the manuals, or write a line of its own `Manual: not needed — <reason>` into the pull request description.
-The same job fails when a pull request changes what a picture of the manual shows, as `internal/web/static/assets/manual/img/sources.txt` names it (a file, a function `app.js#homeView` or a key prefix `key:shop.setup`), and not the picture in every language: take the pictures again with the two commands below or the workflow *Manual pictures* on GitHub, or write a line of its own `Pictures: not needed — <reason>`; a new picture gets a line in `sources.txt`, and a test fails when a line names what has gone (ADR-0254).
+The same job fails when a pull request changes what a picture of the manual shows, as `internal/web/static/assets/manual/img/sources.txt` names it (a file, a function `app.js#homeView` or a key prefix `key:calendar.`), and not the picture in every language: take the pictures again with the two commands below or the workflow *Manual pictures* on GitHub, or write a line of its own `Pictures: not needed — <reason>`; a new picture gets a line in `sources.txt`, and a test fails when a line names what has gone (ADR-0254).
 
 **UI code never turns a string into markup or code** (ADR-0014, ADR-0031).
 Create elements with `h()` from `internal/web/static/assets/dom.js`;
 `TestNoMarkupFromStrings` forbids `innerHTML` and its relatives.
+The UI asks a question, has a line typed and says what needs no answer through `assets/dialogs.js` (`askConfirm`, `askText`, `tell`), one dialog of one look and behaviour; `TestTheUIAsksInItsOwnDialogs` forbids the browser's `confirm`, `prompt` and `alert`.
 A UI change that adds a flow extends `e2e/smoke.cjs`.
 
 **The product ships as one binary** (ADR-0009, ADR-0024): pure Go, no CGO, web assets embedded with `go:embed`, cross-compiled for every release platform.
@@ -465,6 +482,7 @@ AGENTS.md          this guide (canonical)
 CLAUDE.md          pointer to this guide for Claude agents
 LICENSE            AGPL-3.0-only (ADR-0002)
 THIRD_PARTY_NOTICES.md licenses of the modules in the binary; shipped with every release
+CHANGELOG.md      what changes from release to release, for those who use and run it (ADR-0269)
 README.md          what the project is and how to run it
 SECURITY.md        how to report a vulnerability privately
 go.mod             module github.com/dbuchs7/orbithek
@@ -498,7 +516,6 @@ internal/connector/ connectors that keep catalog spaces in step with sources suc
 internal/noteimport/ imports ZIP archives of notes into a room: folders of Markdown notes and workspace exports of Markdown and CSV, through the room administrator's session (ADR-0211)
 internal/engine/   reads processes from process engines (atlas): newest versions, BPMN models, operations as counts (ADR-0129); forms with their schemas and decisions with their DMN models (ADR-0144); the architecture sketches of releases as SVG pictures (ADR-0146); the forms of a process's steps, public start links and starts through them without the credential (ADR-0148); the open user tasks, with a credential of their own (ADR-0151)
 internal/tasklink/ keeps linked tasks in step with the engines' open user tasks, by the rules set per engine (ADR-0151)
-internal/shopcat/  writes a catalogue maintained as items — a shop-catalogue and the shop-product items below it — as the catalogue document a process engine imports (ADR-0251)
 internal/markdown/  converts Markdown into the block document: goldmark parses, its own walker makes every block and mark (ADR-0138)
 internal/wordtemplate/ reads Word templates, checks and cleans them, writes documents into them and frames pages as them for the reading view (ADR-0167)
 internal/gitrepo/   reads files and folders of Git repositories through the public APIs of GitHub, GitLab, Bitbucket, Gitea and Forgejo (ADR-0138)
@@ -514,8 +531,8 @@ internal/web/jstest/  unit tests of UI modules that run without a browser, such 
 internal/web/vendor/  pinned npm packages and build.sh for static/vendor/prosemirror.js (ADR-0032), excalidraw.js (ADR-0053) and bpmn-viewer.js and bpmn-modeler.js (ADR-0129), form-viewer.js and dmn-viewer.js (ADR-0144), and palettes.mjs for the drawing palettes (ADR-0117), and pdf.js and pdf.worker.js with their fonts, character maps and image decoders in pdfjs/ (ADR-0210); only needed to update them
 internal/dco/      DCO sign-off rules (humans only), with tests
 internal/manualcheck/ rules of the manual check: what changes what people see, and what answers it (ADR-0185); which pictures of the manual a change makes stale (pictures.go)
-internal/item/     prototype of the unified item model (ADR-0001), event-sourced, versioned event codec
-internal/migrate/  prototype of the Jira/Confluence import engine (ADR-0023)
+internal/item/     the unified item model (ADR-0001), event-sourced, versioned event codec
+internal/migrate/  the Jira/Confluence import engine (ADR-0023)
 internal/repoconfig/ tests keeping ruleset, CI workflow and release matrix consistent
 internal/settingsdrift/ comparison of recorded and live GitHub settings (ADR-0003)
 e2e/               browser smoke test of the UI (Playwright; test tool only, not part of the build)
@@ -546,6 +563,10 @@ Update this section whenever a top-level directory is added.
    - Present the strongest form of every rejected option before rejecting it, and list what the decision could not settle under *Open questions*.
 6. **Keep changes small and focused.** One concern per pull request;
    no drive-by refactoring.
+7. **Say what changes in [`CHANGELOG.md`](CHANGELOG.md).** A pull request that changes what people or operators see or rely on adds one line under *Unreleased*, beneath `Security`, `Added`, `Changed`, `Fixed` or `Removed`: what changes for them, in the product's own terms, with the decision record if there is one, and a change of an interface marked in bold (`**API:**`).
+   Refactoring, tests and records without an effect need none.
+   The job `Manual (user-visible changes)` holds a pull request to it: one that changes what ships — a Go file under `cmd/orbithek/` or `internal/` that is no test, a file under `internal/web/static/`, `Dockerfile` or `compose.yaml` — changes `CHANGELOG.md`, or its description holds a line of its own `Changelog: not needed — <reason>` (ADR-0275).
+   Heading *Unreleased* with a version is part of cutting a release and the maintainer's (ADR-0269).
 
 ## Parallel pull requests and merge conflicts
 

@@ -298,7 +298,7 @@ func TestGoogleNotSetUp(t *testing.T) {
 	if got := w.admin.expect("GET", "/api/settings/calendars", "", http.StatusOK); got["google"] != false || got["googleRedirect"] != "" {
 		t.Fatalf("settings: %v", got)
 	}
-	tok := w.bert.expect("POST", "/api/tokens", `{"name":"t","scope":"read","days":1}`, http.StatusCreated)
+	tok := w.bert.expect("POST", "/api/tokens", `{"password":"bert's password","name":"t","scope":"read","days":1}`, http.StatusCreated)
 	api := &client{t: t, h: w.bert.h, bearer: tok["secret"].(string)}
 	api.expect("GET", "/api/me/calendar-accounts/google/connect", "", http.StatusForbidden)
 	c := CalendarClient(func(string) string { return "" })

@@ -3,6 +3,7 @@
 // than the UI. A drawing is stored as a PNG attachment of its item that
 // carries its scene; its name ends in DRAWING, which marks it for editing.
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t, language } from "./i18n.js";
 
 export const DRAWING = ".drawing.png";
@@ -28,21 +29,13 @@ export function openDrawing(scene = null, store = async (png) => png, process = 
     const frame = h("iframe", { src: "/draw", title: t("draw.title"), class: "drawing-frame" });
     const status = h("span", { class: "error", role: "status" });
     const save = h("button", { type: "button", class: "primary", text: t("draw.save"), disabled: true });
-    const cancel = h("button", { type: "button", text: t("draw.cancel") });
+    const cancel = h("button", { type: "button", text: t("common.cancel") });
     const dialog = h("dialog", { class: "drawing", "aria-label": t("draw.title") },
       h("div", { class: "drawing-bar" }, h("strong", { text: t("draw.title") }), status, cancel, save), frame);
-    let done = false;
     // Going back, as a phone's back button does, leaves the drawing too.
     const leave = () => finish(null);
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      window.removeEventListener("message", onMessage);
-      window.removeEventListener("hashchange", leave);
-      dialog.close();
-      dialog.remove();
-      resolve(result);
-    };
+    let leaveDialog = () => {};
+    const finish = (result) => leaveDialog(result);
     const onMessage = (e) => {
       if (e.origin !== origin || e.source !== frame.contentWindow || !e.data) return;
       if (e.data.type === "ready") {
@@ -85,7 +78,10 @@ export function openDrawing(scene = null, store = async (png) => png, process = 
     // Escape belongs to the drawing (it ends a tool); the dialog closes by
     // its buttons only.
     dialog.addEventListener("cancel", (e) => e.preventDefault());
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (result) => {
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("hashchange", leave);
+      resolve(result ?? null);
+    } });
   });
 }

@@ -15,7 +15,7 @@ import (
 func userLifecycleRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodPut, Pattern: "/api/users/{id}/suspended", Summary: "Suspend an account, ending its sessions and refusing every way in, or reactivate it: suspended (administrators; not one's own account, not the last administrator)", Handler: http.HandlerFunc(h.setSuspended)},
+		{Method: http.MethodPut, Pattern: "/api/users/{id}/suspended", Summary: "Suspend an account, ending its sessions and refusing every way in, or reactivate it: suspended (administrators; not one's own account, not the last administrator)", Handler: http.HandlerFunc(h.setSuspended), Request: setSuspendedRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/users/{id}", Summary: "Delete an account for good: its roles, memberships, credentials and personal data go, its ID stays as deleted (administrators; not one's own account, not the last administrator)", Handler: http.HandlerFunc(h.deleteUser)},
 	}
 }
@@ -80,9 +80,7 @@ func (h authHandlers) otherAdminSignsIn(s *item.Store, principal auth.UserID) bo
 func (h authHandlers) setSuspended(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
 	target := auth.UserID(r.PathValue("id"))
-	var req struct {
-		Suspended *bool `json:"suspended"`
-	}
+	var req setSuspendedRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return
@@ -111,6 +109,7 @@ func (h authHandlers) setSuspended(w http.ResponseWriter, r *http.Request) {
 	event := audit.UserReactivated
 	if *req.Suspended {
 		event = audit.UserSuspended
+		h.endStreams()
 	}
 	h.record(audit.Entry{Event: event, Actor: string(p.User), Addr: clientAddr(r), Subject: string(target)})
 	w.WriteHeader(http.StatusNoContent)
@@ -137,6 +136,12 @@ func (h authHandlers) deleteUser(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		err = h.d.DB.Accounts.Delete(target)
 	}
+	if err == nil {
+		// A role or membership granted between the two steps, while the
+		// account still stood, is taken back too: from here on nothing
+		// is granted to the ID any more.
+		err = h.d.DB.Write(func(s *item.Store) error { return s.RevokeAll(string(p.User), string(target)) })
+	}
 	switch {
 	case refused(w, err):
 		return
@@ -150,7 +155,20 @@ func (h authHandlers) deleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 	h.record(audit.Entry{Event: audit.UserDeleted, Actor: string(p.User), Addr: clientAddr(r), Subject: string(target),
 		Detail: map[string]string{"username": username}})
+	h.endStreams()
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// endStreams has the live sessions look again at who may follow them, so
+// that the open streams of an account just suspended or deleted end now
+// and not when something else next changes (ADR-0262).
+func (h authHandlers) endStreams() {
+	if h.d.Collab != nil {
+		h.d.Collab.Revalidate()
+	}
+	if h.d.Whiteboards != nil {
+		h.d.Whiteboards.Revalidate()
+	}
 }
 
 // endOutsideTheAccounts ends what a deleted account keeps outside the

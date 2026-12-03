@@ -307,9 +307,10 @@ func (r *jiraReader) readIssues(ctx context.Context, project string) ([]SrcIssue
 	req := struct {
 		JQL           string   `json:"jql"`
 		Fields        []string `json:"fields"`
+		Expand        string   `json:"expand,omitempty"`
 		MaxResults    int      `json:"maxResults"`
 		NextPageToken string   `json:"nextPageToken,omitempty"`
-	}{JQL: fmt.Sprintf("project = %q ORDER BY created ASC", project), Fields: []string{"*all"}, MaxResults: issueLimit}
+	}{JQL: fmt.Sprintf("project = %q ORDER BY created ASC", project), Fields: []string{"*all"}, Expand: "changelog", MaxResults: issueLimit}
 	for {
 		var page struct {
 			Issues        []json.RawMessage `json:"issues"`
@@ -319,8 +320,15 @@ func (r *jiraReader) readIssues(ctx context.Context, project string) ([]SrcIssue
 			return out, err
 		}
 		for _, raw := range page.Issues {
+			if key, level := securityLevel(raw); level != "" {
+				r.problem("jira "+key, "it is under the security level %q in the source, which says who reads it there; it is not imported", level)
+				continue
+			}
 			is, err := r.issue(project, raw)
 			if err != nil {
+				return out, err
+			}
+			if err := r.said(ctx, &is, raw); err != nil {
 				return out, err
 			}
 			out = append(out, is)
@@ -330,6 +338,33 @@ func (r *jiraReader) readIssues(ctx context.Context, project string) ([]SrcIssue
 		}
 		req.NextPageToken = page.NextPageToken
 	}
+}
+
+// securityLevel is the security level an issue is under in the source, with
+// the issue's key, or empty. A level says who of a project's readers reads
+// the issue; the import cannot tell who that is here, and an item it wrote
+// would be read by everyone who reads its space, so such an issue is left
+// out (ADR-0280).
+func securityLevel(raw json.RawMessage) (key, level string) {
+	var is struct {
+		Key    string `json:"key"`
+		Fields struct {
+			Security *struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"security"`
+		} `json:"fields"`
+	}
+	if json.Unmarshal(raw, &is) != nil || is.Fields.Security == nil {
+		return is.Key, ""
+	}
+	if is.Fields.Security.Name != "" {
+		return is.Key, is.Fields.Security.Name
+	}
+	if is.Fields.Security.ID != "" {
+		return is.Key, is.Fields.Security.ID
+	}
+	return is.Key, "unnamed"
 }
 
 func (r *jiraReader) issue(project string, raw json.RawMessage) (SrcIssue, error) {
@@ -530,3 +565,161 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 func unixDate(sec int64) string { return time.Unix(sec, 0).UTC().Format("2006-01-02") }
+
+// jiraTime reads a time as Jira writes it, with a zone without a colon.
+func jiraTime(s string) time.Time {
+	for _, layout := range []string{"2006-01-02T15:04:05.000-0700", time.RFC3339Nano} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t.UTC()
+		}
+	}
+	return time.Time{}
+}
+
+type jiraAuthor struct {
+	AccountID   string `json:"accountId"`
+	DisplayName string `json:"displayName"`
+}
+
+type jiraComment struct {
+	ID      string          `json:"id"`
+	Author  jiraAuthor      `json:"author"`
+	Created string          `json:"created"`
+	Body    json.RawMessage `json:"body"`
+	// Visibility names the role or group a comment is restricted to, and
+	// JSDPublic is false for an internal note of a service project. Both
+	// are absent on a comment everyone who reads the issue reads.
+	Visibility *struct {
+		Type  string `json:"type"`
+		Value string `json:"value"`
+	} `json:"visibility"`
+	JSDPublic *bool `json:"jsdPublic"`
+}
+
+// restricted tells why not everyone who reads the issue reads the comment,
+// or is empty. An item's comments are read by all who read the item, so
+// such a comment is not imported (ADR-0280).
+func (c jiraComment) restricted() string {
+	switch {
+	case c.Visibility != nil && c.Visibility.Value != "":
+		return fmt.Sprintf("restricted to the %s %q", c.Visibility.Type, c.Visibility.Value)
+	case c.Visibility != nil:
+		return "restricted"
+	case c.JSDPublic != nil && !*c.JSDPublic:
+		return "an internal note"
+	}
+	return ""
+}
+
+type jiraHistory struct {
+	Author  jiraAuthor `json:"author"`
+	Created string     `json:"created"`
+	Items   []struct {
+		Field string `json:"field"`
+		From  string `json:"fromString"`
+		To    string `json:"toString"`
+	} `json:"items"`
+}
+
+// said reads what people said about an issue, attached to it and changed
+// on it (ADR-0280): the
+// comments and attachments in its fields and the changelog asked for with
+// it, and the pages after the first where the issue has more.
+func (r *jiraReader) said(ctx context.Context, is *SrcIssue, raw json.RawMessage) error {
+	var got struct {
+		Fields struct {
+			Comment struct {
+				Comments []jiraComment `json:"comments"`
+				Total    int           `json:"total"`
+			} `json:"comment"`
+			Attachment []struct {
+				ID       string `json:"id"`
+				Filename string `json:"filename"`
+				Size     int64  `json:"size"`
+				Content  string `json:"content"`
+			} `json:"attachment"`
+		} `json:"fields"`
+		Changelog struct {
+			Histories []jiraHistory `json:"histories"`
+			Total     int           `json:"total"`
+		} `json:"changelog"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		return fmt.Errorf("jira cloud: reading %s: %w", is.Key, err)
+	}
+	ref := "jira " + is.Key
+	comments := got.Fields.Comment.Comments
+	for len(comments) < got.Fields.Comment.Total {
+		var page struct {
+			Comments []jiraComment `json:"comments"`
+		}
+		path := fmt.Sprintf("/rest/api/3/issue/%s/comment?startAt=%d&maxResults=%d", url.PathEscape(is.ID), len(comments), issueLimit)
+		if err := r.get(ctx, path, &page); err != nil {
+			return err
+		}
+		if len(page.Comments) == 0 {
+			break
+		}
+		comments = append(comments, page.Comments...)
+	}
+	for _, c := range comments {
+		if why := c.restricted(); why != "" {
+			r.problem(ref, "comment %s is %s in the source and is not imported", c.ID, why)
+			continue
+		}
+		text, dropped := ADFText(c.Body)
+		for _, d := range dropped {
+			r.problem(ref, "comment %s holds %s, which are not imported", c.ID, d)
+		}
+		if strings.TrimSpace(text) == "" {
+			continue
+		}
+		is.Comments = append(is.Comments, SrcComment{ID: c.ID, Author: c.Author.AccountID, AuthorName: c.Author.DisplayName, Created: jiraTime(c.Created), Body: text})
+	}
+	for _, a := range got.Fields.Attachment {
+		is.Attachments = append(is.Attachments, SrcAttachment{ID: a.ID, Name: a.Filename, Size: a.Size, URL: a.Content})
+	}
+	histories := got.Changelog.Histories
+	for len(histories) < got.Changelog.Total {
+		var page struct {
+			Values []jiraHistory `json:"values"`
+		}
+		path := fmt.Sprintf("/rest/api/3/issue/%s/changelog?startAt=%d&maxResults=%d", url.PathEscape(is.ID), len(histories), issueLimit)
+		if err := r.get(ctx, path, &page); err != nil {
+			return err
+		}
+		if len(page.Values) == 0 {
+			break
+		}
+		histories = append(histories, page.Values...)
+	}
+	for _, h := range histories {
+		for _, it := range h.Items {
+			what := it.Field + ": changed"
+			if historyValues[strings.ToLower(it.Field)] {
+				what = fmt.Sprintf("%s: %s → %s", it.Field, orNothing(it.From), orNothing(it.To))
+			}
+			is.History = append(is.History, SrcChange{At: jiraTime(h.Created), Author: h.Author.AccountID, AuthorName: h.Author.DisplayName, What: what})
+		}
+	}
+	slices.SortStableFunc(is.History, func(a, b SrcChange) int { return a.At.Compare(b.At) })
+	return nil
+}
+
+// historyValues are the fields whose earlier and later values the history
+// of an issue tells: the ones that say where the issue stood, each a name
+// out of a list. Of any other field it tells that it changed and no more —
+// a text someone removed, or a field the import does not bring, would
+// otherwise be kept for everyone who reads the item (ADR-0280).
+var historyValues = map[string]bool{
+	"status": true, "resolution": true, "priority": true, "issuetype": true, "assignee": true,
+	"labels": true, "fix version": true, "component": true, "sprint": true, "duedate": true,
+}
+
+// orNothing names an empty value of a changed field.
+func orNothing(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "(empty)"
+	}
+	return s
+}

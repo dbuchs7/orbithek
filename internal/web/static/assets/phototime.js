@@ -4,6 +4,7 @@
 // and writes it into every file it gives out; the parts that need no
 // browser are in photoparts.js.
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 import { OFFSETS, shiftMinutes, takenValue } from "./photoparts.js";
 
@@ -47,14 +48,8 @@ export function askTime(count) {
           shift.hidden = m !== "shift";
           error.hidden = true;
         } })));
-    let done = false;
-    const finish = (value) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(value);
-    };
+    let leave = () => {};
+    const finish = (value) => leave(value);
     const ok = h("button", { type: "button", class: "primary", id: "album-time-ok", text: t("photos.timeApply"), onclick: () => {
       if (mode === "set") {
         const v = set.value();
@@ -76,8 +71,6 @@ export function askTime(count) {
         h("p", { class: "muted", text: t("photos.timeFor", { n: count }) }), modes, set.element, shift, error,
         h("p", { class: "muted", text: t("photos.timeFiles") }),
         h("div", { class: "actions-row" }, ok)));
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
   });
 }

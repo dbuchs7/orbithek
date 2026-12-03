@@ -1,8 +1,11 @@
 // The UI shell (ADR-0009, ADR-0031): hash routes, one view per route, all
 // data through the HTTP API. Plain ES modules, no build step.
-import { api, get, post, put, del, download, upload, ApiError } from "./api.js";
-import { h, mount, when } from "./dom.js";
+import { api, get, post, put, del, download, upload, ApiError, setNamer } from "./api.js";
+import { day, h, mount, when } from "./dom.js";
+import { orderedSpaces } from "./spaceorder.js";
+import { arrival, places } from "./scrollplace.js";
 import { createEditor, isSafeLink, setSecretClass, setVeiledContent } from "./editor.js";
+import { drawingProcesses } from "./bpmn.js";
 import { protectChoices } from "./protect.js";
 import { liveBody, watchLive } from "./live.js";
 import { pageTree, ancestors } from "./tree.js";
@@ -46,6 +49,7 @@ import { pdfView } from "./pdfview.js";
 import { attachmentLink, isPdf, onPdf, readerHref } from "./pdfparts.js";
 import { bookmarklet, captureAddress, readCapture } from "./capture.js";
 import { captureView } from "./captureview.js";
+import { KEPT_AFTER_LOGIN, itemAddress, mailHref } from "./share.js";
 import { childDepthQuery, childHideQuery } from "./childpages.js";
 import { isWebLink, webLinkCard } from "./weblink.js";
 import { fieldInput, fieldView, isRich } from "./fields.js";
@@ -56,8 +60,7 @@ import { installPalette, rememberItem } from "./palette.js";
 import { besidePane, installBeside, openBeside } from "./beside.js";
 import { contextSection } from "./context.js";
 import { mentionCreator } from "./mentioncreate.js";
-import { shopView, catalogueCard, productCard, shopTypesCard } from "./shop.js";
-import { engineChoices } from "./shopparts.js";
+import { askConfirm, askText, tell, showDialog } from "./dialogs.js";
 
 const app = document.getElementById("app");
 const nav = document.getElementById("nav");
@@ -221,6 +224,45 @@ function exportMenu(item) {
   return menu;
 }
 
+// shareMenu offers an item's link to pass on by chat or mail: shown to
+// select, copied with one press, sent in a new mail, or handed to the
+// device's own sharing where the browser offers it. The link opens the
+// item for whoever may read it, and for nobody else
+// (ADR-0287).
+function shareMenu(item) {
+  const link = itemAddress(location, item.key || item.id);
+  const done = h("span", { class: "muted share-status", id: "share-status", role: "status" });
+  const box = h("input", { type: "text", readonly: true, value: link, id: "share-link", "aria-label": t("share.link"), onfocus: (ev) => ev.target.select() });
+  const close = (ev) => { ev.target.closest("details").open = false; };
+  const menu = h("details", { class: "export-menu share-menu", id: "item-share" },
+    h("summary", { class: "button", text: t("share.open") }),
+    h("div", { class: "export-list share-list" },
+      box,
+      h("button", { type: "button", class: "link", id: "share-copy", text: t("share.copy"), onclick: async () => {
+        // Where the clipboard cannot be written (plain HTTP, no
+        // permission), the link stays selected to copy by hand.
+        box.focus();
+        box.select();
+        try {
+          await navigator.clipboard.writeText(link);
+          done.textContent = t("share.copied");
+        } catch {
+          done.textContent = t("share.copyHint");
+        }
+      } }),
+      h("a", { href: mailHref(item.title, link), id: "share-mail", text: t("share.mail"), onclick: (ev) => close(ev) }),
+      typeof navigator.share === "function"
+        ? h("button", { type: "button", class: "link", id: "share-device", text: t("share.device"), onclick: async (ev) => {
+          close(ev);
+          // Cancelling the device's dialog is no error.
+          try { await navigator.share({ title: item.title || link, url: link }); } catch { /* not shared */ }
+        } }) : null,
+      done,
+      h("p", { class: "muted share-note", text: t("share.note") })));
+  menu.addEventListener("toggle", () => { if (!menu.open) done.textContent = ""; });
+  return menu;
+}
+
 // --- watching (ADR-0046) --------------------------------------------------------
 
 // watchButton starts or stops watching; path is the item's or space's.
@@ -244,6 +286,7 @@ function what(n) {
     case "PropertySet": return t("notif.field");
     case "Transitioned": return t("notif.state");
     case "ItemMoved": return t("notif.moved");
+    case "ItemRetyped": return t("notif.retyped");
     case "ItemTrashed": return t("notif.trashed");
     case "ItemRestored": return t("notif.restored");
     case "CommentAdded": return t("notif.commented");
@@ -256,8 +299,31 @@ function what(n) {
     case "SecretRequested": return t("notif.secretRequested");
     case "SecretGranted": return t("notif.secretGranted");
     case "SecretDeclined": return t("notif.secretDeclined");
-    default: return n.kind;
+    case "SpaceRequestApproved": return t("notif.spaceRequestApproved");
+    case "SpaceRequestRejected": return t("notif.spaceRequestRejected");
+    case "SpaceRequested": return t("notif.spaceRequested");
+    default: return eventName(n.kind);
   }
+}
+
+// spaceDecision reports a notification of the decision about one's own
+// request for a room, which names no item and no one who decided
+// (ADR-0289).
+const spaceDecision = (n) => n.kind === "SpaceRequestApproved" || n.kind === "SpaceRequestRejected";
+
+// notificationRow is one notification: who did what, a link to what it is
+// about, and when.
+function notificationRow(n) {
+  const governance = n.actor === "governance";
+  const who = spaceDecision(n) ? t("notif.administration") : governance ? t("gov.title") : person(n.actor);
+  // A new request for a room is decided in the administration
+  // (ADR-0290).
+  const target = n.kind === "SpaceRequested" ? link("#/admin", `${n.space} ${n.title}`)
+    : !spaceDecision(n) ? link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`)
+    : n.kind === "SpaceRequestApproved" ? link("#/space/" + encodeURIComponent(n.space), `${n.space} ${n.title}`)
+    : link("#/spaces", `${n.space} ${n.title}`);
+  return h("li", { class: [n.unread ? "unread" : "", governance ? "governance" : ""].join(" ").trim() },
+    h("span", { text: `${who} ${what(n)} ` }), target, h("span", { class: "muted", text: " · " + when(n.at) }));
 }
 
 // commentsView is the comment overview (ADR-0063): comments on what one
@@ -365,13 +431,7 @@ async function notificationsView() {
   };
   const add = async (page) => {
     await learnNames(page.notifications.map((n) => n.actor));
-    for (const n of page.notifications) {
-      const governance = n.actor === "governance";
-      list.append(h("li", { class: [n.unread ? "unread" : "", governance ? "governance" : ""].join(" ").trim() },
-        h("span", { text: `${governance ? t("gov.title") : person(n.actor)} ${what(n)} ` }),
-        link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`),
-        h("span", { class: "muted", text: " · " + when(n.at) })));
-    }
+    for (const n of page.notifications) list.append(notificationRow(n));
     more.replaceChildren();
     if (page.next) more.append(h("button", { text: t("common.more"), onclick: async () => add(await get(url(page.next))) }));
   };
@@ -797,10 +857,7 @@ function formDialog(title, id, fields, submit, ok = t("common.create")) {
     });
     const name = title.replace(/…$/, "");
     const d = h("dialog", { class: "note-dialog", id, "aria-label": name }, h("div", { class: "drawing-bar" }, h("strong", { text: name })), f);
-    d.addEventListener("close", () => { d.remove(); resolve(result); });
-    document.body.append(d);
-    d.showModal();
-    f.querySelector("input, select")?.focus();
+    showDialog(d, { onClose: () => resolve(result), focus: f.querySelector("input, select") });
   });
 }
 
@@ -898,7 +955,7 @@ function taskTools(item, editing) {
     const draw = () => body.replaceChildren(...[...rows].sort(order).map((it) => h("tr", { "data-f-state": it.state || "", "data-f-space": it.space },
       h("td", {}, link("#/item/" + encodeURIComponent(it.key), it.key, "key")), h("td", { text: it.title }),
       h("td", {}, it.state ? h("span", { class: "chip", text: it.state }) : ""), h("td", { text: it.space }),
-      cols.some(([k]) => k === "due") ? h("td", { class: "task-due", text: it.due }) : null,
+      cols.some(([k]) => k === "due") ? h("td", { class: "task-due", text: day(it.due) }) : null,
       cols.some(([k]) => k === "who") ? h("td", { class: "task-who", text: it.who }) : null)));
     const head = h("tr", {}, cols.map(([k, name]) => h("th", { scope: "col", "aria-sort": k === by ? (up ? "ascending" : "descending") : "none" },
       h("button", { type: "button", class: "link sort", "data-sort": k, text: name, onclick: (ev) => {
@@ -1013,7 +1070,7 @@ function attachmentsSection(path, files, live) {
           } catch (err) { status.replaceChildren(errorBox(err)); throw err; }
           route();
         } }) }) : null,
-    live ? h("button", { class: "link danger", text: t("common.delete"), onclick: () => confirm(t("att.deleteConfirm", { name: a.name }))
+    live ? h("button", { class: "link danger", text: t("common.delete"), onclick: async () => (await askConfirm(t("att.deleteConfirm", { name: a.name }), { ok: t("common.delete"), danger: true }))
       && action(() => del(`${path}/attachments/${a.id}`), status) }) : null);
   // A new whiteboard is an empty drawing at the end of the body (ADR-0169).
   const board = live ? h("button", { type: "button", id: "new-whiteboard", class: "secondary", text: t("wb.new"), onclick: () => action(async () => {
@@ -1045,14 +1102,48 @@ function attachmentsSection(path, files, live) {
 const whiteboardHref = (path, file) => `#/whiteboard/${encodeURIComponent(decodeURIComponent(path.split("/").pop()))}/${file}`;
 
 async function action(fn, status) {
+  // What the action itself sends — the field used, and the form it stands
+  // in — is not a draft to keep.
   try {
     await fn();
-    route();
+    await route();
   } catch (err) {
-    if (status) status.replaceChildren(errorBox(err));
-    else alert(err.message);
+    if (status) say(status, errorBox(err));
+    else tell(err.message);
   }
 }
+
+// say shows a message in a view's status and brings it into sight: on a
+// long page the status may stand far from the control that was used, and
+// a message nobody sees is no answer.
+function say(status, node) {
+  status.replaceChildren(node);
+  // To the middle: at an edge it would lie under the bar at the top.
+  status.scrollIntoView?.({ block: "center" });
+}
+
+// typed lists what is typed into the view's text fields and not yet sent,
+// each field named by what stays the same when the view is drawn again:
+// its ID, its form, its name, its label and its place among its like.
+function typed() {
+  const seen = new Map();
+  const out = [];
+  for (const el of app.querySelectorAll("textarea, input[type=text], input:not([type])")) {
+    const key = [el.tagName, el.id, el.form?.id || el.form?.className || "", el.name, el.getAttribute("aria-label") || ""].join("|");
+    const n = seen.get(key) || 0;
+    seen.set(key, n + 1);
+    out.push({ key: key + "|" + n, el });
+  }
+  return out;
+}
+
+// typedDrafts notes what is typed and not yet sent, but for what the
+// action itself sends: the field used, and the form it stands in.
+function typedDrafts(used = null) {
+  const sent = (el) => el === used || (used?.form && el.form === used.form);
+  return new Map(typed().filter(({ el }) => el.value && el.value !== el.defaultValue && !sent(el)).map(({ key, el }) => [key, el.value]));
+}
+
 
 // moveItem makes a transition of an item; for a linked item moved to a
 // finished state it opens the task dialog instead, as the engine decides
@@ -1096,6 +1187,9 @@ const accessActor = "access-request:";
 
 // person names a user: "you", their username, or the ID as given; the
 // access-request mechanism by the person it acted for.
+// An error names people by their usernames, not their IDs.
+setNamer((id) => (me && id === me.user.id ? me.user.username : names.get(id)));
+
 function person(id) {
   if (!id) return "—";
   if (id.startsWith(accessActor)) return t("accessRequest.actor", { who: person(id.slice(accessActor.length)) });
@@ -1136,9 +1230,6 @@ const modules = [
   { id: "comments", name: "nav.comments", href: "#/comments", match: ["comments"], icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
   { id: "album", name: "nav.album", href: "#/album", match: ["album"], icon: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 8h.01" },
   { id: "whiteboards", name: "nav.whiteboards", href: "#/whiteboards", match: ["whiteboards", "whiteboard"], icon: "M3 4h18v12H3zM8 20l4-4 4 4M7 8h6M7 12h10" },
-  // A process engine's shop, with one's own grant of it
-  // (ADR-0251).
-  { id: "shop", name: "nav.shop", href: "#/shop", match: ["shop"], icon: "M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6.2M9 20h.01M17 20h.01" },
   { id: "starmap", name: "nav.starmap", href: "#/starmap", match: ["starmap", "labelmap"], icon: "M5 7l7 4 7-5M12 11l-4 8M12 11l6 6M5 7h.01M19 6h.01M12 11h.01M8 19h.01M18 17h.01" },
   { id: "mcp", name: "nav.mcp", href: "#/mcp", match: ["mcp"], icon: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z" },
   { id: "governance", name: "nav.governance", href: "#/governance", match: ["governance"], icon: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" },
@@ -1217,8 +1308,11 @@ function renderModules(section) {
   switcher.hidden = !me;
   updateHistoryNav();
   mount(document.getElementById("drawer-apps"), ...modules.filter((m) => !m.admin || me?.admin).map((m) =>
-    h("a", { href: m.href, class: m.match.includes(section) ? "active" : "", "aria-current": m.match.includes(section) ? "page" : "false" },
+    h("a", { href: m.href, "data-module": m.id, class: m.match.includes(section) ? "active" : "", "aria-current": m.match.includes(section) ? "page" : "false" },
       lineIcon(m.icon), h("span", { text: t(m.name) }))));
+  // "New" is offered to whoever may create somewhere, as in the header.
+  const making = document.querySelector("#drawer-apps [data-module=new]");
+  if (me && making) createsSomewhere().then((can) => { making.hidden = !can; });
 }
 
 // labelChrome translates the fixed parts of index.html.
@@ -1274,11 +1368,6 @@ const moduleGlyphs = {
   day: [
     ["rect", { x: "3.5", y: "5", width: "17", height: "15.5", rx: "2.5", fill: "none", stroke: "#fff", "stroke-width": "1.8" }],
     ["path", { d: "M3.5 9.5h17M8 3v4M16 3v4", fill: "none", stroke: "#fff", "stroke-width": "1.8", "stroke-linecap": "round" }]],
-  // A shopping cart: the shop of a process engine (ADR-0251).
-  cart: [
-    ["path", { d: "M3 4h2.4l2.2 10.3a1.3 1.3 0 0 0 1.3 1h8.6a1.3 1.3 0 0 0 1.3-1L20.5 7.5H6.2", fill: "none", stroke: "#fff", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }],
-    ["path", { d: "M7 9.5h12.8l-1.3 5H8.1z", fill: "#fff" }],
-    ["circle", { cx: "9.5", cy: "19", r: "1.6", fill: "#fff" }], ["circle", { cx: "17", cy: "19", r: "1.6", fill: "#fff" }]],
   protection: [
     ["path", { d: "M12 3l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z", fill: "#fff" }],
     ["path", { d: "M8.8 11.8l2.3 2.3 4.2-4.4", fill: "none", class: "module-stroke", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }]],
@@ -1483,6 +1572,7 @@ function renderNav() {
   }).catch(() => {});
   // The spaces are reached through the logo and the module switcher; the
   // page tree navigates within a space (ADR-0041).
+  creating = null;
   mount(nav,
     search,
     newButton(),
@@ -1499,12 +1589,29 @@ function renderNav() {
   }
 }
 
+// createsSomewhere says whether the person signed in may create in some
+// room: an administrator, who makes rooms, or an editor of one. It is
+// asked once per drawing of the header and answers false while it cannot
+// be told.
+let creating = null;
+function createsSomewhere(again = false) {
+  if (me?.admin) return Promise.resolve(true);
+  if (again || !creating) creating = get("/api/spaces").then(({ spaces }) => spaces.some((sp) => mayEdit(sp.role))).catch(() => false);
+  return creating;
+}
+
 // newButton is "New" in the header. It opens the creation view for the
 // place shown; administrators, who can also make rooms, get a menu below
 // it with both.
 function newButton() {
   const go = () => { location.hash = newHref(); };
-  if (!me.admin) return h("button", { id: "nav-new", class: "primary", type: "button", text: t("nav.newButton"), onclick: go });
+  if (!me.admin) {
+    // Offered only to whoever may create somewhere: with no room to
+    // create in, "New" leads nowhere.
+    const button = h("button", { id: "nav-new", class: "primary", type: "button", text: t("nav.newButton"), onclick: go, hidden: true });
+    createsSomewhere().then((can) => { button.hidden = !can; });
+    return button;
+  }
   const button = h("button", { id: "nav-new", class: "primary", type: "button", text: t("nav.newButton"),
     "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "new-menu" });
   const item = (id, text, onclick) => h("button", { type: "button", role: "menuitem", tabindex: "-1", class: "link", id, text, onclick });
@@ -1653,10 +1760,25 @@ function setRequests(n) {
   if (button) showRequests(button);
 }
 
+// setSpaceRequests records how many requests for a room wait
+// (ADR-0286), as setRequests does for account requests.
+function setSpaceRequests(n) {
+  me.spaceRequests = n;
+  const button = document.getElementById("account-button");
+  if (button) showRequests(button);
+}
+
+// waitingLabel says what waits for an administrator: account requests
+// and requests for a room.
+function waitingLabel() {
+  return [me.requests ? t("nav.requestsWaiting", { n: me.requests }) : null,
+    me.spaceRequests ? t("nav.spaceRequestsWaiting", { n: me.spaceRequests }) : null].filter(Boolean).join(", ");
+}
+
 function showRequests(button) {
-  const waiting = me.admin && me.requests > 0;
+  const waiting = me.admin && (me.requests > 0 || me.spaceRequests > 0);
   button.classList.toggle("pending", waiting);
-  button.title = t("nav.accountOf", { name: me.user.username }) + (waiting ? " · " + t("nav.requestsWaiting", { n: me.requests }) : "");
+  button.title = t("nav.accountOf", { name: me.user.username }) + (waiting ? " · " + waitingLabel() : "");
   button.setAttribute("aria-label", button.title);
 }
 
@@ -1702,8 +1824,8 @@ function accountMenu() {
   const button = h("button", { type: "button", id: "account-button", class: "account-button", "aria-haspopup": "menu", "aria-expanded": "false",
     "aria-controls": "account-menu", title: t("nav.accountOf", { name: me.user.username }), "aria-label": t("nav.accountOf", { name: me.user.username }) },
   avatar(me.user.id, me.user.username, me.avatar));
-  // Account requests waiting for an administrator show as a dot
-  // (ADR-0061).
+  // Account requests and requests for a room waiting for an
+  // administrator show as a dot (ADR-0061, ADR-0286).
   showRequests(button);
   const item = (href, text) => h("a", { href, role: "menuitem", text, tabindex: "-1" });
   const roles = [me.admin ? t("admin.roleAdmin") : null, me.erasure ? t("admin.roleErasure") : null].filter(Boolean);
@@ -1713,7 +1835,7 @@ function accountMenu() {
     item("#/account", t("nav.accountPage")),
     item("#/mcp", t("nav.mcp")),
     item("#/manual", t("nav.manual")),
-    me.admin ? item("#/admin", me.requests ? t("nav.adminRequests", { n: me.requests }) : t("nav.admin")) : null,
+    me.admin ? item("#/admin", me.spaceRequests ? t("nav.adminWaiting", { list: waitingLabel() }) : me.requests ? t("nav.adminRequests", { n: me.requests }) : t("nav.admin")) : null,
     h("hr"),
     h("button", { type: "button", role: "menuitem", tabindex: "-1", class: "link", id: "logout", text: t("nav.logout"),
       onclick: () => action(async () => { await post("/api/logout"); me = null; location.hash = "#/"; }) }));
@@ -1823,7 +1945,101 @@ function refreshStorage() {
 // the one it has now (ADR-0249).
 const movedSections = { tasks: "planning", daily: "journal" };
 
+// route draws the view the address names. Drawn again at the same address
+// — after a change made on the page — it puts back what was typed and not
+// yet sent: a comment half written is not lost because a label was added
+// beside it. A field the new view fills itself keeps its own value.
+let drawnAt = null;
+
+// siteName is the instance's name, and retitle names the browser's tab:
+// the view's heading and the instance, "Heading – Instance", so that
+// several tabs of one instance are told apart as several instances are
+// (ADR-0097, ADR-0266). A view without a heading,
+// or one whose heading is the instance's name, is named by the instance
+// alone. Only the heading's words count: not the help link, a button or
+// an icon beside them.
+let siteName = "Orbithek";
+function retitle() {
+  const heading = app.querySelector("h1")?.cloneNode(true);
+  heading?.querySelectorAll(".help-link, button, svg, input, select").forEach((el) => el.remove());
+  const view = (heading?.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  document.title = view && view !== siteName ? `${view} – ${siteName}` : siteName;
+}
+
+// A view reached by a link starts at the top of the page; Back and
+// Forward go back to where a view was left; a view drawn again at its own
+// path keeps its place (assets/scrollplace.js,
+// ADR-0288). The browser's own restoring is off:
+// it would scroll before the view is drawn.
+try { history.scrollRestoration = "manual"; } catch { /* not offered */ }
+
+// drawnEntry names the history entry drawn last; left keeps where each
+// entry was left, for this tab and across a reload of it; routes counts
+// route() calls, so that a place is not restored over a later view.
+let drawnEntry = null;
+let routes = 0;
+const PLACES = "ot-places";
+const left = places(100, (() => { try { return JSON.parse(sessionStorage.getItem(PLACES) || "null"); } catch { return null; } })());
+window.addEventListener("pagehide", () => {
+  if (drawnEntry) left.set(drawnEntry, window.scrollY);
+  try { sessionStorage.setItem(PLACES, JSON.stringify(left)); } catch { /* not kept */ }
+});
+
+// entryKey names the history entry shown: the key the Navigation API
+// gives it, which an address replaced in it keeps, or else a mark of our
+// own in the entry's state. null when neither can be had.
+const markPrefix = Date.now().toString(36) + "-";
+let marks = 0;
+function entryKey() {
+  const key = window.navigation?.currentEntry?.key;
+  if (key) return key;
+  const state = history.state;
+  const own = state && typeof state === "object" ? state : null;
+  if (typeof own?.otEntry === "string") return own.otEntry;
+  const mark = markPrefix + (++marks);
+  try { history.replaceState({ ...own, otEntry: mark }, ""); } catch { return null; }
+  return mark;
+}
+
+// returnTo scrolls back to where an entry was left. A view whose content
+// still arrives after it is drawn is not yet as long as it was, so the
+// place is tried again for a moment: until it is reached, the person
+// scrolls, or another view is drawn.
+function returnTo(y, n) {
+  let tries = 20;
+  let got = null;
+  const go = () => {
+    if (n !== routes || (got !== null && Math.abs(window.scrollY - got) > 1)) return;
+    window.scrollTo(0, y);
+    got = window.scrollY;
+    if (got < y - 1 && --tries > 0) setTimeout(go, 50);
+  };
+  go();
+}
+
 async function route() {
+  const again = location.hash === drawnAt;
+  const entry = entryKey();
+  const how = arrival({ hash: location.hash, before: drawnAt, entry, current: drawnEntry, seen: Boolean(entry) && left.has(entry) });
+  if (drawnEntry && entry !== drawnEntry) left.set(drawnEntry, window.scrollY);
+  const n = ++routes;
+  drawnAt = location.hash;
+  drawnEntry = entry;
+  if (how === "top") window.scrollTo(0, 0);
+  const drafts = again ? typedDrafts(document.activeElement) : null;
+  try {
+    await draw();
+  } finally {
+    retitle();
+  }
+  if (how === "restore" && n === routes) returnTo(left.get(entry), n);
+  if (!drafts?.size || location.hash !== drawnAt) return;
+  for (const { key, el } of typed()) {
+    if (drafts.has(key) && !el.value) el.value = drafts.get(key);
+  }
+}
+
+async function draw() {
   const hash = location.hash.replace(/^#/, "") || "/";
   for (const fn of leaving) fn();
   leaving = [];
@@ -1858,8 +2074,9 @@ async function route() {
     // included, which returns to the start page (ADR-0068).
     if (!me) {
       // So does a capture shared to the app or sent by the bookmarklet
-      // (ADR-0209).
-      if (section === "oauth" || section === "capture") try { sessionStorage.setItem("ot-after-login", location.hash); } catch { /* not kept */ }
+      // (ADR-0209), and an item someone sent a link to
+      // (ADR-0287).
+      if (KEPT_AFTER_LOGIN.has(section)) try { sessionStorage.setItem("ot-after-login", location.hash); } catch { /* not kept */ }
       return loginView();
     }
     let after = null;
@@ -1894,7 +2111,6 @@ async function route() {
       case "album": return albumView();
       case "present": return await presentScreen(params);
       case "show": return showScreen(params);
-      case "shop": return await shopScreen(params);
       case "whiteboards": return await whiteboardsView();
       case "whiteboard": return await whiteboardView(arg, arg2);
       case "pdf": return await pdfScreen(arg, arg2, params);
@@ -1909,6 +2125,7 @@ async function route() {
       case "oauth": return await oauthView(params);
       case "admin": return await adminView(params);
       case "members": return await membersView(arg);
+      case "trash": return await trashView(arg);
       case "import": return await importView(arg);
       default: return await homeView();
     }
@@ -1977,8 +2194,10 @@ async function applyBranding(reload = false) {
   darkOffered = b.dark !== false;
   document.getElementById("theme-toggle")?.toggleAttribute("hidden", !darkOffered);
   applyTheme();
-  // The browser's tab names the instance (ADR-0097).
-  document.title = b.name || "Orbithek";
+  // The browser's tab names the view and the instance (ADR-0097,
+  // ADR-0266).
+  siteName = b.name || "Orbithek";
+  retitle();
   if (reload) {
     document.getElementById("branding-css").href = "/branding.css?v=" + Date.now();
     document.getElementById("dark-css").href = "/theme-dark.css?v=" + Date.now();
@@ -2500,9 +2719,6 @@ async function homeView() {
       // The whiteboards, and how many are in use now (ADR-0169).
       quick("#/whiteboards", t("nav.whiteboards"), boards.whiteboards.length ? t("home.whiteboardsLive", { n: boards.whiteboards.length }) : t("home.whiteboardsText"),
         t("home.tip.whiteboards"), "home-whiteboards", null, "whiteboard"),
-      // The shop of a process engine: its catalogues, one's orders and
-      // approvals (ADR-0251).
-      quick("#/shop", t("shop.title"), t("home.shopText"), t("home.tip.shop"), "home-shop", null, "cart"),
       quick("#/mcp", t("nav.mcp"), t("home.mcpText"), t("home.tip.mcp"), "home-mcp", null, "protection"),
       // My journal, today's daily note, made in one's daily room on opening
       // when there is none (ADR-0205), and beside it one's personal notes,
@@ -2629,14 +2845,54 @@ const recentFilter = {
 // administrators, a new room; without rooms, the first steps.
 async function spacesView() {
   const show = screen();
-  const { spaces } = await get("/api/spaces");
+  // Who may not create a room asks for one (ADR-0286).
+  const [{ spaces }, asked] = await Promise.all([get("/api/spaces"),
+    me.admin ? { requests: [], open: false } : get("/api/space-requests").catch(() => ({ requests: [], open: false }))]);
   show(
     h("h1", { text: t("spaces.title") }),
     spaces.length === 0
-      ? h("div", { class: "card first-steps" }, h("p", { text: me.admin ? t("spaces.noneAdmin") : t("spaces.none") }))
+      ? h("div", { class: "card first-steps" }, h("p", { text: me.admin ? t("spaces.noneAdmin") : asked.open ? t("spaces.noneAsk") : t("spaces.none") }))
       : spacesOverview(spaces),
     me.admin && spaces.length === 0 ? newSpaceForm(true) : null,
+    me.admin ? null : spaceRequestsCard(asked.requests, asked.open, spaces.length === 0),
   );
+}
+
+// spaceRequestsCard lets one who may not create rooms ask an administrator
+// for one, while administrators allow it, and lists one's own requests
+// with what became of them: waiting, which one may withdraw, approved with
+// a link to the room, rejected with the reason, or withdrawn (ADR-0286).
+// The card starts folded for one who has rooms, unless a request waits.
+function spaceRequestsCard(requests, open, unfolded) {
+  if (!open && !requests.length) return null;
+  const requestState = { waiting: "spaceRequests.state.waiting", approved: "spaceRequests.state.approved",
+    rejected: "spaceRequests.state.rejected", withdrawn: "spaceRequests.state.withdrawn" };
+  const status = h("div", { class: "status", id: "space-requests-status" });
+  const row = (rq) => h("li", { class: "space-request", "data-request-key": rq.key, "data-state": rq.state },
+    h("strong", { text: rq.name }), " ", h("span", { class: "muted key", text: rq.key }), " · ",
+    h("span", { class: "badge", text: requestState[rq.state] ? t(requestState[rq.state]) : rq.state }), " ",
+    h("span", { class: "muted", text: t("spaceRequests.requested", { when: when(rq.created) }) }),
+    rq.state === "approved" && rq.space ? [" · ", link("#/space/" + encodeURIComponent(rq.space), t("spaceRequests.openRoom", { name: rq.spaceName || rq.space }))] : null,
+    rq.state === "waiting" ? [" · ", h("button", { type: "button", class: "link", text: t("spaceRequests.withdraw"), onclick: async () =>
+      (await askConfirm(t("spaceRequests.withdrawConfirm", { name: rq.name }), { ok: t("spaceRequests.withdraw") })) &&
+      action(() => del("/api/space-requests/" + encodeURIComponent(rq.id)), status) })] : null,
+    rq.state === "rejected" && rq.reason ? h("p", { class: "muted", text: t("spaceRequests.reason", { reason: rq.reason }) }) : null);
+  const ask = open ? form({ id: "space-request-form" }, [
+    h("p", { class: "muted", text: t("spaceRequests.help") }),
+    field(t("spaceRequests.key"), h("input", { name: "key", required: true, pattern: "[A-Z][A-Z0-9]*", placeholder: "DOCS", title: t("admin.keyHint") })),
+    field(t("field.name"), h("input", { name: "name", required: true, maxlength: 80 })),
+    field(t("spaceRequests.purpose"), h("textarea", { name: "purpose", required: true, maxlength: 500, rows: 3 })),
+    h("button", { type: "submit", class: "primary", text: t("spaceRequests.send") }),
+  ], async (d) => {
+    await post("/api/space-requests", { key: d.get("key"), name: d.get("name"), purpose: d.get("purpose") });
+    await route();
+  }) : null;
+  const folded = !unfolded && !requests.some((rq) => rq.state === "waiting");
+  return h("details", { class: "card", id: "space-requests", open: folded ? null : true },
+    h("summary", { text: t("spaceRequests.title") }),
+    ask,
+    requests.length ? [h("h3", { text: t("spaceRequests.mine") }), h("ul", { class: "space-request-list" }, requests.map(row))] : null,
+    status);
 }
 
 // favouritesFirst orders spaces with one's favourites first, then the
@@ -2660,11 +2916,18 @@ const spacesLayout = {
   set(v) { try { localStorage.setItem("ot.spaces", v); } catch { /* the choice lasts for this page only */ } },
 };
 
+// draggedSpace is the space whose tile or row is being dragged.
+let draggedSpace = null;
+
 // spacesOverview shows the spaces as tiles or as a list, with a switch.
 // The spaces one marked as favourites come first, in both (ADR-0145); a
 // star on each tile and row marks and unmarks them.
 function spacesOverview(spaces) {
   const box = h("div", { id: "spaces-overview" });
+  // arranging shows a pair of buttons on every tile and row that move it,
+  // for a finger, which cannot drag here, and a way back to the order the
+  // spaces come in (ADR-0277).
+  let arranging = false;
   const draw = (layout) => {
     const toggle = (value, label) => h("button", { type: "button", class: "segment", "aria-pressed": String(layout === value), id: "spaces-" + value, text: label,
       onclick: () => { spacesLayout.set(value); draw(value); } });
@@ -2677,7 +2940,7 @@ function spacesOverview(spaces) {
         try {
           if (s.favourite) await del(path); else await put(path);
         } catch (err) {
-          return alert(err.message);
+          return tell(err.message);
         }
         // Drawn again in place, the star keeps the focus where it went.
         s.favourite = !s.favourite;
@@ -2686,24 +2949,126 @@ function spacesOverview(spaces) {
       } });
     const ordered = [...spaces.filter((s) => s.favourite), ...spaces.filter((s) => !s.favourite)];
     const favourite = (s) => (s.favourite ? t("spaces.favouriteYes") : t("spaces.favouriteNo"));
-    box.replaceChildren(
+    // A person puts their spaces in an order of their own by dragging a
+    // tile or a row, or with Ctrl+Shift and an arrow key; favourites stay
+    // first, so a space moves among the favourites or among the others.
+    // The order is kept with the account
+    // (ADR-0268).
+    const place = async (key, before) => {
+      const next = orderedSpaces(ordered, key, before);
+      if (!next) return;
+      spaces.splice(0, spaces.length, ...next);
+      draw(layout);
+      box.querySelector(`[data-space-key="${CSS.escape(key)}"] a`)?.focus();
+      try {
+        await put("/api/me/spaces/order", { spaces: next.map((x) => x.key) });
+      } catch (err) {
+        tell(err.message);
+      }
+    };
+    // step moves a space one place among its kind, back or forward.
+    const step = (s, back) => {
+      const group = ordered.filter((x) => Boolean(x.favourite) === Boolean(s.favourite));
+      const other = group[group.indexOf(s) + (back ? -1 : 1)];
+      if (!other) return null;
+      return () => place(s.key, back ? other.key : ordered[ordered.indexOf(other) + 1]?.key || "");
+    };
+    // movers are the two buttons of a space while arranging; one that
+    // cannot move further is disabled.
+    const movers = (s) => {
+      if (!arranging) return null;
+      const button = (back) => {
+        const go = step(s, back);
+        const label = back ? t("spaces.moveBack") : t("spaces.moveOn");
+        return h("button", { type: "button", class: "space-move", "data-move": back ? "back" : "on", disabled: !go, title: label, "aria-label": `${label}: ${s.name}`,
+          text: layout === "list" ? (back ? "↑" : "↓") : (back ? "←" : "→"),
+          onclick: async (e) => {
+            e.preventDefault();
+            await go();
+            // Drawn again, the button of the same space keeps the focus.
+            const again = box.querySelector(`[data-space-key="${CSS.escape(s.key)}"] .space-move[data-move="${back ? "back" : "on"}"]`);
+            (again && !again.disabled ? again : box.querySelector(`[data-space-key="${CSS.escape(s.key)}"] .space-move:not([disabled])`))?.focus();
+          } });
+      };
+      return h("span", { class: "space-movers" }, button(true), button(false));
+    };
+    const reset = async () => {
+      if (!(await askConfirm(t("spaces.orderResetConfirm"), { ok: t("spaces.orderReset") }))) return;
+      try {
+        await put("/api/me/spaces/order", { spaces: [] });
+        const fresh = (await get("/api/spaces")).spaces;
+        spaces.splice(0, spaces.length, ...fresh);
+        draw(layout);
+        box.querySelector("#spaces-arrange")?.focus();
+      } catch (err) {
+        tell(err.message);
+      }
+    };
+    const movable = (el, s) => {
+      el.setAttribute("data-space-key", s.key);
+      el.draggable = true;
+      const half = (e) => {
+        const r = el.getBoundingClientRect();
+        return layout === "list" ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
+      };
+      const clear = () => el.classList.remove("drop-before", "drop-after");
+      el.addEventListener("dragstart", (e) => {
+        draggedSpace = s;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", s.name);
+        el.classList.add("dragging");
+      });
+      el.addEventListener("dragend", () => { draggedSpace = null; el.classList.remove("dragging"); });
+      el.addEventListener("dragover", (e) => {
+        if (!draggedSpace || draggedSpace.key === s.key || Boolean(draggedSpace.favourite) !== Boolean(s.favourite)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        const after = half(e);
+        el.classList.toggle("drop-after", after);
+        el.classList.toggle("drop-before", !after);
+      });
+      el.addEventListener("dragleave", clear);
+      el.addEventListener("drop", (e) => {
+        if (!draggedSpace || draggedSpace.key === s.key || Boolean(draggedSpace.favourite) !== Boolean(s.favourite)) return;
+        e.preventDefault();
+        clear();
+        const at = ordered.indexOf(s);
+        place(draggedSpace.key, half(e) ? ordered[at + 1]?.key || "" : s.key);
+      });
+      el.addEventListener("keydown", (e) => {
+        if (!e.ctrlKey || !e.shiftKey || !e.key.startsWith("Arrow")) return;
+        const go = step(s, e.key === "ArrowLeft" || e.key === "ArrowUp");
+        if (!go) return;
+        e.preventDefault();
+        go();
+      });
+      // The link inside would be dragged as a link instead.
+      for (const a of el.querySelectorAll("a, img")) a.draggable = false;
+      return el;
+    };
+    mount(box,
       h("div", { class: "spaces-bar" },
         h("div", { class: "segmented", role: "group", "aria-label": t("home.layout") }, toggle("tiles", t("home.tiles")), toggle("list", t("home.list"))),
+        spaces.length > 1 ? h("button", { type: "button", class: "secondary", id: "spaces-arrange", "aria-pressed": String(arranging), text: t("spaces.arrange"),
+          onclick: () => { arranging = !arranging; draw(layout); box.querySelector("#spaces-arrange")?.focus(); } }) : null,
+        arranging ? h("button", { type: "button", class: "secondary", id: "spaces-order-reset", text: t("spaces.orderReset"), onclick: reset }) : null,
         me.admin ? h("button", { type: "button", class: "secondary", id: "spaces-new", text: "+ " + t("admin.newSpace"), onclick: () => newSpaceDialog() }) : null),
+      arranging ? h("p", { class: "muted", id: "spaces-arrange-note", text: t("spaces.arrangeNote") }) : null,
       filtered(layout === "list"
         ? h("table", { class: "spaces space-list" },
           h("tr", {}, h("th", { class: "favourite-col", "aria-label": t("spaces.favouriteCol") }), h("th", { text: t("field.name") }), h("th", { text: t("admin.key") }), h("th", { text: t("admin.role") })),
-          ordered.map((s) => h("tr", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
+          ordered.map((s) => movable(h("tr", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
             h("td", { class: "favourite-col" }, star(s)),
-            h("td", {}, h("a", { href: href(s), class: "space-link" }, spaceIcon(s, 24), h("span", { text: s.name }))),
+            // The arrows stand below the name, where a narrow screen still shows them.
+            h("td", {}, h("a", { href: href(s), class: "space-link", "aria-keyshortcuts": "Control+Shift+ArrowUp Control+Shift+ArrowDown" }, spaceIcon(s, 24), h("span", { text: s.name })), movers(s)),
             h("td", { class: "muted", text: s.key }),
-            h("td", {}, h("span", { class: "badge", text: roleText(s.role) })))))
-        : h("ul", { class: "space-tiles spaces" }, ordered.map((s) => h("li", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
-          h("a", { href: href(s), class: "space-tile" },
+            h("td", {}, h("span", { class: "badge", text: roleText(s.role) }))), s)))
+        : h("ul", { class: arranging ? "space-tiles spaces arranging" : "space-tiles spaces" }, ordered.map((s) => movable(h("li", { "data-f-role": roleText(s.role), "data-f-favourite": favourite(s), class: s.favourite ? "favourite" : null },
+          h("a", { href: href(s), class: "space-tile", "aria-keyshortcuts": "Control+Shift+ArrowLeft Control+Shift+ArrowRight" },
             h("span", { class: "space-tile-head" }, h("span", { class: "space-key", text: s.key }), s.icon ? spaceIcon(s, 48) : ""),
             h("strong", { text: s.name }),
             h("span", { class: "badge", text: roleText(s.role) })),
-          star(s)))),
+          star(s), movers(s)), s))),
       { id: "spaces", label: t("spaces.title"), choices: [{ key: "role", label: t("admin.role") }, { key: "favourite", label: t("spaces.favouriteCol") }] }));
   };
   draw(spacesLayout.get());
@@ -2768,6 +3133,40 @@ function newSpaceDialog() {
     await post("/api/spaces", { key: d.get("key"), name: d.get("name") });
     location.hash = "#/space/" + encodeURIComponent(d.get("key"));
   }, t("admin.createSpace"));
+}
+
+// spaceRequestsBox shows administrators the requests for a room waiting
+// for a decision (ADR-0286): approving asks for the key, the name and the
+// requester's role, then creates the room; rejecting asks for a reason the
+// requester reads. run draws the page again after a decision.
+function spaceRequestsBox(requests, run) {
+  const approve = (rq) => formDialog(t("spaceRequests.approveTitle", { name: rq.username || rq.requester }), "approve-space-request", [
+    field(t("admin.key"), h("input", { name: "key", required: true, pattern: "[A-Z][A-Z0-9]*", value: rq.key, title: t("admin.keyHint") })),
+    field(t("field.name"), h("input", { name: "name", required: true, maxlength: 80, value: rq.name })),
+    field(t("spaceRequests.role"), h("select", { name: "role" },
+      [["space-admin", t("role.space-admin")], ["editor", t("role.editor")], ["viewer", t("role.viewer")]].map(([value, text]) => h("option", { value, text })))),
+  ], async (f) => {
+    const d = new FormData(f);
+    await post(`/api/space-requests/${encodeURIComponent(rq.id)}/approve`, { key: d.get("key"), name: d.get("name"), role: d.get("role") });
+    return true;
+  }, t("spaceRequests.approve"));
+  const reject = async (rq) => {
+    const reason = await askText(t("spaceRequests.rejectReason", { name: rq.username || rq.requester, room: rq.name }), { ok: t("spaceRequests.reject"), danger: true });
+    if (reason === null) return false;
+    await post(`/api/space-requests/${encodeURIComponent(rq.id)}/reject`, { reason: reason.trim() });
+  };
+  return h("div", { id: "admin-space-requests" },
+    h("h3", { text: t("spaceRequests.waitingTitle") }),
+    h("p", { class: "muted", text: t("spaceRequests.adminHelp") }),
+    requests.length ? h("table", { id: "space-requests-table" },
+      h("tr", {}, [t("field.username"), t("col.key"), t("field.name"), t("spaceRequests.purposeCol"), t("requests.when"), ""].map((c) => h("th", { text: c }))),
+      requests.map((rq) => h("tr", { "data-request-key": rq.key },
+        h("td", { text: rq.username || rq.requester }), h("td", { class: "muted", text: rq.key }), h("td", { text: rq.name }),
+        h("td", { class: "muted", text: rq.purpose }), h("td", { class: "muted", text: when(rq.created) }),
+        h("td", {},
+          h("button", { type: "button", class: "approve", text: t("spaceRequests.approve"), onclick: run(async () => ((await approve(rq)) ? undefined : false)) }), " ",
+          h("button", { type: "button", class: "link", text: t("spaceRequests.reject"), onclick: run(() => reject(rq)) }))))) :
+      empty(t("spaceRequests.none"), "no-space-requests"));
 }
 
 // typeTemplates are ready-made types for a new installation: types are
@@ -2863,12 +3262,14 @@ async function spaceView(key) {
     if (after) p.set("after", after);
     return "/api/items?" + p;
   };
-  const [{ types }, top, { labels }, { watches }, { spaces }] = await Promise.all([
+  const [{ types }, top, { labels }, { watches }, { spaces }, trashDue] = await Promise.all([
     get("/api/types"),
     get(`/api/spaces/${encodeURIComponent(key)}/tree?limit=1`),
     get(`/api/labels?space=${encodeURIComponent(key)}`),
     get("/api/me/watches"),
     get("/api/spaces"),
+    // What leaves the room's trash for good soon is said on its page.
+    get(`/api/spaces/${encodeURIComponent(key)}/trash/retention`).catch(() => ({})),
   ]);
   here.space = key;
   const sp = spaces.find((s) => s.key === key) || { key, name: key, role: "" };
@@ -2952,9 +3353,12 @@ async function spaceView(key) {
         csv,
         watchButton("/api/spaces/" + encodeURIComponent(key), watches.some((w) => !w.item && w.space === key), status))),
     h("nav", { class: "subnav", "aria-label": t("space.views") }, [...boards, ...views, link(`#/roadmap?space=${encodeURIComponent(key)}`, t("roadmap.tab")), link(`#/calendar?space=${encodeURIComponent(key)}`, t("calendar.tab")), link(`#/links/${encodeURIComponent(key)}`, t("space.linkCheck")), link(`#/governance/${encodeURIComponent(key)}`, t("nav.governance")),
+      link(`#/trash/${encodeURIComponent(key)}`, t("trash.title"), null, "space-trash-link"),
       sp.role === "space-admin" ? link(`#/members/${encodeURIComponent(key)}`, t("members.title")) : null,
       sp.role === "space-admin" ? link(`#/import/${encodeURIComponent(key)}`, t("notesImport.title"), null, "space-import") : null].filter(Boolean)),
     status,
+    trashDue.dueSoon ? h("p", { class: "notice warning", id: "space-trash-due" },
+      t("trashkeep.dueSoon", { n: trashDue.dueSoon, days: trashDue.warnDays }) + " ", link(`#/trash/${encodeURIComponent(key)}`, t("trash.title"))) : null,
     home,
     labels.length ? h("section", { id: "space-labels" }, h("h2", { text: t("label.title") }),
       h("div", { class: "labels" }, labels.map((l) => h("span", { class: "label-count" }, labelChip(l.label), " " + l.count)))) : null,
@@ -3069,7 +3473,7 @@ function viewOptions(types, lead, keep, home) {
   if (at === home && ((colorField && !q.has("color")) || (laneField && !q.has("lanes")))) {
     if (colorField) q.set("color", colorField);
     if (laneField) q.set("lanes", laneField);
-    history.replaceState(null, "", at + "?" + q.toString());
+    history.replaceState(history.state, "", at + "?" + q.toString());
   }
   const colorValues = [...new Set(types.flatMap((ty) => ty.fields.find((f) => f.name === colorField && f.kind === "enum")?.values || []))];
   const set = (name) => (ev) => {
@@ -3078,7 +3482,7 @@ function viewOptions(types, lead, keep, home) {
     const p = new URLSearchParams(rest);
     if (ev.target.value) p.set(name, ev.target.value); else p.delete(name);
     const left = p.toString();
-    history.replaceState(null, "", now + (left ? "?" + left : ""));
+    history.replaceState(history.state, "", now + (left ? "?" + left : ""));
     route();
   };
   const pick = (id, name, none, names, value) => h("select", { id, onchange: set(name) },
@@ -3165,7 +3569,7 @@ async function requestsCard() {
         h("td", { class: "task-actions" },
           h("button", { type: "button", class: "approve", text: t("requests.approve"), onclick: decide(() => post(`/api/account-requests/${rq.id}/approve`)) }), " · ",
           h("button", { type: "button", class: "link", text: t("requests.reject"),
-            onclick: decide(() => confirm(t("requests.rejectConfirm", { name: rq.username })) ? del(`/api/account-requests/${rq.id}`) : false) })))))),
+            onclick: decide(async () => (await askConfirm(t("requests.rejectConfirm", { name: rq.username }), { ok: t("requests.reject"), danger: true })) ? del(`/api/account-requests/${rq.id}`) : false) })))))),
     { id: "task-requests", label: t("requests.title") }),
     status);
 }
@@ -3228,7 +3632,7 @@ async function tasksView(tab, params) {
     const claim = canAct && f.assignee
       ? (who === me.user.id
         ? h("button", { class: "link", text: t("tasks.unclaim"), onclick: () => setAssignee(it, null) })
-        : h("button", { class: "link", text: t("tasks.claim"), onclick: () => setAssignee(it, me.user.id) }))
+        : h("button", { class: "link", text: t("tasks.assignMe"), onclick: () => setAssignee(it, me.user.id) }))
       : null;
     const moves = canAct ? ty.workflow.transitions.filter((tr) => tr.from.includes(it.state))
       .map((tr) => h("button", { class: "link", text: tr.name, onclick: () => moveItem(ty.workflow, it, tr, () => post(`/api/items/${it.id}/transitions`, { name: tr.name }), status) })) : [];
@@ -3242,7 +3646,7 @@ async function tasksView(tab, params) {
       })),
       h("td", { text: it.state }),
       h("td", { text: who === null ? "" : who ? person(who) : t("tasks.nobody") }),
-      h("td", {}, due ? h("span", { class: due < today ? "badge danger" : due === today ? "badge" : "", text: due < today ? t("tasks.overdue", { date: due }) : due }) : ""),
+      h("td", {}, due ? h("span", { class: due < today ? "badge danger" : due === today ? "badge" : "", text: due < today ? t("tasks.overdue", { date: day(due) }) : day(due), title: due }) : ""),
       h("td", { text: f.priority ? it.properties[f.priority.name] || "" : "" }),
       h("td", {}, link(`#/board/${encodeURIComponent(it.space)}/${encodeURIComponent(it.type)}`, it.space)),
       h("td", { class: "task-actions" }, [claim, ...moves].filter(Boolean).flatMap((b, k) => k ? [" · ", b] : [b])));
@@ -3284,7 +3688,7 @@ async function tasksView(tab, params) {
     count.textContent = n === rows.length ? "" : t("tasks.filtered", { n, total: rows.length });
     noneShown.hidden = n > 0;
     reset.hidden = !filterNames.some((k) => filters[k]);
-    history.replaceState(null, "", `#/planning/${current}${query()}`);
+    history.replaceState(history.state, "", `#/planning/${current}${query()}`);
     relink();
   };
   const set = (k) => (ev) => { filters[k] = ev.target.value; apply(); };
@@ -3348,7 +3752,8 @@ async function tasksView(tab, params) {
   const relink = () => tabs.querySelectorAll("a:not(#tab-calendar)").forEach((a) => { a.href = a.getAttribute("href").split("?")[0] + query(); });
   show(
     h("div", { class: "page-head" }, h("h1", {}, t("tasks.title"), " ", helpLink("tasks")),
-      h("p", { class: "actions" }, link(newHref(space || here.space, "", taskType(types)), t("tasks.new"), "button primary", "tasks-new"),
+      // A new task needs a room one may create in.
+      h("p", { class: "actions" }, mayEditIn.size ? link(newHref(space || here.space, "", taskType(types)), t("tasks.new"), "button primary", "tasks-new") : null,
         rows.length ? h("button", { type: "button", class: "secondary", id: "tasks-csv", text: t("export.csv"), onclick: () => downloadCSV("tasks.csv", [
           [t("col.item"), t("col.title"), t("tasks.labels"), t("col.state"), t("tasks.assignee"), t("tasks.due"), t("tasks.priority"), t("col.space")],
           ...rows.filter(([, tr]) => !tr.hidden).map(([it]) => {
@@ -3564,7 +3969,7 @@ async function kanbanView(space, id) {
       await post(kpath + "/place", { card: it.id, column: col.id, before: before || "" });
       route();
     } catch (err) {
-      if (col.state && /no transition from/.test(err.message)) moveRefused(status, err, type, it, col.state, again);
+      if (col.state && /no transition from/.test(err.detail || err.message)) moveRefused(status, err, type, it, col.state, again);
       else status.replaceChildren(errorBox(err));
     }
   };
@@ -3663,7 +4068,7 @@ async function cardBoard(o) {
     const q = new URLSearchParams(query);
     if (key) q.set("card", key); else q.delete("card");
     const rest = q.toString();
-    history.replaceState(null, "", route + (rest ? "?" + rest : ""));
+    history.replaceState(history.state, "", route + (rest ? "?" + rest : ""));
   };
   const select = (it) => {
     setCard(it.key);
@@ -3927,7 +4332,7 @@ async function cardBoard(o) {
   const openDetail = async (it) => {
     const type = typeOf(it);
     detail.hidden = false;
-    detail.replaceChildren(h("p", { class: "muted", text: t("kanban.loading") }));
+    detail.replaceChildren(h("p", { class: "muted", text: t("common.loading") }));
     let item, embeds, out, inc;
     try {
       [{ item }, { embeds }, out, inc] = await Promise.all([get("/api/items/" + it.id), get(`/api/items/${it.id}/embeds`),
@@ -4256,7 +4661,7 @@ function kanbanSettings(k, type, columns, kpath) {
     h("section", { class: "kanban-settings-remove" },
       h("h3", { text: t("kanban.remove") }),
       h("p", { class: "muted", text: t("kanban.removeHelp") }),
-      h("button", { type: "button", class: "danger", id: "kanban-remove", text: t("kanban.remove"), onclick: () => confirm(t("kanban.removeConfirm", { name: k.name }))
+      h("button", { type: "button", class: "danger", id: "kanban-remove", text: t("kanban.remove"), onclick: async () => (await askConfirm(t("kanban.removeConfirm", { name: k.name }), { ok: t("kanban.remove"), danger: true }))
         && action(async () => { await del(kpath); location.hash = "#/kanbans"; }, status) })));
   return dialog;
 }
@@ -4271,17 +4676,6 @@ async function roadmapScreen(params) {
     h("p", { class: "muted", text: t("roadmap.intro") }),
     section);
   await roadmapView(section, params, { readAll, favouritesFirst });
-}
-
-// shopScreen shows a process engine's shop: its catalogues, one's orders
-// and one's approvals (ADR-0251).
-async function shopScreen(params) {
-  const section = h("section", { id: "shop" });
-  screen()(
-    h("div", { class: "page-head" }, h("h1", {}, t("shop.title"), " ", helpLink("shop"))),
-    h("p", { class: "muted", text: t("shop.intro") }),
-    section);
-  await shopView(section, params, { admin: Boolean(me?.admin) });
 }
 
 // viewRoute shows the items of a type as a table, a gallery or a list,
@@ -4321,20 +4715,14 @@ async function dailyScreen(arg, params) {
 // read, which only the notifications page does.
 function notificationsCard() {
   const card = h("section", { class: "side-card", id: "daily-notifications" },
-    h("h2", { text: t("notif.title") }), h("p", { class: "muted", text: t("daily.loading") }));
+    h("h2", { text: t("notif.title") }), h("p", { class: "muted", text: t("common.loading") }));
   get("/api/notifications?limit=5").then(async (page) => {
     await learnNames(page.notifications.map((n) => n.actor));
     mount(card,
       h("h2", { text: t("notif.title") }),
       page.unread ? h("p", { class: "muted", id: "daily-notifications-unread", text: t("home.notesUnread", { n: page.unread }) }) : null,
       page.notifications.length
-        ? h("ul", { class: "notifications" }, page.notifications.map((n) => {
-          const governance = n.actor === "governance";
-          return h("li", { class: [n.unread ? "unread" : "", governance ? "governance" : ""].join(" ").trim() },
-            h("span", { text: `${governance ? t("gov.title") : person(n.actor)} ${what(n)} ` }),
-            link("#/item/" + encodeURIComponent(n.key), `${n.key} ${n.title}`),
-            h("span", { class: "muted", text: " · " + when(n.at) }));
-        }))
+        ? h("ul", { class: "notifications" }, page.notifications.map(notificationRow))
         : h("p", { class: "muted", text: t("home.notesNone") }),
       h("p", {}, link("#/notifications", t("daily.allNotifications"), null, "daily-notifications-all")));
   }).catch((err) => card.append(h("p", { class: "error", text: err.message })));
@@ -4361,7 +4749,7 @@ async function paletteCommands() {
   const { spaces } = await get("/api/spaces").catch(() => ({ spaces: [] }));
   const go = (href) => () => { location.hash = href; };
   const cmds = [
-    { id: "new", name: t("palette.new"), hint: t("nav.newButton"), run: go(newHref()) },
+    ...(me.admin || spaces.some((sp) => mayEdit(sp.role)) ? [{ id: "new", name: t("palette.new"), hint: t("nav.newButton"), run: go(newHref()) }] : []),
     { id: "today", name: t("palette.today"), hint: "Alt+Shift+D", run: go("#/journal") },
     { id: "query", name: t("palette.query"), run: go("#/query") },
     { id: "calendar", name: t("palette.calendar"), run: go("#/calendar") },
@@ -4443,9 +4831,29 @@ async function whiteboardView(ref, file) {
   const { item } = await get("/api/items/" + encodeURIComponent(ref));
   here.space = item.space;
   const frame = h("iframe", { src: "/draw", title: t("wb.frame", { title: item.title || item.key }), class: "whiteboard-frame", id: "whiteboard-frame" });
+  // A process placed on the whiteboard is chosen in this UI's dialogs, as
+  // for a drawing (ADR-0142): the page asks, and waits for a picture or
+  // for none. The item's files are asked for when a model is chosen.
+  let processes = null;
+  const processOf = async (want, current) => {
+    processes ??= drawingProcesses(filesOf(item, (await get(`/api/items/${item.id}/attachments`).catch(() => ({}))).attachments || []));
+    return processes(want, current);
+  };
+  const status = h("span", { class: "error", role: "status", id: "whiteboard-status" });
   const onMessage = (e) => {
-    if (e.origin !== location.origin || e.source !== frame.contentWindow || e.data?.type !== "ready") return;
-    frame.contentWindow.postMessage({ type: "live", lang: language(), item: item.id, file }, location.origin);
+    if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.type === "ready") {
+      frame.contentWindow.postMessage({ type: "live", lang: language(), item: item.id, file }, location.origin);
+    } else if (e.data.type === "process") {
+      const answer = (picture) => frame.contentWindow?.postMessage({ type: "process", picture }, location.origin);
+      status.replaceChildren();
+      processOf(e.data.want, e.data.current).then(answer, (err) => {
+        answer(null);
+        say(status, h("span", { text: err.message }));
+      });
+    } else if (e.data.type === "error") {
+      say(status, h("span", { text: String(e.data.message || "") }));
+    }
   };
   window.addEventListener("message", onMessage);
   document.body.classList.add("whiteboard-open");
@@ -4457,7 +4865,7 @@ async function whiteboardView(ref, file) {
   show(h("div", { class: "whiteboard-view" },
     h("div", { class: "whiteboard-head" },
       link("#/item/" + encodeURIComponent(item.key), "← " + (item.title || item.key), "", "whiteboard-back"),
-      h("span", { class: "muted", text: t("wb.heading") })),
+      h("span", { class: "muted", text: t("wb.heading") }), status),
     frame));
 }
 
@@ -4735,28 +5143,8 @@ function propertyInput(f, value, ctx = {}) {
     case "recurrence":
       return recurrenceInput(name, value);
     default:
-      // A text field named engine names a process engine set up here, as
-      // a shop catalogue does (ADR-0251): it is chosen among them, by ID.
-      if (f.kind === "text" && f.name === "engine") return engineInput(name, value);
       return h("input", { name, value: value ?? "" });
   }
-}
-
-// engines are the process engines set up here, read once per page load
-// for every field that chooses one.
-let engines = null;
-const enginesList = () => (engines ||= get("/api/engines").then((r) => r.engines || []).catch(() => { engines = null; return []; }));
-
-// engineInput chooses a process engine by name; the field keeps its ID.
-// The choices arrive after the list is read; until then, and when it
-// cannot be read, the value the field holds stays chosen.
-function engineInput(name, value) {
-  const fill = (list) => select.replaceChildren(...engineChoices(list, value).map((c) =>
-    h("option", { value: c.value, text: c.unknown ? t("shop.engineUnknown", { id: c.value }) : c.text, selected: c.selected })));
-  const select = h("select", { name, class: "engine-input" });
-  fill([]);
-  enginesList().then(fill);
-  return select;
 }
 
 // userInput chooses a person by typing a few letters of the username; the
@@ -4929,6 +5317,17 @@ function newItemForm({ space, spaces = null, types, parent = null, heading = t("
     spaceSelect.addEventListener("change", () => {
       under.disabled = spaceSelect.value !== parent.space;
       if (under.disabled) under.checked = false;
+      under.dispatchEvent(new Event("change"));
+    });
+  }
+  // An item created below a page with a text may be shown in that text at
+  // once: one step makes the item and the embed at the text's end
+  // (ADR-0020). Only what lies below the page can be created so.
+  const shown = under && types.find((ty) => ty.name === parent.type)?.body ? h("input", { type: "checkbox", name: "embed" }) : null;
+  if (shown) {
+    under.addEventListener("change", () => {
+      shown.disabled = !under.checked || under.disabled;
+      if (shown.disabled) shown.checked = false;
     });
   }
   const fields = h("div");
@@ -4952,6 +5351,7 @@ function newItemForm({ space, spaces = null, types, parent = null, heading = t("
     h("h2", { text: heading }),
     spaceSelect ? field(t("col.space"), spaceSelect) : null,
     under ? h("label", { class: "check" }, under, " ", t("new.under", { title: parent.title || parent.key })) : null,
+    shown ? h("label", { class: "check" }, shown, " ", t("new.embed", { title: parent.title || parent.key })) : null,
     field(t("col.type"), typeSelect),
     field(t("col.title"), h("input", { name: "title", required: true })),
     fields,
@@ -4966,7 +5366,8 @@ function newItemForm({ space, spaces = null, types, parent = null, heading = t("
     }
     const target = spaceSelect ? spaceSelect.value : space;
     const below = under && under.checked && !under.disabled ? parent.id : "";
-    const { item } = await post("/api/items", { space: target, type: ty.name, parent: below, title: f.querySelector("[name=title]").value, properties });
+    const made = { space: target, type: ty.name, parent: below, title: f.querySelector("[name=title]").value, properties };
+    const { item } = below && shown?.checked ? await post(`/api/items/${below}/embedded`, { ...made, parent: "" }) : await post("/api/items", made);
     // A new item with a body opens for writing (ADR-0051).
     location.hash = "#/item/" + encodeURIComponent(item.key) + (ty.body ? "?edit" : "");
   });
@@ -4999,7 +5400,7 @@ function webLinkPanel(item, attachments, type, canEdit, status) {
     };
     const again = h("button", { type: "button", id: "weblink-refresh", text: t("weblink.refresh"), onclick: () => run(false, again) });
     const take = h("button", { type: "button", id: "weblink-text", text: t("weblink.takeText"), title: t("weblink.takeTextHint"),
-      onclick: () => (!item.body.length || confirm(t("weblink.takeTextConfirm"))) && run(true, take) });
+      onclick: async () => (!item.body.length || (await askConfirm(t("weblink.takeTextConfirm"), { ok: t("weblink.takeText") }))) && run(true, take) });
     buttons.append(again, take);
   }).catch(() => {});
   return card;
@@ -5219,7 +5620,7 @@ async function itemView(ref, params = new URLSearchParams()) {
     ? [may.trash ? h("button", { text: t("item.trash"), onclick: () => action(() => post(path + "/trash"), status) }) : null].filter(Boolean)
     : item.presence === "trashed"
       ? [may.restore ? h("button", { text: t("item.restore"), onclick: () => action(() => post(path + "/restore"), status) }) : null,
-        may.purge ? h("button", { class: "danger", text: t("item.purge"), onclick: () => confirm(t("item.purgeConfirm")) && action(() => post(path + "/purge"), status) }) : null].filter(Boolean)
+        may.purge ? h("button", { class: "danger", text: t("item.purge"), onclick: async () => (await askConfirm(t("item.purgeConfirm"), { ok: t("item.purge"), danger: true })) && action(() => post(path + "/purge"), status) }) : null].filter(Boolean)
       : [];
 
   const lastRestriction = history.events.filter((e) => e.kind === "RestrictionSet").pop();
@@ -5238,7 +5639,9 @@ async function itemView(ref, params = new URLSearchParams()) {
       done.disabled = false;
       return;
     }
-    try { if (session) await session.finish(); } finally { location.hash = itemHref; }
+    // The reading view takes the editor's place in the history, so the
+    // back button does not open the editor again.
+    try { if (session) await session.finish(); } finally { location.replace(itemHref); }
   } });
   // The item's buttons, and the bell always last (ADR-0112).
   const headActions = h("p", { class: "actions" },
@@ -5247,6 +5650,7 @@ async function itemView(ref, params = new URLSearchParams()) {
     editing && !type.body ? done : null,
     canEdit && !editing ? link(newHref(item.space, item.id), t("item.newChild"), "button", "item-new-child") : null,
     !editing ? exportMenu(item) : null,
+    !editing ? shareMenu(item) : null,
     live && type.body ? editors : null,
     live ? watchButton(path, watches.some((w) => w.item === item.id), status) : null);
   let body = null;
@@ -5306,16 +5710,15 @@ async function itemView(ref, params = new URLSearchParams()) {
     labelsLine(path, item, canEdit));
   // The task of a linked item, worked at its engine as oneself (ADR-0151).
   const engineTask = item.linked && live ? taskPanel(item, () => route()) : null;
-  // A catalogue of an engine's shop is published from its page
-  // (ADR-0251).
-  const shopCatalogue = item.type === "shop-catalogue" && live && canEdit ? catalogueCard(item)
-    : item.type === "shop-product" && live && canEdit ? productCard(item) : null;
   // Copying and moving a page with its child pages, to any place one may
   // create in (ADR-0067); dragging in the tree moves within a space.
   const relocate = h("div", { id: "relocate" });
   const relocateButtons = live ? [
-    h("button", { type: "button", id: "item-copy", text: t("copy.open"), onclick: () => relocateForm(relocate, item, "copy", spaces, status) }),
+    // Offered only to whoever may create somewhere: a copy needs a room to go to.
+    spaces.some((sp) => mayEdit(sp.role)) ? h("button", { type: "button", id: "item-copy", text: t("copy.open"), onclick: () => relocateForm(relocate, item, "copy", spaces, status) }) : null,
     canEdit ? h("button", { type: "button", id: "item-move", text: t("move.open"), onclick: () => relocateForm(relocate, item, "move", spaces, status) }) : null,
+    // An item changes its type and stays itself (ADR-0267).
+    canEdit && !item.linked && !KEPT_TYPES.includes(item.type) ? h("button", { type: "button", id: "item-retype", text: t("retype.open"), onclick: () => retypeForm(relocate, item).catch((err) => say(status, errorBox(err))) }) : null,
     canEdit ? h("button", { type: "button", id: "item-collect", text: t("topic.addTo"), onclick: () => addToCollection(item, path, status) }) : null,
   ] : [];
   const more = reorder.length || actions.length || relocateButtons.length
@@ -5346,7 +5749,6 @@ async function itemView(ref, params = new URLSearchParams()) {
       h("aside", { class: "item-side", "aria-label": t("item.side") },
         columnToggle("side"),
         engineTask,
-        shopCatalogue,
         accessRequestCard(item, status),
         details,
         secretsSection(path, item, status),
@@ -5405,11 +5807,75 @@ async function relocateForm(box, item, mode, spaces, status) {
   box.querySelector("select")?.focus();
 }
 
+// KEPT_TYPES are the types whose items keep their type and that no item
+// changes to, as the server's keptTypes
+// (ADR-0267).
+const KEPT_TYPES = ["folder", "collection", "weblink", "daily-note", "topic"];
+
+// retypeForm changes an item's type: it names the type, shows what the
+// change keeps and drops as the server plans it, asks for the fields the
+// new type requires and changes the item.
+async function retypeForm(box, item) {
+  const { types } = await get(`/api/types?space=${encodeURIComponent(item.space)}`);
+  const offered = types.filter((ty) => ty.name !== item.type && !KEPT_TYPES.includes(ty.name)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!offered.length) {
+    box.replaceChildren(h("p", { class: "notice", id: "retype-none", text: t("retype.none") }));
+    return;
+  }
+  const typeSelect = h("select", { name: "type", id: "retype-type" }, offered.map((ty) => h("option", { value: ty.name, text: ty.name })));
+  const told = h("div", { id: "retype-plan" });
+  const fields = h("div", { id: "retype-fields" });
+  const submit = h("button", { type: "submit", text: t("retype.submit") });
+  const chosen = () => offered.find((ty) => ty.name === typeSelect.value);
+  const plan = async () => {
+    submit.disabled = true;
+    fields.replaceChildren();
+    try {
+      const p = await post(`/api/items/${item.id}/type/plan`, { type: typeSelect.value });
+      const line = (key, list) => list.length ? h("p", { class: key === "retype.dropped" ? "notice" : "muted", text: t(key, { fields: list.join(", ") }) }) : null;
+      // A state the new type lacks refuses the change: a state changes
+      // only through a transition (ADR-0273).
+      if (p.stateMissing) {
+        mount(told, h("p", { class: "notice", id: "retype-state-missing", text: t("retype.stateMissing", { state: p.stateMissing, type: p.type }) }));
+        return;
+      }
+      const state = p.state ? t(p.stateKept ? "retype.stateKept" : "retype.stateFirst", { state: p.state })
+        : item.state ? t("retype.stateGone", { state: item.state }) : "";
+      mount(told, line("retype.kept", p.kept), line("retype.dropped", p.dropped), state ? h("p", { class: "muted", text: state }) : null);
+      fields.replaceChildren(...chosen().fields.filter((f) => p.missing.includes(f.name)).map((f) => field(f.name + " *", propertyInput(f))));
+      submit.disabled = false;
+    } catch (err) {
+      told.replaceChildren(errorBox(err));
+    }
+  };
+  typeSelect.addEventListener("change", plan);
+  box.replaceChildren(form({ id: "retype-form", class: "relocate-form" }, [
+    h("h3", { text: t("retype.title", { title: item.title, type: item.type }) }),
+    field(t("retype.to"), typeSelect),
+    told,
+    fields,
+    h("p", { class: "muted", text: t("retype.note") }),
+    h("p", { class: "actions-row" }, submit,
+      h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => box.replaceChildren() })),
+  ], async () => {
+    const properties = {};
+    for (const el of fields.querySelectorAll("[name^='p:']")) {
+      const f = chosen().fields.find((x) => "p:" + x.name === el.getAttribute("name"));
+      const v = f ? readProperty(f, el) : null;
+      if (v !== null && v !== "") properties[f.name] = v;
+    }
+    await put(`/api/items/${item.id}/type`, { type: typeSelect.value, properties });
+    route();
+  }));
+  await plan();
+  typeSelect.focus();
+}
+
 // openDrawingOnceShown opens the drawing editor of a drawing in the text
 // being edited, as its "Edit drawing" does, once the live text shows it.
 function openDrawingOnceShown(ref) {
   const n = navigation;
-  history.replaceState(null, "", location.pathname + location.hash.replace(/&draw=[^&]*/, ""));
+  history.replaceState(history.state, "", location.pathname + location.hash.replace(/&draw=[^&]*/, ""));
   let tries = 0;
   const tick = () => {
     if (n !== navigation) return;
@@ -5429,7 +5895,7 @@ function bodySection(item, embeds, editing, threads, attachments, protect, edit,
   if (!editing) {
     // The files are known, so a drawing shows its processes live (ADR-0142).
     const view = createEditor({ blocks: item.body, numbered: Boolean(item.numbered), embeds, editable: false, resolve, childPages: childPagesOf(item), files: filesOf(item, attachments, !!edit),
-      extra: item.presence === "live" ? [threads.plugin, ...(notes ? [notes.plugin] : [])] : [], comment: item.presence === "live" ? threads.start : undefined,
+      extra: item.presence === "live" ? [threads.plugin, ...(notes ? [notes.plugin] : [])] : [], comment: item.presence === "live" && threads.mayComment ? threads.start : undefined,
       note: notes ? notes.start : undefined, protect: protect || undefined,
       actions: edit ? [edit] : [], embedContent: embedLoader([item.id]), tasks: taskTools(item, false) });
     const section = h("section", { id: "body", class: "reading" }, view.element);
@@ -5469,7 +5935,10 @@ function bodySection(item, embeds, editing, threads, attachments, protect, edit,
   const session = liveBody({ ref: item.id, embeds, resolve, childPages: childPagesOf(item), files: filesOf(item, attachments),
     extra: [threads.plugin], comment: threads.start, actions: edit ? [edit] : [], embedContent: embedLoader([item.id]), tasks: taskTools(item, true), markdown: markdownTools(item), weblinks: weblinkTools(item), onPresence,
     create: mentionCreator(item, storagePaused) });
-  onLeave(session.dispose);
+  // Left by the back button or a link, the editor sends what is not yet
+  // saved before it is taken down, as Done does: the last keystrokes wait
+  // for a timer that closing alone would drop.
+  onLeave(() => session.finish().catch(() => {}).finally(session.dispose));
   return { element: h("section", { id: "body", class: "editing" }, session.element), session };
 }
 
@@ -5650,13 +6119,7 @@ async function accessDialog(ref) {
   const d = h("dialog", { class: "note-dialog access-dialog", id: "access-dialog", "aria-labelledby": "access-title" },
     h("div", { class: "drawing-bar" }, h("strong", { id: "access-title", text: t("accessRequest.title") })),
     h("div", { class: "note-form" }, body, status, h("div", { class: "actions-row" }, ask, close)));
-  d.addEventListener("close", () => {
-    d.remove();
-    if (sent) route();
-  });
-  document.body.append(d);
-  d.showModal();
-  (ask || close).focus();
+  showDialog(d, { onClose: () => { if (sent) route(); }, focus: ask || close });
 }
 
 // accessRequestCard says, on the task of a request to read protected
@@ -5729,11 +6192,11 @@ function secretsSection(path, item, status) {
         h("p", { class: "actions-row" },
           h("button", { type: "button", text: t("common.save"), onclick: () => action(() => put(base(sc), { readers: picker.values() }), status) }),
           h("button", { type: "button", class: "danger secret-unprotect", text: t("secret.unprotect"),
-            onclick: () => confirm(sc.blocks ? t("secret.unprotectBlocksConfirm") : t("secret.unprotectConfirm")) && action(() => del(base(sc)), status) }),
+            onclick: async () => (await askConfirm(sc.blocks ? t("secret.unprotectBlocksConfirm") : t("secret.unprotectConfirm"), { ok: t("secret.unprotect"), danger: true })) && action(() => del(base(sc)), status) }),
           // Erasing destroys the passage's own key: no version holds it
           // any more (ADR-0089).
           h("button", { type: "button", class: "danger secret-erase", text: t("secret.erase"),
-            onclick: () => confirm(sc.blocks ? t("secret.eraseBlocksConfirm") : t("secret.eraseConfirm")) && action(() => post(base(sc) + "/erase"), status) }))));
+            onclick: async () => (await askConfirm(sc.blocks ? t("secret.eraseBlocksConfirm") : t("secret.eraseConfirm"), { ok: t("secret.erase"), danger: true })) && action(() => post(base(sc) + "/erase"), status) }))));
     }
     return h("li", { class: "secret-entry", "data-secret": sc.id }, ...parts);
   };
@@ -5800,9 +6263,9 @@ async function accessSection(path, item, canEdit, spaceAdmin) {
       h("button", { type: "button", class: "secondary", text: t("access.onlyMeEdits"), onclick: () => set({ read: read, edit: [me.user.id] }) }),
       restricted ? h("button", { type: "button", class: "secondary", text: t("access.lift"), onclick: () => set({ read: [], edit: [] }) }) : null) : null,
     canEdit ? protectForm(path, read, edit, spaceAdmin, named) : null,
-    me.erasure && item.presence !== "purged" ? h("p", {}, h("button", { type: "button", class: "danger", text: t("access.redact"), onclick: () => {
-      const reason = prompt(t("access.redactReason"));
-      if (reason && reason.trim() && confirm(t("access.redactConfirm", { key: item.key }))) action(() => post(path + "/redact", { reason: reason.trim() }), status);
+    me.erasure && item.presence !== "purged" ? h("p", {}, h("button", { type: "button", class: "danger", text: t("access.redact"), onclick: async () => {
+      const reason = await askText(t("access.redactReason"));
+      if (reason && reason.trim() && (await askConfirm(t("access.redactConfirm", { key: item.key }), { ok: t("access.redact"), danger: true }))) action(() => post(path + "/redact", { reason: reason.trim() }), status);
     } })) : null,
     status);
 }
@@ -5908,7 +6371,7 @@ function commentThreads(path, page, live, files = [], key = "") {
     li.append(head, h("p", { class: "comment-text", text: c.text }), status, mine
       ? h("p", {},
         h("button", { class: "link", text: t("common.edit"), onclick: edit }), " · ",
-        h("button", { class: "link danger", text: t("common.delete"), onclick: () => confirm(t("comment.deleteConfirm")) && action(() => del(`${path}/comments/${c.id}`), status) }))
+        h("button", { class: "link danger", text: t("common.delete"), onclick: async () => (await askConfirm(t("comment.deleteConfirm"), { ok: t("common.delete"), danger: true })) && action(() => del(`${path}/comments/${c.id}`), status) }))
       : ""); // append() would write a null out as the word "null"
     return li;
   };
@@ -6005,7 +6468,16 @@ function commentThreads(path, page, live, files = [], key = "") {
       setTimeout(() => el.classList.remove("comment-focus"), 1500);
     },
   });
-  return { section, plugin, start };
+  return { section, plugin, start, mayComment: live };
+}
+
+// eventName names a kind of change in the reader's language, as the
+// history and its filter show it; a kind without a name of its own shows
+// as the log calls it.
+function eventName(kind) {
+  const key = "event." + kind;
+  const name = t(key);
+  return name === key ? kind : name;
 }
 
 // historySection lists an item's history. A change of the body can be
@@ -6040,6 +6512,7 @@ function historySection(path, events, live, versions = true) {
       if (!versions) return "";
       return h("button", { class: "link", text: t("version.changes"), onclick: () => compare(e).catch((err) => mount(shown, errorBox(err))) });
     }
+    if (e.kind === "ItemRetyped") return t("history.retyped", { from: e.fromType, to: e.type }) + (e.to ? " · " + e.to : "");
     return [e.title, e.field && `${e.field} = ${JSON.stringify(e.value ?? null)}`, e.to, e.comment && t("history.comment", { id: e.comment.slice(0, 8) })].filter(Boolean).join(" ");
   };
   return h("section", {},
@@ -6048,9 +6521,9 @@ function historySection(path, events, live, versions = true) {
     filtered(h("table", { class: "history" }, events.slice().reverse().map((e) => h("tr", { "data-f-kind": e.kind, "data-f-who": person(e.actor), "data-filter-extra": names.get(e.actor) || "" },
       h("td", { text: when(e.at) }),
       h("td", {}, h("span", { class: "who" }, face(e.actor, 20), person(e.actor))),
-      h("td", { text: e.kind }),
+      h("td", { text: eventName(e.kind) }),
       h("td", {}, details(e)),
-    ))), { id: "history", label: t("history.title"), choices: [{ key: "kind", label: t("filter.kind") }, { key: "who", label: t("filter.who") }] }),
+    ))), { id: "history", label: t("history.title"), choices: [{ key: "kind", label: t("filter.kind"), name: eventName }, { key: "who", label: t("filter.who") }] }),
   );
 }
 
@@ -6104,7 +6577,7 @@ async function accountView() {
       filtered(h("table", {}, tokens.map((tok) => h("tr", { "data-f-scope": tok.scope },
         h("td", { text: tok.name }), h("td", { text: tok.scope }), h("td", { text: t("account.expires", { when: when(tok.expires) }) }),
         h("td", {}, h("button", { type: "button", class: "link danger", text: t("account.revoke"),
-          onclick: () => confirm(t("account.revokeConfirm")) && action(() => del("/api/tokens/" + tok.id)) })),
+          onclick: async () => (await askConfirm(t("account.revokeConfirm"), { ok: t("account.revoke"), danger: true })) && action(() => del("/api/tokens/" + tok.id)) })),
       ))), { id: "tokens", label: t("account.tokens"), choices: [{ key: "scope", label: t("account.scope") }] }),
       form({ id: "new-token" }, [
         field(t("field.name"), h("input", { name: "name", required: true })),
@@ -6113,13 +6586,36 @@ async function accountView() {
         field(t("account.days"), h("input", { name: "days", type: "number", min: 1, max: 366, value: 30 })),
         h("button", { type: "submit", text: t("account.createToken") }),
       ], async (data) => {
-        const res = await post("/api/tokens", { name: data.get("name"), scope: data.get("scope"), days: Number(data.get("days")) });
+        const password = await passwordAgain(t("account.createToken"));
+        if (password === null) return;
+        const res = await asked(() => post("/api/tokens", { name: data.get("name"), scope: data.get("scope"), days: Number(data.get("days")), password }));
         secret.replaceChildren(h("p", { class: "notice success" }, t("account.copy"), h("code", { text: res.secret })));
       }),
       secret,
       h("p", { class: "muted" }, t("account.mcpHint"), " ", link("#/mcp", t("nav.mcp"))),
     ),
   );
+}
+
+// passwordAgain asks for one's password before a change that would let
+// someone else keep the account — a token, another mail address
+// (ADR-0229). It answers null when the person cancels, and "" for an
+// account without a password, which the server asks for a recent sign-in
+// instead. ok names the button that goes on.
+async function passwordAgain(ok) {
+  if (me.password === false) return "";
+  return askText(t("account.passwordAgain"), { password: true, ok });
+}
+
+// asked runs a change that asked for the password again, and words the
+// server's refusal of it in the reader's language.
+async function asked(change) {
+  try {
+    return await change();
+  } catch (err) {
+    const text = { password: t("identities.wrongPassword"), reauth: t("account.reauth"), throttled: t("identities.throttled") }[err?.code];
+    throw text ? new Error(text) : err;
+  }
 }
 
 // avatarCard sets or removes one's profile picture (ADR-0050). The browser
@@ -6203,7 +6699,15 @@ function contactsCard(contacts) {
     h("p", { class: "actions-row" }, h("button", { type: "submit", text: t("common.save") }), test),
     outcome,
   ], async (data, st) => {
-    const saved = await put("/api/me/contacts", { email: data.get("email"), slack: data.get("slack"), teams: data.get("teams"), webhook: data.get("webhook") });
+    const next = { email: data.get("email"), slack: data.get("slack"), teams: data.get("teams"), webhook: data.get("webhook") };
+    // A password reset goes to the mail address: changing it asks for
+    // the password again (ADR-0229).
+    if (String(next.email || "").trim() !== (contacts.email || "")) {
+      next.password = await passwordAgain(t("common.save"));
+      if (next.password === null) return;
+    }
+    const saved = await asked(() => put("/api/me/contacts", next));
+    contacts.email = saved.email || "";
     summary(saved);
     st.replaceChildren(h("p", { class: "notice success", text: t("contacts.saved") }));
   });
@@ -6287,7 +6791,7 @@ async function mcpView() {
     h("td", { class: "muted", text: c.redirects.join(", ") }),
     h("td", { class: "muted", text: when(c.created) }),
     h("td", {}, h("button", { type: "button", class: "link danger", text: t("aiaccess.remove"), onclick: async () => {
-      if (!confirm(t("aiaccess.removeConfirm", { name: c.name }))) return;
+      if (!(await askConfirm(t("aiaccess.removeConfirm", { name: c.name }), { ok: t("aiaccess.remove"), danger: true }))) return;
       await del("/api/oauth/clients/" + encodeURIComponent(c.id));
       route();
     } })));
@@ -6340,9 +6844,11 @@ async function mcpView() {
     appsBox) : null;
 
   // Everybody's own approvals, to see and to withdraw.
+  const grantStatus = h("div", { class: "status" });
   const approvals = h("section", { class: "card", id: "aiaccess-grants" },
     h("h2", { text: t("aiaccess.grantsTitle") }),
     h("p", { class: "muted", text: t("aiaccess.grantsNote") }),
+    grantStatus,
     grants.grants.length
       ? filtered(h("table", {}, h("thead", {}, h("tr", {}, h("th", { text: t("aiaccess.app") }), h("th", { text: t("aiaccess.access") }), h("th", { text: t("aiaccess.approved") }), h("th", { text: t("aiaccess.lastUsed") }), h("th", {}))),
         h("tbody", {}, grants.grants.map((g) => h("tr", {},
@@ -6350,10 +6856,11 @@ async function mcpView() {
           h("td", { text: g.scope === "read" ? t("mcp.scopeRead") : t("mcp.scopeFull") }),
           h("td", { class: "muted", text: when(g.created) }),
           h("td", { class: "muted", text: when(g.last_used) }),
-          h("td", {}, h("button", { type: "button", class: "link danger", text: t("aiaccess.withdraw"), onclick: async () => {
-            await del("/api/oauth/grants/" + encodeURIComponent(g.client));
-            route();
-          } })))))), { id: "aiaccess-grants", label: t("aiaccess.grantsTitle") })
+          h("td", {}, h("button", { type: "button", class: "link danger", text: t("aiaccess.withdraw"),
+            // Asked first, and a failure is shown: the application loses
+            // its access at once.
+            onclick: async () => (await askConfirm(t("aiaccess.withdrawConfirm", { name: g.name || g.client }), { ok: t("aiaccess.withdraw"), danger: true }))
+              && action(() => del("/api/oauth/grants/" + encodeURIComponent(g.client)), grantStatus) })))))), { id: "aiaccess-grants", label: t("aiaccess.grantsTitle") })
       : h("p", { class: "muted", text: t("aiaccess.noGrants") }));
 
   // Local clients: an API token.
@@ -6376,7 +6883,9 @@ async function mcpView() {
       field(t("account.days"), h("input", { name: "days", type: "number", min: 1, max: 366, value: 30 })),
       h("button", { type: "submit", class: "primary", text: t("account.createToken") }),
     ], async (data, status) => {
-      const res = await post("/api/tokens", { name: data.get("name"), scope: data.get("scope"), days: Number(data.get("days")) });
+      const password = await passwordAgain(t("account.createToken"));
+      if (password === null) return;
+      const res = await asked(() => post("/api/tokens", { name: data.get("name"), scope: data.get("scope"), days: Number(data.get("days")), password }));
       fill(res.secret);
       status.replaceChildren(h("p", { class: "notice success", text: t("mcp.tokenMade") }));
     }),
@@ -6457,13 +6966,14 @@ function filteredGroups(table) {
 async function adminView(params) {
   const show = screen();
   await loadTypeTemplates();
-  const [{ users }, { spaces }, { types }, auditPage, { groups }, { holders }, { requests }, access, sso, delivery, { spaces: trashed }, signIn] = await Promise.all([
+  const [{ users }, { spaces }, { types }, auditPage, { groups }, { holders }, { requests }, access, sso, delivery, { spaces: trashed }, signIn, { requests: roomRequests }] = await Promise.all([
     get("/api/users"), get("/api/spaces"), get("/api/types"), get("/api/audit?limit=50"), get("/api/groups"), get("/api/system-roles"),
     get("/api/account-requests"), get("/api/settings/access"), get("/api/oidc").catch(() => ({ enabled: false })),
     get("/api/settings/delivery").catch(() => ({ status: {} })), get("/api/spaces/trash").catch(() => ({ spaces: [] })),
-    get("/api/settings/sign-in"),
+    get("/api/settings/sign-in"), get("/api/space-requests").catch(() => ({ requests: [] })),
   ]);
   for (const u of users) names.set(u.id, u.username);
+  setSpaceRequests(roomRequests.length);
   const status = h("div", { class: "status" });
   const userOptions = () => users.map((u) => h("option", { value: u.id, text: u.username }));
   const rolesOf = (id) => holders.find((x) => x.principal === id)?.roles || [];
@@ -6495,10 +7005,11 @@ async function adminView(params) {
       h("td", {}, link("#/space/" + encodeURIComponent(sp.key), sp.name)), h("td", { class: "muted", text: sp.key }),
       h("td", {}, link("#/members/" + encodeURIComponent(sp.key), t("admin.members"))),
       h("td", {}, h("button", { type: "button", class: "link danger", "data-trash-space": sp.key, text: t("admin.trashSpace"), onclick: spaceAction(async () => {
-        if (!confirm(t("admin.trashSpaceConfirm", { name: sp.name }))) return false;
+        if (!(await askConfirm(t("admin.trashSpaceConfirm", { name: sp.name }), { ok: t("admin.trashSpace"), danger: true }))) return false;
         await del("/api/spaces/" + encodeURIComponent(sp.key));
       }) }))))), { id: "admin-spaces", label: t("admin.spaces") }) : empty(t("admin.none")),
     spaceStatus,
+    spaceRequestsBox(roomRequests, spaceAction),
     trashed.length ? h("div", { id: "space-trash" },
       h("h3", { text: t("admin.spaceTrash") }),
       h("p", { class: "muted", text: t("admin.spaceTrashNote") }),
@@ -6507,7 +7018,7 @@ async function adminView(params) {
         h("td", { class: "muted", text: t("admin.spaceItems", { n: sp.items }) }),
         h("td", {}, h("button", { type: "button", class: "link", text: t("admin.restoreSpace"), onclick: spaceAction(() => post("/api/spaces/" + encodeURIComponent(sp.key) + "/restore")) }),
           " ", h("button", { type: "button", class: "link danger", text: t("admin.purgeSpace"), onclick: spaceAction(async () => {
-            const typed = prompt(t("admin.purgeSpaceConfirm", { name: sp.name, key: sp.key }));
+            const typed = await askText(t("admin.purgeSpaceConfirm", { name: sp.name, key: sp.key }), { ok: t("admin.purgeSpace"), danger: true });
             if (typed === null) return false;
             await post("/api/spaces/" + encodeURIComponent(sp.key) + "/purge", { confirm: typed.trim() });
           }) }))))), { id: "admin-trash", label: t("admin.spaceTrash") })) : null,
@@ -6541,8 +7052,8 @@ async function adminView(params) {
       h("td", {}, h("strong", { text: ty.name }), ` v${ty.version}`), h("td", { class: "muted", text: describe(ty) }),
       h("td", {}, h("button", { type: "button", class: "link", text: t("common.edit"), onclick: () => openTypeEditor({ type: ty }) }), " ",
       // A type no item and no kanban uses can be removed (ADR-0094).
-      h("button", { type: "button", class: "link danger", text: t("admin.removeType"), onclick: () =>
-        confirm(t("admin.removeTypeConfirm", { name: ty.name })) &&
+      h("button", { type: "button", class: "link danger", text: t("admin.removeType"), onclick: async () =>
+        (await askConfirm(t("admin.removeTypeConfirm", { name: ty.name }), { ok: t("admin.removeType"), danger: true })) &&
         action(async () => { await del(`/api/types/${encodeURIComponent(ty.name)}`); route(); }, status) }))))),
       { id: "admin-types", label: t("admin.types"), choices: [{ key: "kind", label: t("filter.kind") }, { key: "room", label: t("types.belongsTo") }] }) : null,
     h("p", {}, h("button", { type: "button", class: "primary", id: "new-type", text: t("types.new"), onclick: () => openTypeEditor({}) })),
@@ -6550,13 +7061,25 @@ async function adminView(params) {
 
   const sysToggle = (u, role, label) => {
     const box = h("input", { type: "checkbox", checked: rolesOf(u.id).includes(role), "aria-label": `${label}: ${u.username}` });
-    box.addEventListener("change", () => action(() => (box.checked ? put : del)(`/api/system-roles/${role}/${encodeURIComponent(u.id)}`), status));
+    box.addEventListener("change", async () => {
+      // Taking a system role back changes what a person may do: it asks
+      // first, as taking back a room's role does.
+      if (!box.checked && !(await askConfirm(t("admin.revokeSystemRoleConfirm", { role: label, name: u.username }), { ok: t("admin.revokeSystemRole", { role: label }), danger: true }))) {
+        box.checked = true;
+        return;
+      }
+      action(() => (box.checked ? put : del)(`/api/system-roles/${role}/${encodeURIComponent(u.id)}`), status);
+    });
     return h("label", { class: "check" }, box, " ", label);
   };
   // Account requests made at the sign-in page (ADR-0061): whether they
   // are accepted, and the ones waiting for a decision.
   const openBox = h("input", { type: "checkbox", id: "requests-open", checked: access.accountRequests });
   openBox.addEventListener("change", () => action(() => put("/api/settings/access", { accountRequests: openBox.checked }), status));
+  // Requests for a room from everyone signed in (ADR-0286), decided under
+  // Rooms.
+  const roomRequestsBox = h("input", { type: "checkbox", id: "space-requests-open", checked: access.spaceRequests });
+  roomRequestsBox.addEventListener("change", () => action(() => put("/api/settings/access", { spaceRequests: roomRequestsBox.checked }), status));
   // Whether a first sign-in through single sign-on creates an account, or
   // only identities linked to an account sign in (ADR-0229). It can be
   // turned off before a provider is set up in the environment.
@@ -6585,6 +7108,7 @@ async function adminView(params) {
     h("p", { class: "muted", id: "signin-help", text: t("signin.help") }),
     h("p", { class: "muted", text: t("requests.help") }),
     h("label", { class: "check" }, openBox, " ", t("requests.open")),
+    h("label", { class: "check" }, roomRequestsBox, " ", t("spaceRequests.allow")),
     requests.length ? filtered(h("table", { id: "account-requests" },
       h("tr", {}, h("th", { text: t("field.username") }), h("th", { text: t("contacts.email") }), h("th", { text: t("signup.reason") }), h("th", { text: t("requests.when") }), h("th")),
       requests.map((rq) => h("tr", { "data-username": rq.username },
@@ -6592,24 +7116,32 @@ async function adminView(params) {
         h("td", {},
           h("button", { type: "button", class: "approve", text: t("requests.approve"), onclick: () => action(() => post(`/api/account-requests/${rq.id}/approve`), status) }), " ",
           h("button", { type: "button", class: "link", text: t("requests.reject"),
-            onclick: () => confirm(t("requests.rejectConfirm", { name: rq.username })) && action(() => del(`/api/account-requests/${rq.id}`), status) }))))),
+            onclick: async () => (await askConfirm(t("requests.rejectConfirm", { name: rq.username }), { ok: t("requests.reject"), danger: true })) && action(() => del(`/api/account-requests/${rq.id}`), status) }))))),
       { id: "admin-requests", label: t("requests.title") }) :
       empty(t("requests.none"), "no-requests"));
 
   // A reset link to hand over, for someone without a mail address or when
   // mail is not set up (ADR-0064).
   const resetCell = (u) => h("td", {}, h("button", { type: "button", class: "link", text: t("reset.link"), "aria-label": t("reset.linkFor", { name: u.username }),
-    onclick: () => action(async () => {
-      const { token, expires } = await post(`/api/users/${encodeURIComponent(u.id)}/password-reset`);
-      const url = `${location.origin}/#/reset/${token}`;
-      status.replaceChildren(h("div", { class: "notice", id: "reset-handed" },
-        h("p", { text: t("reset.linkMade", { name: u.username, when: when(expires) }) }),
-        h("code", { class: "copyable", text: url })));
-    }, status) }));
+    // Not through action(): it draws the page again, and the link, shown
+    // once, would be gone before it is read.
+    onclick: async () => {
+      try {
+        const { token, expires } = await post(`/api/users/${encodeURIComponent(u.id)}/password-reset`);
+        const url = `${location.origin}/#/reset/${token}`;
+        status.replaceChildren(h("div", { class: "notice", id: "reset-handed" },
+          h("p", { text: t("reset.linkMade", { name: u.username, when: when(expires) }) }),
+          h("code", { class: "copyable", text: url })));
+      } catch (err) {
+        status.replaceChildren(errorBox(err));
+      }
+      // The status stands at the top of a long page.
+      status.scrollIntoView({ block: "center" });
+    } }));
   const emailCell = (u) => h("td", {},
     h("span", { class: "muted", text: u.email || t("contacts.noEmail") }), " ",
-    h("button", { type: "button", class: "link", text: t("common.edit"), "aria-label": t("contacts.editEmail", { name: u.username }), onclick: () => {
-      const email = prompt(t("contacts.editEmail", { name: u.username }), u.email || "");
+    h("button", { type: "button", class: "link", text: t("common.edit"), "aria-label": t("contacts.editEmail", { name: u.username }), onclick: async () => {
+      const email = await askText(t("contacts.editEmail", { name: u.username }), { value: u.email || "", ok: t("common.save") });
       if (email !== null) action(() => put(`/api/users/${encodeURIComponent(u.id)}/email`, { email: email.trim() }), status);
     } }));
   // The sign-in providers an account is linked to (ADR-0229); an
@@ -6619,7 +7151,7 @@ async function adminView(params) {
     providerName(id),
     h("button", { type: "button", class: "link", text: "×", title: t("identities.adminRemove", { name: u.username, provider: providerName(id) }),
       "aria-label": t("identities.adminRemove", { name: u.username, provider: providerName(id) }),
-      onclick: () => confirm(t("identities.adminRemoveConfirm", { name: u.username, provider: providerName(id) })) &&
+      onclick: async () => (await askConfirm(t("identities.adminRemoveConfirm", { name: u.username, provider: providerName(id) }), { ok: t("identities.unlink"), danger: true })) &&
         action(() => del(`/api/users/${encodeURIComponent(u.id)}/identities/${encodeURIComponent(id)}`), status) }))));
   // Suspending closes every way in until the account is reactivated;
   // deleting removes the account for good, after its username is typed
@@ -6630,15 +7162,15 @@ async function adminView(params) {
       ? h("button", { type: "button", class: "link", "data-reactivate": u.username, text: t("admin.reactivate"), "aria-label": t("admin.reactivateFor", { name: u.username }),
         onclick: () => action(() => put(`/api/users/${encodeURIComponent(u.id)}/suspended`, { suspended: false }), status) })
       : h("button", { type: "button", class: "link", "data-suspend": u.username, text: t("admin.suspend"), "aria-label": t("admin.suspendFor", { name: u.username }),
-        onclick: () => confirm(t("admin.suspendConfirm", { name: u.username })) &&
+        onclick: async () => (await askConfirm(t("admin.suspendConfirm", { name: u.username }), { ok: t("admin.suspend") })) &&
           action(() => put(`/api/users/${encodeURIComponent(u.id)}/suspended`, { suspended: true }), status) }),
     " ",
     h("button", { type: "button", class: "link danger", "data-delete-user": u.username, text: t("admin.deleteUser"), "aria-label": t("admin.deleteUserFor", { name: u.username }),
-      onclick: () => {
-        const typed = prompt(t("admin.deleteUserConfirm", { name: u.username }));
+      onclick: async () => {
+        const typed = await askText(t("admin.deleteUserConfirm", { name: u.username }), { ok: t("admin.deleteUser"), danger: true });
         if (typed === null) return;
         if (typed.trim() !== u.username) {
-          status.replaceChildren(h("p", { class: "error", role: "alert", text: t("admin.deleteUserMismatch") }));
+          say(status, h("p", { class: "error", role: "alert", text: t("admin.deleteUserMismatch") }));
           return;
         }
         action(() => del(`/api/users/${encodeURIComponent(u.id)}`), status);
@@ -6666,7 +7198,8 @@ async function adminView(params) {
         h("td", {}, h("span", { text: x.principal }), " ", h("span", { class: "badge danger", text: t("admin.noAccount") })),
         h("td", {}, x.roles.map((role) => h("button", { type: "button", class: "link danger",
           text: t("admin.revokeSystemRole", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure") }),
-          onclick: () => action(() => del(`/api/system-roles/${encodeURIComponent(role)}/${encodeURIComponent(x.principal)}`), status) }))))))) : null,
+          onclick: async () => (await askConfirm(t("admin.revokeSystemRoleConfirm", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure"), name: x.principal }), { ok: t("admin.revokeSystemRole", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure") }), danger: true }))
+            && action(() => del(`/api/system-roles/${encodeURIComponent(role)}/${encodeURIComponent(x.principal)}`), status) }))))))) : null,
     form({ id: "new-user" }, [
       h("h3", { text: t("admin.newUser") }),
       field(t("field.username"), h("input", { name: "username", required: true })),
@@ -6686,7 +7219,8 @@ async function adminView(params) {
         (g.unknown || []).includes(m) ? [m, " ", h("span", { class: "badge danger", text: t("admin.noAccount"), title: t("admin.memberNoAccount") })] : person(m),
         h("button", { type: "button", class: "link", text: "×", title: t("admin.removeMember", { name: person(m), group: g.name }),
           "aria-label": t("admin.removeMember", { name: person(m), group: g.name }),
-          onclick: () => action(() => del(`/api/groups/${encodeURIComponent(g.name)}/members/${encodeURIComponent(m)}`), status) })))))))) : h("p", { class: "muted", text: t("admin.noGroups") }),
+          onclick: async () => (await askConfirm(t("admin.removeMemberConfirm", { name: person(m), group: g.name }), { ok: t("admin.removeMember", { name: person(m), group: g.name }), danger: true }))
+            && action(() => del(`/api/groups/${encodeURIComponent(g.name)}/members/${encodeURIComponent(m)}`), status) })))))))) : h("p", { class: "muted", text: t("admin.noGroups") }),
     form({ id: "add-member" }, [
       field(t("admin.group"), h("input", { name: "group", required: true, pattern: "[A-Za-z0-9][A-Za-z0-9._\\-]*", list: "group-names" })),
       h("datalist", { id: "group-names" }, groups.map((g) => h("option", { value: g.name }))),
@@ -6725,6 +7259,7 @@ async function adminView(params) {
     autoBackupCard());
 
   const storageSection = section("storage", t("storage.title"), await storageCard());
+  const trashSection = section("trash", t("trashkeep.title"), await trashRetentionCard());
   const calendarsSection = section("calendars", t("extcal.adminTitle"), await calendarsCard());
   const albumSection = section("album", t("retention.title"), await retentionCard(), await placesCard(), await facesCard(), await sharesCard());
   const catalogSection = section("connectors", t("connector.title"), connectorsCard(spaces, users));
@@ -6816,10 +7351,9 @@ async function adminView(params) {
     h("div", { class: "admin-layout" },
       h("nav", { class: "admin-toc", "aria-label": t("admin.contents") }, ...tocLinks),
       h("div", { class: "admin-sections" },
-        spacesSection, typesSection, usersSection, requestsSection, groupsSection, grantSection, storageSection, calendarsSection, backupSection, albumSection, catalogSection, enginesSection, designSection, wordTemplatesSection, regulationsSection, importSection, auditSection)),
+        spacesSection, typesSection, usersSection, requestsSection, groupsSection, grantSection, storageSection, trashSection, calendarsSection, backupSection, albumSection, catalogSection, enginesSection, designSection, wordTemplatesSection, regulationsSection, importSection, auditSection)),
   );
-  // A link may lead straight to one section, as the shop's help does to
-  // the process engines (ADR-0251).
+  // A link may lead straight to one section.
   const wanted = params?.get("section");
   if (wanted) document.getElementById("admin-" + wanted)?.scrollIntoView({ block: "start" });
 }
@@ -6861,7 +7395,7 @@ async function facesCard() {
       h("button", { type: "submit", text: t("common.save") }),
     ], async (d) => {
       const on = d.get("recognition") === "on";
-      if (s.recognition && !on && !confirm(t("faces.adminOffConfirm"))) return draw(s);
+      if (s.recognition && !on && !(await askConfirm(t("faces.adminOffConfirm"), { ok: t("faces.adminOffOk"), danger: true }))) return draw(s);
       const r = await put("/api/settings/faces", { recognition: on });
       forgetRecognition();
       const turnedOn = on && !s.recognition;
@@ -6909,12 +7443,12 @@ async function sharesCard() {
       h("div", { class: "row" },
         h("button", { type: "button", class: "secondary share-run", text: t("shares.runNow"), disabled: s.status.running, onclick: () => runNow(s, {}).catch(fail) }),
         h("button", { type: "button", class: "secondary share-dry", text: t("shares.dryRun"), disabled: s.status.running, onclick: () => runNow(s, { dryRun: true }).catch(fail) }),
-        last?.held ? h("button", { type: "button", class: "danger share-confirm", text: t("shares.confirm"), disabled: s.status.running, onclick: () => {
-          if (confirm(t("shares.confirmAsk", { n: last.held, name: s.name }))) runNow(s, { confirm: true }).catch(fail);
+        last?.held ? h("button", { type: "button", class: "danger share-confirm", text: t("shares.confirm"), disabled: s.status.running, onclick: async () => {
+          if ((await askConfirm(t("shares.confirmAsk", { n: last.held, name: s.name }), { ok: t("shares.confirm"), danger: true }))) runNow(s, { confirm: true }).catch(fail);
         } }) : null,
         h("button", { type: "button", class: "link share-edit", text: t("common.edit"), onclick: () => fill(s) }),
         h("button", { type: "button", class: "link danger share-remove", text: t("shares.remove"), disabled: s.status.running, onclick: async () => {
-          if (!confirm(t("shares.removeConfirm", { name: s.name, n: s.entries }))) return;
+          if (!(await askConfirm(t("shares.removeConfirm", { name: s.name, n: s.entries }), { ok: t("shares.remove"), danger: true }))) return;
           try { await del(`/api/shares/${encodeURIComponent(s.id)}`); load(); } catch (err) { fail(err); }
         } })));
   };
@@ -7123,7 +7657,7 @@ async function regulationsCard() {
         h("p", { class: "muted", text: t("dp.categoriesHint") }),
         h("p", { class: "actions-row" },
           h("button", { type: "submit", class: "primary", text: t("common.save") }),
-          isNew ? null : h("button", { type: "button", class: "danger", text: t("common.delete"), onclick: () => confirm(t("dp.deleteConfirm", { name: r.name })) && action(() => del("/api/regulations/" + r.id), status) })),
+          isNew ? null : h("button", { type: "button", class: "danger", text: t("common.delete"), onclick: async () => (await askConfirm(t("dp.deleteConfirm", { name: r.name }), { ok: t("common.delete"), danger: true })) && action(() => del("/api/regulations/" + r.id), status) })),
       ], async (d) => {
         const id = isNew ? d.get("id").trim() : r.id;
         const categories = fromText(cats.value);
@@ -7209,11 +7743,11 @@ function infoButton(help) {
 // environment variable; the card says which one and whether it is set,
 // and checks the engine by listing its processes.
 function enginesCard() {
-  const card = h("div", { id: "engines" }, h("p", { class: "muted", text: t("autobackup.loading") }));
+  const card = h("div", { id: "engines" }, h("p", { class: "muted", text: t("common.loading") }));
   // How connecting this server to an engine went, said once (ADR-0152).
   const q = new URLSearchParams(location.search);
   const back = { system: q.get("engine_system"), error: q.get("engine_error") };
-  if (back.system || back.error) history.replaceState(null, "", location.pathname + location.hash);
+  if (back.system || back.error) history.replaceState(history.state, "", location.pathname + location.hash);
   let open = back.system;
   const load = async () => {
     let data;
@@ -7257,7 +7791,8 @@ function systemInfo(e, reopen) {
     return h("div", { id: "engine-system" },
       h("p", { class: "muted", text: t("engine.systemNote") }),
       h("p", {}, h("button", { type: "button", class: "primary", id: "engine-system-connect", text: t("engine.systemConnect"),
-        onclick: () => location.assign(path + "/connect") })));
+        onclick: () => location.assign(path + "/connect") })),
+      clientKey());
   }
   const caps = (s.capabilities || []).map((c) => c.projects?.length ? c.scope + " (" + c.projects.join(", ") + ")" : c.scope).join(", ");
   const status = h("div", { class: "status" });
@@ -7267,7 +7802,7 @@ function systemInfo(e, reopen) {
     h("p", { class: "actions-row" },
       h("button", { type: "button", class: "secondary", id: "engine-system-reconnect", text: t("engine.systemReconnect"), onclick: () => location.assign(path + "/connect") }),
       h("button", { type: "button", class: "link danger", id: "engine-system-disconnect", text: t("engine.systemDisconnect"), onclick: async () => {
-        if (!confirm(t("engine.systemDisconnectConfirm", { name: e.name }))) return;
+        if (!(await askConfirm(t("engine.systemDisconnectConfirm", { name: e.name }), { ok: t("engine.systemDisconnect"), danger: true }))) return;
         try {
           await del(path);
           reopen(e.id);
@@ -7275,6 +7810,29 @@ function systemInfo(e, reopen) {
           status.replaceChildren(errorBox(err));
         }
       } })),
+    status,
+    clientKey());
+}
+
+// clientKey shows the document this server names itself by at process
+// engines, and replaces the key it signs with (ADR-0152): the one key of
+// this server, whichever engine's page it is replaced on. Engines learn
+// the new key when they next read the document.
+function clientKey() {
+  const status = h("div", { class: "status" });
+  return h("details", { id: "engine-client-key" },
+    h("summary", { text: t("engine.keyTitle") }),
+    h("p", { class: "muted" }, t("engine.keyNote"), " ",
+      h("a", { href: "/api/engines/client-metadata", target: "_blank", rel: "noopener", text: t("engine.keyDocument") })),
+    h("p", {}, h("button", { type: "button", class: "link danger", id: "engine-key-replace", text: t("engine.keyReplace"), onclick: async () => {
+      if (!(await askConfirm(t("engine.keyReplaceConfirm"), { ok: t("engine.keyReplace"), danger: true }))) return;
+      try {
+        await post("/api/engines/client-key");
+        status.replaceChildren(h("p", { class: "notice success", text: t("engine.keyReplaced") }));
+      } catch (err) {
+        status.replaceChildren(errorBox(err));
+      }
+    } })),
     status);
 }
 
@@ -7304,7 +7862,7 @@ function engineEditor(e, kinds, taken, reopen) {
       h("div", { class: "actions-row" }, h("button", { type: "submit", class: "primary", text: t("engine.save") }),
         e.isNew ? h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => reopen(null) })
           : h("button", { type: "button", class: "secondary", id: "engine-check-now", text: t("engine.check"), onclick: async () => {
-            checkStatus.replaceChildren(h("p", { class: "muted", text: t("autobackup.loading") }));
+            checkStatus.replaceChildren(h("p", { class: "muted", text: t("common.loading") }));
             try {
               const { processes } = await get(path(e.id) + "/processes");
               checkStatus.replaceChildren(h("p", { class: "notice", text: t("engine.checkOk", { n: processes.length }) }));
@@ -7313,7 +7871,7 @@ function engineEditor(e, kinds, taken, reopen) {
             }
           } }),
         e.isNew ? "" : h("button", { type: "button", class: "link danger", id: "engine-delete", text: t("engine.remove"), onclick: async () => {
-          if (!confirm(t("engine.removeConfirm", { name: e.name }))) return;
+          if (!(await askConfirm(t("engine.removeConfirm", { name: e.name }), { ok: t("engine.remove"), danger: true }))) return;
           try {
             await del(path(e.id));
             reopen(null);
@@ -7329,10 +7887,7 @@ function engineEditor(e, kinds, taken, reopen) {
     }),
     checkStatus,
     // Its user tasks become linked tasks by the rules set here (ADR-0151).
-    e.isNew ? "" : taskLinksCard(e),
-    // The types catalogues of a shop are written in
-    // (ADR-0251).
-    e.isNew ? "" : shopTypesCard());
+    e.isNew ? "" : taskLinksCard(e));
 }
 
 // connectorsCard lists the connectors that keep catalog spaces in step
@@ -7340,7 +7895,7 @@ function engineEditor(e, kinds, taken, reopen) {
 // up and run it (ADR-0077). A dry run reports what a run would change;
 // while one runs the card looks again.
 function connectorsCard(spaces, users) {
-  const card = h("div", { id: "connectors" }, h("p", { class: "muted", text: t("autobackup.loading") }));
+  const card = h("div", { id: "connectors" }, h("p", { class: "muted", text: t("common.loading") }));
   let timer = 0;
   // The connector open in the editor: its ID, or a template for a new one.
   let open = null;
@@ -7606,7 +8161,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
   ];
   // The cut-over: the items become people's, the schedule stops.
   const release = () => h("button", { type: "button", class: "secondary", id: "connector-release", disabled: st.running, text: t("atlassian.release"), onclick: async () => {
-    if (!confirm(t("atlassian.releaseConfirm", { name: c.name }))) return;
+    if (!(await askConfirm(t("atlassian.releaseConfirm", { name: c.name }), { ok: t("atlassian.release") }))) return;
     runStatus.replaceChildren();
     try {
       await post(path + "/release", {});
@@ -7667,7 +8222,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
       h("div", { class: "actions-row" }, h("button", { type: "submit", class: "primary", text: t("autobackup.save") }),
         c.isNew ? h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => reopen(null) })
           : h("button", { type: "button", class: "link danger", id: "connector-delete", text: t("connector.remove"), onclick: async () => {
-            if (!confirm(t("connector.removeConfirm", { name: c.name }))) return;
+            if (!(await askConfirm(t("connector.removeConfirm", { name: c.name }), { ok: t("connector.remove"), danger: true }))) return;
             try {
               await del(path);
               reopen(null);
@@ -7785,7 +8340,7 @@ function autoBackupCard() {
           fullDays: Number(d.get("fullDays")), incrementalDays: Number(d.get("incrementalDays")), keep: Number(d.get("keep")),
         });
         await load();
-        card.querySelector("#autobackup-settings .status")?.replaceChildren(h("p", { class: "notice", text: t("autobackup.saved") }));
+        card.querySelector("#autobackup-settings .status")?.replaceChildren(h("p", { class: "notice success", text: t("common.saved") }));
       }),
       h("p", { id: "autobackup-next" }, st.running
         ? t("autobackup.running", { kind: kindText(st.running) })
@@ -7975,13 +8530,153 @@ async function importView(key) {
   show(
     h("p", {}, link("#/spaces", t("nav.spaces")), " / ", link("#/space/" + encodeURIComponent(key), key), " / " + t("notesImport.title")),
     h("h1", { text: t("notesImport.heading", { space: sp.name }) }),
-    noteImportCard({ space: key, types: types.filter((ty) => ty.body), lang: language(), keyLink: itemLink }),
+    // Importing is a room administrator's (ADR-0211): others are told so,
+    // not shown a form the server refuses.
+    sp.role === "space-admin" ? noteImportCard({ space: key, types: types.filter((ty) => ty.body), lang: language(), keyLink: itemLink })
+      : empty(t("notesImport.adminOnly"), "import-admin-only"),
   );
 }
 
 // membersView lists who holds which role in a space, for its
 // administrators (ADR-0048): change a role, take it back, grant one to a
 // person or a group.
+// trashView lists what lies in a room's trash, newest first, so that an
+// item moved there is found again: each entry is restored or, by a room's
+// administrator, deleted for good, as its own page offers it (ADR-0021).
+// trashRetentionCard sets how long the trash keeps items, in the
+// administration (ADR-0270): the
+// period, whether the server removes overdue items every day, how many
+// entries that would remove now, and a run started at once.
+async function trashRetentionCard() {
+  const { settings, minDays, maxDays } = await get("/api/trash/retention");
+  const days = h("input", { type: "number", name: "days", id: "trash-retention-days", min: minDays, max: maxDays, step: 1, value: String(settings.days || 30) });
+  const automatic = h("input", { type: "checkbox", id: "trash-retention-automatic", checked: settings.automatic });
+  const preview = h("p", { id: "trash-retention-preview", class: "muted", "aria-live": "polite" });
+  const status = h("div", { class: "status", role: "status" });
+  const fail = (err) => status.replaceChildren(h("p", { class: "error", role: "alert", text: err.message }));
+  let saved = settings;
+  const period = () => Number(days.value) || 0;
+  let asked = 0;
+  const showPreview = async () => {
+    const mine = ++asked;
+    if (period() < minDays || period() > maxDays) return preview.replaceChildren();
+    try {
+      const p = await get(`/api/trash/retention/preview?days=${period()}`);
+      if (mine === asked) preview.textContent = `${t("trashkeep.holds", { n: p.entries })} ${t("trashkeep.overdue", { n: p.overdue })}`;
+    } catch (err) { fail(err); }
+  };
+  let timer = 0;
+  days.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(showPreview, 250); });
+  const save = h("button", { type: "button", class: "primary", id: "trash-retention-save", text: t("common.save"), onclick: async () => {
+    try {
+      // Turning the removal on is a decision to delete for good later.
+      if (automatic.checked && !saved.automatic && !(await askConfirm(t("trashkeep.onConfirm", { n: period() }), { ok: t("trashkeep.on"), danger: true }))) return;
+      saved = (await put("/api/trash/retention", { automatic: automatic.checked, days: period() })).settings;
+      status.replaceChildren(h("p", { class: "notice success", text: t("common.saved") }));
+      showPreview();
+    } catch (err) { fail(err); }
+  } });
+  const run = h("button", { type: "button", class: "danger", id: "trash-retention-run", text: t("trashkeep.runNow"), onclick: async () => {
+    if (!saved.days) return fail(new Error(t("trashkeep.saveFirst")));
+    if (!(await askConfirm(t("trashkeep.runConfirm", { n: saved.days }), { ok: t("trashkeep.runNow"), danger: true }))) return;
+    try {
+      const r = await post("/api/trash/retention/run");
+      status.replaceChildren(h("p", { class: "notice", text: t("trashkeep.ran", { n: r.entries }) }));
+      showPreview();
+    } catch (err) { fail(err); }
+  } });
+  showPreview();
+  return h("div", { id: "trash-retention" },
+    h("p", { class: "muted", text: t("trashkeep.note") }),
+    h("label", { class: "field" }, h("span", { text: t("trashkeep.days", { min: minDays }) }), days),
+    h("label", { class: "check" }, automatic, t("trashkeep.automatic")),
+    preview,
+    h("div", { class: "actions-row" }, save, run),
+    status);
+}
+
+// roomTrashForm lets a room's administrators say how long its trash keeps
+// items: as the site does, for a period of its own, or for good
+// (ADR-0276).
+function roomTrashForm(path, keep, status) {
+  const mode = h("select", { id: "room-trash-mode" },
+    [["site", t("trashkeep.mode.site")], ["days", t("trashkeep.mode.days")], ["keep", t("trashkeep.mode.keep")]]
+      .map(([m, text]) => h("option", { value: m, text, selected: m === keep.mode })));
+  const days = h("input", { type: "number", id: "room-trash-days", min: String(keep.minDays), max: String(keep.maxDays), value: String(keep.days || 30) });
+  const daysField = h("label", { class: "field" }, h("span", { text: t("trashkeep.days", { min: keep.minDays }) }), days);
+  const sync = () => { daysField.hidden = mode.value !== "days"; };
+  mode.addEventListener("change", sync);
+  sync();
+  const form = h("form", { id: "room-trash", class: "card" },
+    h("h2", { text: t("trashkeep.room") }),
+    h("p", { class: "muted", text: t("trashkeep.roomNote") }),
+    h("label", { class: "field" }, h("span", { text: t("trashkeep.modeLabel") }), mode),
+    daysField,
+    h("p", { class: "actions" }, h("button", { class: "primary", id: "room-trash-save", text: t("common.save") })));
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const n = Number(days.value);
+    // A period of its own removes for good: ask once, when it begins or
+    // gets shorter than what counts now.
+    if (mode.value === "days" && (!keep.effective || n < keep.effective)
+      && !(await askConfirm(t("trashkeep.roomConfirm", { n }), { ok: t("common.save"), danger: true }))) return;
+    action(() => put(path, mode.value === "days" ? { mode: "days", days: n } : { mode: mode.value }), status);
+  });
+  return form;
+}
+
+async function trashView(key) {
+  const show = screen();
+  const base = `/api/spaces/${encodeURIComponent(key)}/trash`;
+  const [{ spaces }, first, keep] = await Promise.all([get("/api/spaces"), get(base), get(base + "/retention")]);
+  // While a period is in effect in the room, every entry says until when
+  // it is kept (ADR-0270), and in its last days that it goes soon
+  // (ADR-0276).
+  const until = (e) => {
+    if (!e.until) return "";
+    // The day alone, where the reader is: the run is at night.
+    const at = new Date(e.until);
+    const two = (n) => String(n).padStart(2, "0");
+    const text = t("trashkeep.until", { date: day(`${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`) });
+    return e.soon ? h("span", { class: "trash-soon", text: t("trashkeep.soon") + " · " + text }) : text;
+  };
+  here.space = key;
+  const sp = spaces.find((s) => s.key === key) || { name: key };
+  const status = h("div", { class: "status" });
+  const rows = h("tbody");
+  const more = h("p");
+  const row = (e) => h("tr", { "data-trashed": e.key },
+    h("td", {}, link("#/item/" + encodeURIComponent(e.key), e.title), " ", h("span", { class: "muted", text: e.key })),
+    h("td", { class: "muted", text: e.type }),
+    h("td", { class: "muted", text: e.below ? t("trash.below", { n: e.below }) : "" }),
+    h("td", { class: "muted" }, person(e.by), ", " + when(e.at)),
+    h("td", { class: "muted trash-until" }, until(e)),
+    h("td", {},
+      e.may.restore ? h("button", { type: "button", class: "link", text: t("item.restore"), "aria-label": t("trash.restoreOf", { name: e.title }),
+        onclick: () => action(() => post(`/api/items/${e.id}/restore`), status) }) : null, " ",
+      e.may.purge ? h("button", { type: "button", class: "link danger", text: t("item.purge"), "aria-label": t("trash.purgeOf", { name: e.title }),
+        onclick: async () => (await askConfirm(t("item.purgeConfirm"), { ok: t("item.purge"), danger: true })) && action(() => post(`/api/items/${e.id}/purge`), status) }) : null));
+  const add = async (page) => {
+    await learnNames(page.items.map((e) => e.by));
+    rows.append(...page.items.map(row));
+    more.replaceChildren(page.next ? h("button", { type: "button", class: "secondary", id: "trash-more", text: t("common.more"),
+      onclick: async () => {
+        try { await add(await get(`${base}?after=${encodeURIComponent(page.next)}`)); } catch (err) { status.replaceChildren(errorBox(err)); }
+      } }) : "");
+  };
+  await add(first);
+  show(
+    h("p", {}, link("#/spaces", t("nav.spaces")), " / ", link("#/space/" + encodeURIComponent(key), key), " / " + t("trash.title")),
+    h("h1", { text: t("trash.of", { name: sp.name }) }),
+    h("p", { class: "muted", text: t("trash.note") }),
+    h("p", { class: keep.effective ? "notice" : "muted", id: "trash-keeps", text: keep.effective ? t("trashkeep.inTrash", { n: keep.effective }) : t("trashkeep.forever") }),
+    keep.dueSoon ? h("p", { class: "notice warning", id: "trash-due-soon", text: t("trashkeep.dueSoon", { n: keep.dueSoon, days: keep.warnDays }) }) : null,
+    status,
+    keep.may.set ? roomTrashForm(base + "/retention", keep, status) : null,
+    first.items.length ? h("table", { id: "trash" }, rows) : empty(t("trash.none"), "trash-none"),
+    more);
+}
+
 async function membersView(key) {
   const show = screen();
   await loadTypeTemplates();
@@ -8011,7 +8706,7 @@ async function membersView(key) {
           title: t(group ? "members.emptyGroupHelp" : "members.unknownHelp") })] : null),
       h("td", {}, sel),
       h("td", {}, h("button", { type: "button", class: "link danger", text: t("members.revoke"),
-        onclick: () => confirm(t("members.revokeConfirm", { name: g.principal.startsWith("@") ? g.principal : person(g.principal) }))
+        onclick: async () => (await askConfirm(t("members.revokeConfirm", { name: g.principal.startsWith("@") ? g.principal : person(g.principal) }), { ok: t("members.revoke"), danger: true }))
           && action(() => del(base + encodeURIComponent(g.principal)), status) })));
   };
   const known = new Set(roles.map((r) => r.principal));

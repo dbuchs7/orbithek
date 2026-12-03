@@ -247,6 +247,11 @@ type Block struct {
 	// 1 to 3; 0 lists every level (ADR-0237).
 	Level int    `json:",omitempty"`
 	Marks []Mark `json:",omitempty"`
+	// Indent is how many levels a list item or a task stands below the
+	// first level of its list, 0 to MaxListIndent: an item belongs to the
+	// nearest item before it of a lower level, as an outline does
+	// (ADR-0271). Other blocks have none.
+	Indent int `json:",omitempty"`
 	// Checked is whether a task is done; Tone is a panel's tone (ADR-0042).
 	Checked bool   `json:",omitempty"`
 	Tone    string `json:",omitempty"`
@@ -351,6 +356,11 @@ type Block struct {
 	// (ADR-0264).
 	Scope string `json:",omitempty"`
 }
+
+// MaxListIndent is the deepest a list item or a task is indented below
+// the first level of its list (ADR-0271): six
+// levels in all, as far as a text is read as a list and not as a tree.
+const MaxListIndent = 5
 
 // MaxChildrenDepth is the most levels a list of child pages names by
 // number, and ChildrenAll is the depth that shows every level
@@ -679,6 +689,22 @@ const (
 	// ItemsOrdered sets the order of the items of a label's page by hand,
 	// or clears it: Order names the items in their order (ADR-0204).
 	ItemsOrdered EventKind = "ItemsOrdered"
+	// ItemRetyped changes the type an item is of
+	// (ADR-0267): TypeName and TypeVersion are
+	// the new type, FromType the one it was of, Props every property it
+	// holds from then on and To its state, empty without a workflow.
+	ItemRetyped EventKind = "ItemRetyped"
+	// Requests for a room (ADR-0286). SpaceRequested asks for one: Request
+	// is its ID, Space and SpaceName the proposed key and name, Text its
+	// purpose, Actor the requester. SpaceRequestApproved records the
+	// decision with the key and name chosen, the requester in Principal and
+	// the role they receive, in one batch with SpaceCreated and
+	// RoleGranted. SpaceRequestRejected carries the reason in Reason;
+	// SpaceRequestWithdrawn ends a waiting request without a decision.
+	SpaceRequested        EventKind = "SpaceRequested"
+	SpaceRequestApproved  EventKind = "SpaceRequestApproved"
+	SpaceRequestRejected  EventKind = "SpaceRequestRejected"
+	SpaceRequestWithdrawn EventKind = "SpaceRequestWithdrawn"
 )
 
 // TemplateRef names a version of a Word template (ADR-0167).
@@ -710,10 +736,11 @@ type Event struct {
 	Batch int
 
 	TypeDef     *TypeDef // TypeDefined
-	Space       string   // SpaceCreated, ItemCreated, ItemMoved, SpaceTrashed, SpaceRestored, SpacePurged
-	SpaceName   string   // SpaceCreated, SpaceRenamed
-	TypeName    string   // ItemCreated, TypeRemoved
-	TypeVersion int      // ItemCreated
+	Space       string   // SpaceCreated, ItemCreated, ItemMoved, SpaceTrashed, SpaceRestored, SpacePurged, SpaceRequested, SpaceRequestApproved
+	SpaceName   string   // SpaceCreated, SpaceRenamed, SpaceRequested, SpaceRequestApproved
+	TypeName    string   // ItemCreated, TypeRemoved, ItemRetyped
+	TypeVersion int      // ItemCreated, ItemRetyped
+	FromType    string   // ItemRetyped: the type the item was of
 	Parent      ID       // ItemCreated, ItemMoved
 	// Order is the new order of the children of Parent (or the top of
 	// Space) after an ItemMoved that placed the item (ADR-0041); nil keeps
@@ -754,6 +781,7 @@ type Event struct {
 	Secret       *Secret      // SecretSet; the other secret kinds: only its ID
 	Task         ID           // SecretRequested: the task item made for the request, if any (ADR-0162)
 	Template     *TemplateRef // ItemCreated, TemplateSet: the Word template's version (ADR-0167)
+	Request      ID           // SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn: the request's ID (ADR-0286)
 
 	// Erased is set on an event whose content (title, properties, body, raw
 	// source) was removed because its item was purged or redacted. The
@@ -767,7 +795,7 @@ type Event struct {
 // comment text included (ADR-0035).
 func (e Event) HasContent() bool {
 	switch e.Kind {
-	case ItemCreated, TitleSet, PropertySet, BodyCommitted, ItemImported, CommentAdded, CommentEdited, LabelsSet, AttachmentAdded,
+	case ItemCreated, ItemRetyped, TitleSet, PropertySet, BodyCommitted, ItemImported, CommentAdded, CommentEdited, LabelsSet, AttachmentAdded,
 		AttachmentLabelled, AttachmentRetentionSet, AttachmentNotesSet, AttachmentPlaceSet, AttachmentTakenSet, AttachmentTurned, AttachmentRenamed, AttachmentMovedIn, AttachmentFacesSet, HoldSet, HoldReleased,
 		AttachmentLinked, AttachmentRelinked, AttachmentRestored:
 		return true

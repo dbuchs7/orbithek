@@ -14,6 +14,31 @@ const base = process.env.BASE_URL || "http://127.0.0.1:8080";
 const adminPassword = process.env.ADMIN_PASSWORD;
 const hostile = `<img src=x onerror="alert('xss')">`;
 
+// watchDialogs answers the app's own questions (assets/dialogs.js) on a
+// page as answerFor(message) says: true goes on, a string is typed and then
+// goes on, false cancels. It must be called before the page first loads.
+async function watchDialogs(pg, answerFor) {
+  await pg.exposeFunction("__otAsk", answerFor);
+  await pg.addInitScript(() => {
+    const seen = new WeakSet();
+    const look = async () => {
+      for (const d of document.querySelectorAll("dialog.ask-dialog[open]")) {
+        if (seen.has(d)) continue;
+        seen.add(d);
+        const a = await window.__otAsk(d.querySelector(".ask-text").textContent);
+        if (a === false) {
+          d.close();
+          continue;
+        }
+        const input = d.querySelector("input[name=answer]");
+        if (input && typeof a === "string") input.value = a;
+        d.querySelector("[data-ask=ok]").click();
+      }
+    };
+    new MutationObserver(look).observe(document, { childList: true, subtree: true });
+  });
+}
+
 function check(cond, msg) {
   if (!cond) throw new Error("check failed: " + msg);
 }
@@ -681,6 +706,13 @@ function atlassianSource() {
     res.setHeader("Content-Type", "application/json");
     if (path === "/wiki/api/v2/spaces") res.end(JSON.stringify({ results: [{ id: "7", key: "ENG", name: "Engineering" }] }));
     else if (path === "/wiki/api/v2/pages") res.end(JSON.stringify({ results: [page("1", "Handbook", ""), page("2", "On call", "1")] }));
+    // What was said below the handbook and attached to it, and its versions
+    // (ADR-0280).
+    else if (path === "/wiki/api/v2/pages/1/footer-comments") res.end(JSON.stringify({ results: [{ id: "c1", version: { createdAt: "2026-10-02T08:00:00.000Z", authorId: "acc-anna" }, body: { storage: { value: "<p>Please add the on-call rota.</p>" } } }] }));
+    else if (path === "/wiki/api/v2/pages/1/attachments") res.end(JSON.stringify({ results: [{ id: "att1", title: "rota.csv", fileSize: 9, downloadLink: "/download/attachments/1/rota.csv" }] }));
+    else if (path === "/wiki/api/v2/pages/1/versions") res.end(JSON.stringify({ results: [{ number: 1, createdAt: "2026-10-01T12:00:00.000Z", authorId: "acc-anna", message: "First" }] }));
+    else if (path === "/wiki/download/attachments/1/rota.csv") { res.setHeader("Content-Type", "text/csv"); res.end("mon,anna\n"); }
+    else if (path.startsWith("/wiki/api/v2/pages/")) res.end(JSON.stringify({ results: [] }));
     else if (path.startsWith("/wiki/rest/api/content/")) res.end(JSON.stringify({ restrictions: { user: { results: [] }, group: { results: [] } } }));
     else {
       res.statusCode = 404;
@@ -783,8 +815,34 @@ function webSource() {
     problems.push("dialog: " + d.message());
     await d.dismiss();
   });
+  // The app asks its own questions in dialogs of its own; they are
+  // answered the same way.
+  await watchDialogs(page, (message) => {
+    if (answer !== null) {
+      const a = answer;
+      answer = null;
+      return a;
+    }
+    problems.push("dialog: " + message);
+    return false;
+  });
   // The step running now, named in the report of a failure.
   let current = "";
+  // smallForTouch runs in a page: the buttons, fields, tabs and segments in
+  // sight that are lower than 44px, and the fields whose text is smaller
+  // than 16px. Round help buttons and links in the form of a button are
+  // left out: their area is widened around them.
+  const smallForTouch = () => {
+    const out = new Set();
+    const name = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).join(".") : "");
+    for (const el of document.querySelectorAll("button:not(.link, .info-btn), .button, select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden]), .tabs .tab, .segmented .segment, .subnav a")) {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1 || el.offsetParent === null || getComputedStyle(el).visibility === "hidden") continue;
+      if (r.height < 43.5) out.add(`${name(el)} is ${Math.round(r.height)}px high`);
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && parseFloat(getComputedStyle(el).fontSize) < 16) out.add(`${name(el)} has text of ${getComputedStyle(el).fontSize}`);
+    }
+    return [...out];
+  };
   const step = (name) => {
     current = name;
     console.log("·", name);
@@ -818,13 +876,11 @@ function webSource() {
     await page.waitForSelector("#welcome h1:has-text('admin')");
     await page.waitForSelector("#welcome img.welcome-art");
     await page.waitForSelector("#welcome #home-version:has-text('Version')");
-    check(await page.locator(".home-tiles a").count() === 10, "ten quick accesses, the rooms, one's day, one's notes, the starmap, the whiteboards and the shop among them");
+    check(await page.locator(".home-tiles a").count() === 9, "nine quick accesses, the rooms, one's day, one's notes, the starmap and the whiteboards among them");
     check(await page.getAttribute("#home-whiteboards", "href") === "#/whiteboards", "a quick access leads to the whiteboards (ADR-0169)");
-    check(await page.getAttribute("#home-shop", "href") === "#/shop" && await page.locator("#home-shop .module-icon.module-cart svg").count() === 1,
-      "a quick access with a shopping cart leads to the shop (ADR-0251)");
-    check(await page.locator(".home-tiles a .module-icon svg").count() === 10, "each quick access wears the symbol of its module on the station");
+    check(await page.locator(".home-tiles a .module-icon svg").count() === 9, "each quick access wears the symbol of its module on the station");
     const tileTips = await page.locator(".home-tiles a").evaluateAll((tiles) => tiles.map((a) => a.title));
-    check(tileTips.length === 10 && tileTips.every((tip) => tip.length > 40 && !tip.startsWith("home.")) && new Set(tileTips).size === 10,
+    check(tileTips.length === 9 && tileTips.every((tip) => tip.length > 40 && !tip.startsWith("home.")) && new Set(tileTips).size === 9,
       "each quick access says on hover what it offers, in a text of its own");
     // The starmap comes first, the rooms follow it.
     check(await page.getAttribute(".home-tiles a:first-child", "id") === "home-starmap" && await page.getAttribute("#home-starmap", "href") === "#/starmap"
@@ -892,12 +948,12 @@ function webSource() {
     // Pictures of the UI, and a help link opening the chapter of its place
     // (ADR-0253).
     check(await page.locator("#manual .pm-image img[src^='/assets/manual/img/']").count() > 5, "the manual shows pictures of the UI");
-    await page.goto(base + "/#/shop");
-    await page.waitForSelector(".page-head .help-link[data-section=shop]");
-    await page.click(".page-head .help-link[data-section=shop]");
+    await page.goto(base + "/#/roadmap");
+    await page.waitForSelector(".page-head .help-link[data-section=roadmap]");
+    await page.click(".page-head .help-link[data-section=roadmap]");
     await page.waitForSelector("#manual .manual-target");
-    check(await page.evaluate(() => location.hash) === "#/manual?section=shop" && (await page.textContent("#manual .manual-target")).trim() === "The shop of an engine",
-      "the shop's help link opens the manual at the shop's chapter");
+    check(await page.evaluate(() => location.hash) === "#/manual?section=roadmap" && (await page.textContent("#manual .manual-target")).trim() === "Roadmap and Gantt chart",
+      "the roadmap's help link opens the manual at the roadmap's chapter");
     await page.goto(base + "/#/");
     await page.waitForSelector("#welcome, #app h1");
 
@@ -944,6 +1000,13 @@ function webSource() {
     await page.click("#grant button[type=submit]");
     await page.waitForSelector("#grant >> text=Granted.");
     await page.waitForSelector("td:has-text('role.grant')", { state: "attached" }).catch(() => {});
+    // A reset link to hand over is shown once, and stays until it is read:
+    // the page is not drawn again over it.
+    await page.click("button[aria-label='Make a reset link for bert']");
+    await page.waitForSelector("#reset-handed code");
+    await page.waitForTimeout(500);
+    check((await page.locator("#reset-handed code").textContent().catch(() => "") || "").includes("/#/reset/"),
+      "a reset link handed out stays on the page");
 
     step("administration: the storage shows how full it is and what takes the space; its thresholds warn on the start page (ADR-0150)");
     await page.waitForSelector("#storage-level");
@@ -981,7 +1044,7 @@ function webSource() {
       await page.fill("#autobackup-destination", process.env.AUTOBACKUP_DIR);
       await page.fill("#autobackup-settings [name=keep]", "2");
       await page.click("#autobackup-settings button[type=submit]");
-      await page.waitForSelector("#autobackup-settings >> text=Saved.");
+      await page.waitForSelector("#autobackup-settings >> text=Saved");
       await page.click("#autobackup-check-button");
       await page.waitForSelector("#autobackup-check >> text=The destination works");
       await page.click("#autobackup-run-full");
@@ -1160,6 +1223,7 @@ function webSource() {
     const other = await browser.newPage();
     other.on("pageerror", (e) => problems.push("bert's page error: " + e.message));
     other.on("dialog", async (d) => { problems.push("bert's dialog: " + d.message()); await d.dismiss(); });
+    await watchDialogs(other, (message) => { problems.push("bert's dialog: " + message); return false; });
     await other.goto(base + "/");
     await other.fill("#login [name=username]", "bert");
     await other.fill("#login [name=password]", "bert's password");
@@ -1207,7 +1271,10 @@ function webSource() {
     const bullet = await page.textContent(".pm-bullet >> nth=0");
     check(bullet === "first item (bert)", "bert's change is saved: " + bullet);
     const authors = await page.$$eval("table.history tr", (rows) => rows
-      .filter((r) => r.children[2]?.textContent === "BodyCommitted").map((r) => r.children[1].textContent));
+      .filter((r) => r.dataset.fKind === "BodyCommitted").map((r) => r.children[1].textContent));
+    // The history names a change in the reader's language, not as the log does.
+    check(await page.$$eval("table.history tr[data-f-kind=BodyCommitted] td:nth-child(3)", (c) => c.length > 0 && c.every((x) => x.textContent === "Text edited")),
+      "a change of the text is named for the reader");
     check(new Set(authors).size >= 2, "each person's change is a version in their name");
     check(authors.includes("bert") && authors.includes("you"), "the history names people, not IDs: " + authors.join(", "));
 
@@ -1268,6 +1335,48 @@ function webSource() {
     await page.waitForSelector("#home-recent tbody tr[data-key='FAKE-1']");
     check(await page.evaluate(() => localStorage.getItem("ot.recent")) === "all", "All is chosen again and kept");
     await page.unroute("**/api/items?*");
+    await page.evaluate((h) => { location.hash = h; }, beforeRecent);
+    await page.waitForSelector("text=mentions (from the body)");
+
+    step("a view opened from a scrolled one starts at the top; Back returns to where one was; the item beside keeps the place (ADR-0288)");
+    // A low window, so that the start page scrolls.
+    const tallSize = page.viewportSize();
+    await page.setViewportSize({ width: tallSize.width, height: 360 });
+    await page.click("#history-nav #nav-home");
+    const recentLink = "#home-recent tbody tr[data-key='PLAT-1'] a[href^='#/item/PLAT-1']";
+    await page.waitForSelector(recentLink);
+    const leftAt = await page.evaluate((sel) => {
+      document.querySelector(sel).scrollIntoView({ block: "end" });
+      return window.scrollY;
+    }, recentLink);
+    check(leftAt >= 100, `the start page is scrolled down to the row of PLAT-1 (${leftAt}px)`);
+    await page.click(recentLink);
+    await page.waitForFunction(() => location.hash === "#/item/PLAT-1" && document.querySelector("h1.item-title"));
+    await painted(page);
+    check(await page.evaluate(() => window.scrollY === 0 && document.querySelector("h1.item-title").getBoundingClientRect().top >= 0),
+      "the item starts at the top, its title in sight: " + await page.evaluate(() => window.scrollY) + "px down");
+    await page.goBack();
+    await page.waitForFunction(() => location.hash === "#/" && document.querySelector("#home-recent tbody tr"));
+    await page.waitForFunction((y) => Math.abs(window.scrollY - y) <= 2, leftAt, { timeout: 5000 }).catch(() => {});
+    check(Math.abs(await page.evaluate(() => window.scrollY) - leftAt) <= 2,
+      `Back returns to where the start page was left: ${await page.evaluate(() => window.scrollY)}px, not ${leftAt}px`);
+    await page.goForward();
+    await page.waitForFunction(() => location.hash === "#/item/PLAT-1" && document.querySelector("h1.item-title"));
+    await painted(page);
+    check(await page.evaluate(() => window.scrollY) === 0, "Forward returns to the item at its top, where it was left");
+    // The item beside is a parameter of the same view: opening and closing
+    // it leaves the page where it is.
+    const besideAt = await page.evaluate(() => { window.scrollTo(0, 60); return window.scrollY; });
+    check(besideAt > 0, "the item scrolls in a low window");
+    await page.evaluate(() => { location.hash = "#/item/PLAT-1?beside=PLAT-2"; });
+    await page.waitForSelector("#beside-pane .beside-title");
+    await painted(page);
+    check(Math.abs(await page.evaluate(() => window.scrollY) - besideAt) <= 2, "opening the item beside keeps the place: " + await page.evaluate(() => window.scrollY) + "px");
+    await page.evaluate(() => document.getElementById("beside-close").click()); // as a person would, without scrolling to it first
+    await page.waitForFunction(() => location.hash === "#/item/PLAT-1" && !document.getElementById("beside-pane"));
+    await painted(page);
+    check(Math.abs(await page.evaluate(() => window.scrollY) - besideAt) <= 2, "closing it keeps the place too: " + await page.evaluate(() => window.scrollY) + "px");
+    await page.setViewportSize(tallSize);
     await page.evaluate((h) => { location.hash = h; }, beforeRecent);
     await page.waitForSelector("text=mentions (from the body)");
 
@@ -1343,7 +1452,7 @@ function webSource() {
     await page.click("#app-switcher");
     await page.waitForSelector("#drawer:not([hidden])");
     const modules = (await page.locator("#drawer-apps a").allTextContents()).join(",");
-    check(modules === "Rooms,Create,Planning,My journal,Comments,Album,Whiteboards,Shop,Starmap,AI access,Governance,Account,Administration", "the modules of an administrator: " + modules);
+    check(modules === "Rooms,Create,Planning,My journal,Comments,Album,Whiteboards,Starmap,AI access,Governance,Account,Administration", "the modules of an administrator: " + modules);
     await page.keyboard.press("Escape");
     await page.waitForSelector("#drawer", { state: "hidden" });
     // On a low window the list scrolls, so the last module is still reached.
@@ -1383,9 +1492,9 @@ function webSource() {
     // The old address #/tasks still leads there, sent on to #/planning with its filters.
     await page.goto(base + "/#/tasks/unassigned?space=PLAT");
     await page.waitForFunction(() => location.hash.startsWith("#/planning/unassigned") && location.hash.includes("space=PLAT"));
-    await page.waitForSelector("#tasks tr.overdue:has-text('Renew the certificate') .badge:has-text('overdue since 2020-01-31')");
+    await page.waitForSelector("#tasks tr.overdue:has-text('Renew the certificate') .badge:has-text('overdue since Jan 31, 2020')"); // a day of the reader's language, not the raw value
     await page.goto(base + "/#/planning/unassigned");
-    await page.waitForSelector("#tasks tr.overdue:has-text('Renew the certificate') .badge:has-text('overdue since 2020-01-31')");
+    await page.waitForSelector("#tasks tr.overdue:has-text('Renew the certificate') .badge:has-text('overdue since Jan 31, 2020')");
     // Every column filters; the filters stay in the address and across a reload.
     await page.selectOption("#tasks select[aria-label='Filter Due']", "overdue");
     await page.waitForSelector("#tasks tbody tr:has-text('Tidy the wiki')", { state: "hidden" });
@@ -1400,7 +1509,7 @@ function webSource() {
     await page.fill("#tasks input[aria-label='Filter Title']", "tidy");
     await page.waitForSelector("#tasks tbody tr:has-text('Renew the certificate')", { state: "hidden" });
     await page.fill("#tasks input[aria-label='Filter Title']", "");
-    await page.click("#tasks tr:has-text('Renew the certificate') button:has-text('Take over')");
+    await page.click("#tasks tr:has-text('Renew the certificate') button:has-text('Assign to me')");
     await page.goto(base + "/#/planning/mine");
     await page.waitForSelector("#tasks tr:has-text('Renew the certificate') td:has-text('you')");
     await page.click("#tasks tr:has-text('Renew the certificate') button:has-text('close')");
@@ -3558,6 +3667,7 @@ function webSource() {
     const holder = await browser.newPage();
     holder.on("pageerror", (e) => problems.push("bert's page error: " + e.message));
     holder.on("dialog", async (d) => { problems.push("bert's dialog: " + d.message()); await d.dismiss(); });
+    await watchDialogs(holder, (message) => { problems.push("bert's dialog: " + message); return false; });
     await holder.goto(base + "/");
     await holder.fill("#login [name=username]", "bert");
     await holder.fill("#login [name=password]", "bert's password");
@@ -4360,6 +4470,7 @@ function webSource() {
     const guest = await guestCtx.newPage();
     guest.on("pageerror", (e) => problems.push("guest page error: " + e.message));
     guest.on("dialog", async (d) => { problems.push("guest dialog: " + d.message()); await d.dismiss(); });
+    await watchDialogs(guest, (message) => { problems.push("guest dialog: " + message); return false; });
     await guest.goto(base + "/");
     await guest.click("#signup-open");
     await guest.fill("#signup [name=username]", "dana");
@@ -4395,6 +4506,48 @@ function webSource() {
     await guest.fill("#contacts [name=slack]", "https://hooks.slack.com/services/T0/B0/x");
     await guest.click("#contacts button[type=submit]");
     await guest.waitForSelector("#channels:has-text('Mail address, Slack')");
+    step("requests for a room: dana, who holds no role, asks for a room; an administrator approves it with another key, and dana administers the room (ADR-0286)");
+    const accessSaved = () => page.waitForResponse((r) => r.url().endsWith("/api/settings/access") && r.request().method() === "PUT" && r.ok());
+    await page.goto(base + "/#/admin");
+    await Promise.all([accessSaved(), page.check("#space-requests-open")]);
+    await guest.goto(base + "/#/spaces");
+    await guest.fill("#space-request-form [name=key]", "DANA");
+    await guest.fill("#space-request-form [name=name]", "Dana's room");
+    await guest.fill("#space-request-form [name=purpose]", hostile);
+    await guest.click("#space-request-form button[type=submit]");
+    await guest.waitForSelector('.space-request[data-request-key="DANA"][data-state="waiting"]');
+    await page.reload();
+    await page.waitForSelector("#account-button.pending");
+    await page.waitForSelector('#space-requests-table tr[data-request-key="DANA"]');
+    // The administration is told of the new request among its
+    // notifications (ADR-0290); read
+    // through the API, so the bell keeps what it has not shown.
+    const roomRequestTold = (await (await page.request.get(base + "/api/notifications?limit=10")).json()).notifications;
+    check(roomRequestTold.some((n) => n.kind === "SpaceRequested" && n.space === "DANA" && n.title === "Dana's room"), "the administration is told of the request for a room");
+    check(await page.locator('#space-requests-table tr[data-request-key="DANA"] td').nth(3).textContent() === hostile, "the purpose of a request for a room shows as text");
+    await page.click('#space-requests-table tr[data-request-key="DANA"] button.approve');
+    await page.fill("#approve-space-request [name=key]", "DANAROOM");
+    await page.click("#approve-space-request-ok");
+    await page.waitForSelector("#no-space-requests");
+    await page.waitForFunction(() => !document.querySelector("#account-button.pending"));
+    await guest.reload();
+    await guest.waitForSelector('[data-space-key="DANAROOM"]');
+    await guest.waitForSelector('.space-request[data-request-key="DANA"][data-state="approved"]', { state: "attached" });
+    // Dana is told of the decision among the notifications, without
+    // watching anything (ADR-0289).
+    await guest.goto(base + "/#/notifications");
+    await guest.waitForSelector("#notifications li:has-text('approved your request for the room') a[href='#/space/DANAROOM']");
+    await Promise.all([accessSaved(), page.uncheck("#space-requests-open")]);
+    // The room goes again, so the steps after this one see the rooms they
+    // made. The administration is left first, and every request of its
+    // page has ended, so nothing it draws asks for the room once it is gone.
+    await page.goto(base + "/#/");
+    await page.waitForSelector("#home-recent");
+    await page.waitForLoadState("networkidle");
+    check((await page.request.delete(base + "/api/spaces/DANAROOM")).status() === 204, "dana's room goes into the trash");
+    check((await page.request.post(base + "/api/spaces/DANAROOM/purge", { data: { confirm: "DANAROOM" } })).status() === 204, "dana's room is deleted for good");
+    await page.goto(base + "/#/admin");
+    await page.waitForSelector("#no-requests");
     await guestCtx.close();
     if (process.env.SMTP_SINK_PORT) {
       check((await mailTo(sink, "dana@example.org")).includes("Your account dana was approved"), "dana is told of the approval");
@@ -4438,6 +4591,7 @@ function webSource() {
     const lockedCtx = await browser.newContext();
     const locked = await lockedCtx.newPage();
     locked.on("dialog", async (d) => { problems.push("locked dialog: " + d.message()); await d.dismiss(); });
+    await watchDialogs(locked, (message) => { problems.push("locked dialog: " + message); return false; });
     await locked.goto(base + "/");
     await locked.fill("#login [name=username]", "dana");
     await locked.fill("#login [name=password]", process.env.SMTP_SINK_PORT ? "dana's second password" : "dana's password");
@@ -4466,6 +4620,7 @@ function webSource() {
     await page.waitForSelector("#groups th:text-is('@ops')");
     await page.click("#users tr:has-text('bert') label:has-text('erasure') input");
     await page.waitForSelector("#users tr:has-text('bert') label:has-text('erasure') input:checked");
+    answer = true; // taking a system role back asks first
     await page.click("#users tr:has-text('bert') label:has-text('erasure') input");
     await page.waitForSelector("#users tr:has-text('bert') label:has-text('erasure') input:not(:checked)");
     await page.click("#admin-spaces a:has-text('Settings')");
@@ -4548,10 +4703,30 @@ function webSource() {
     await page.click("#spaces-tiles");
     await page.waitForSelector("#spaces-overview .space-tile");
     check(JSON.stringify(await tileKeys()) === JSON.stringify(before), "unmarked, the space is back in its place");
+    // Arranged with the arrows, which a finger reaches, and back to the
+    // order the spaces come in (ADR-0277).
+    await page.click("#spaces-arrange");
+    await page.waitForSelector("#spaces-arrange[aria-pressed=true]");
+    check(await page.isDisabled(`[data-space-key="${before[0]}"] .space-move[data-move=back]`), "the first space moves no further back");
+    await page.click(`[data-space-key="${before[0]}"] .space-move[data-move=on]`);
+    await page.waitForFunction((k) => document.querySelectorAll("#spaces-overview .space-tiles > li .space-key")[1]?.textContent === k, before[0]);
+    // The arrow keeps the focus, once the order is saved.
+    await page.waitForFunction(() => document.activeElement?.classList.contains("space-move"));
+    await page.reload(); // kept with the account
+    await page.waitForSelector("#spaces-overview .space-tile");
+    check((await tileKeys())[1] === before[0], "the order made with the arrows is kept");
+    await page.click("#spaces-arrange");
+    answer = true; // dropping one's order asks first
+    await page.click("#spaces-order-reset");
+    await page.waitForFunction((k) => document.querySelector("#spaces-overview .space-tiles > li .space-key")?.textContent === k, before[0]);
+    check(JSON.stringify(await tileKeys()) === JSON.stringify(before), "reset, the spaces come in their order again");
+    await page.click("#spaces-arrange");
+    await page.waitForSelector("#spaces-order-reset", { state: "detached" });
     check((await page.request.delete(base + "/api/spaces/ZFAV")).ok(), "the second space goes to the trash");
     check((await page.request.post(base + "/api/spaces/ZFAV/purge", { data: { confirm: "ZFAV" } })).ok(), "and is deleted for good");
     await page.click("#account-button");
     await page.click("#account-menu a[href='#/admin']");
+    answer = true; // taking a person out of a group asks first
     await page.click("#groups button[aria-label^='Take bert out']");
     await page.waitForSelector("#admin-groups p:has-text('No groups yet.')");
 
@@ -4620,7 +4795,9 @@ function webSource() {
     await page.waitForSelector("#design .notice");
     await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() === "#d40000");
     // The title follows once the design is fetched again, which may be after the stylesheet.
-    await page.waitForFunction(() => document.title === "ACME"); // the instance's name, nothing else (ADR-0097)
+    // The view's heading and the instance's name (ADR-0097, ADR-0266).
+    await page.waitForFunction(() => document.title.endsWith(" – ACME") && document.title.length > " – ACME".length);
+    check(await page.title() === (await page.evaluate(() => document.querySelector("#app h1").firstChild.textContent.trim())) + " – ACME", "the tab names the view, then the instance: " + await page.title());
     check(await page.locator("#design-contrast li").count() === 0, "a readable design brings no contrast warning");
     // In the dark scheme the corporate red is lightened until it reads on the
     // dark cards, and its buttons carry dark text (ADR-0052).
@@ -4719,9 +4896,11 @@ function webSource() {
     step("AI access: the person withdraws the approval; local clients still use an API token");
     await page.goto(base + "/#/mcp");
     await page.waitForSelector("#aiaccess-grants td:has-text('read and write')");
+    answer = true; // withdrawing an approval asks first
     await page.click("#aiaccess-grants button:has-text('Withdraw')");
     await page.waitForSelector("#aiaccess-grants p:has-text('not approved any application')");
     await page.click("#aiaccess-token summary");
+    answer = adminPassword; // a token asks for the password again (ADR-0229)
     await page.click("#mcp-token button[type=submit]");
     await page.waitForSelector("#mcp-setup pre:has-text('Bearer ot_')");
     const mcpToken = (await page.textContent("#mcp-setup pre")).match(/Bearer (ot_\S+?)"/)[1];
@@ -4747,6 +4926,16 @@ function webSource() {
     await page.click("#account-button");
     await page.click("#account-menu a[href='#/account']");
     await page.fill("#new-token [name=name]", "ci");
+    // A token asks for the password again; a wrong one makes none (ADR-0229).
+    const tokenCount = () => page.evaluate(async () => (await (await fetch("/api/tokens")).json()).tokens.length);
+    const tokensBefore = await tokenCount();
+    expectedConsole = /status of 403/; // the refusal of the wrong password
+    answer = "not the password";
+    await page.click("#new-token button[type=submit]");
+    await page.waitForSelector("#new-token :text('The password does not match.')");
+    check(await tokenCount() === tokensBefore, "a wrong password makes no token");
+    expectedConsole = null;
+    answer = adminPassword;
     await page.click("#new-token button[type=submit]");
     await page.waitForSelector("text=Copy this token now");
     check(/ot_[0-9a-f]{64}/.test(await page.textContent("code")), "the token secret is shown once");
@@ -4826,6 +5015,31 @@ function webSource() {
     await page.click("#relocate-form button[type=submit]");
     await page.waitForSelector("p:has(a[href='#/spaces']) >> text=PLAT"); // the page shown again after moving
     await page.waitForFunction(() => document.querySelector(".tree a.current")?.closest("ul")?.closest("li")?.querySelector(".tree-row a")?.textContent === "Tidy the wiki");
+
+    step("change type: a task becomes an item of another type, keeps what that type takes and stays itself");
+    const retyped = await page.evaluate(async () => {
+      const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const made = await post("/api/types", { name: "issue", body: true, fields: [
+        { name: "priority", kind: "enum", values: ["low", "high"] }, { name: "severity", kind: "enum", required: true, values: ["minor", "major"] }] });
+      const item = (await (await post("/api/items", { space: "PLAT", type: "task", title: "Retype me", properties: { priority: "low", estimate: 2 } })).json()).item;
+      return { type: made.status, item };
+    });
+    check(retyped.type === 201 && retyped.item?.key, "a type and a task to change are made");
+    await page.goto(base + "/#/item/" + retyped.item.key);
+    await page.waitForSelector("h1.item-title:text-is('Retype me')");
+    await page.click("#item-retype");
+    await page.waitForSelector("#retype-form #retype-type");
+    await page.selectOption("#retype-type", "issue");
+    await page.waitForSelector("#retype-plan p:has-text('Kept: priority')");
+    await page.waitForSelector("#retype-plan p.notice:has-text('estimate')");
+    await page.waitForSelector("#retype-fields select[name='p:severity']");
+    await page.selectOption("#retype-fields select[name='p:severity']", "major");
+    await page.click("#retype-form button[type=submit]");
+    await page.waitForFunction(async (id) => (await (await fetch("/api/items/" + id)).json()).item.type === "issue", retyped.item.id);
+    const after = await page.evaluate(async (id) => (await (await fetch("/api/items/" + id)).json()).item, retyped.item.id);
+    check(after.key === retyped.item.key && after.properties.priority === "low" && after.properties.severity === "major" && after.properties.estimate === undefined,
+      "the item kept its key and the value the new type takes, took the required one and lost the other");
+    await page.waitForSelector("table.history td:text-is('task → issue')");
 
     step("Word templates: a type's pages begin with its start text, read as the template's document, export into it and stay on their version (ADR-0167)");
     const putTemplate = (label) => page.evaluate(async (bytes) => {
@@ -4962,6 +5176,35 @@ function webSource() {
     const [tasks] = await Promise.all([page.waitForEvent("download"), page.click("#tasks-csv")]);
     const tasksText = require("fs").readFileSync(await tasks.path(), "utf8");
     check(tasksText.includes(exported + ",Price list"), "the task list as CSV: " + JSON.stringify(tasksText.slice(0, 300)));
+
+    step("share: an item's link to copy and send by mail; it reaches the item after signing in (ADR-0287)");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+    await page.goto(base + "/#/item/" + exported);
+    await page.waitForSelector("h1.item-title:text-is('Price list')");
+    await page.click("#item-share summary");
+    const itemLinkShared = await page.inputValue("#share-link");
+    check(itemLinkShared === base + "/#/item/" + exported, "the menu shows the item's link: " + itemLinkShared);
+    await page.click("#share-copy");
+    await page.waitForSelector("#share-status:not(:empty)");
+    check(await page.evaluate(() => navigator.clipboard.readText()) === itemLinkShared, "Copy link puts the link on the clipboard");
+    const shareMailto = await page.getAttribute("#share-mail", "href");
+    const shareMailQuery = new URLSearchParams(shareMailto.slice("mailto:?".length));
+    check(shareMailto.startsWith("mailto:?") && shareMailQuery.get("subject") === "Price list" && shareMailQuery.get("body") === "Price list\r\n" + itemLinkShared,
+      "Send by e-mail carries the title and the link: " + shareMailto);
+    await page.click("#item-share summary");
+    // Whoever is not signed in signs in first and then sees the item, also
+    // when the sign-in returns to the start page, as single sign-on does.
+    const linkReceiverCtx = await browser.newContext();
+    const linkReceiver = await linkReceiverCtx.newPage();
+    await linkReceiver.goto(itemLinkShared);
+    await linkReceiver.waitForSelector("#login [name=username]");
+    await linkReceiver.goto(base + "/");
+    await linkReceiver.fill("#login [name=username]", "admin");
+    await linkReceiver.fill("#login [name=password]", adminPassword);
+    await linkReceiver.click("#login button[type=submit]");
+    await linkReceiver.waitForSelector("h1.item-title:text-is('Price list')");
+    check(linkReceiver.url() === itemLinkShared, "the link reaches the item after signing in: " + linkReceiver.url());
+    await linkReceiverCtx.close();
 
     step("connectors: opendata.swiss as a connector; a dry run reports, a run mirrors the source's API into a catalog space, linked to its data set (ADR-0075, ADR-0077)");
     check((await page.request.post(base + "/api/spaces", { data: { key: "APIS", name: "Interfaces" } })).status() === 201, "the catalog's space is created");
@@ -5679,6 +5922,10 @@ function webSource() {
     await page.goto(base + "/#/item/" + handbook.key);
     await page.waitForSelector(".item-main :text('Handbook of the engineers.')");
     await page.waitForSelector("text=read-only here until the cut-over");
+    // The comment and the file of the source came along, and its history as a file.
+    await page.waitForSelector("text=Please add the on-call rota.");
+    await page.waitForSelector("text=rota.csv");
+    await page.waitForSelector("text=History in Confluence.md"); // the import's history file (ADR-0023)
     check(await page.$("#edit") === null, "a page kept in step is not edited here");
     await page.goto(base + "/#/admin");
     await page.click("#connector-list tr[data-connector='acme'] button");
@@ -5845,6 +6092,25 @@ function webSource() {
       await phone.waitForTimeout(400);
       const wide = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(wide <= 0, `${view} is ${wide}px wider than a phone's screen`);
+      // What a finger presses is 44px high, and a field's text is 16px, so
+      // the browser does not zoom into it (ADR-0284).
+      const small = await phone.evaluate(smallForTouch);
+      check(small.length === 0, `${view} on a phone: ${small.slice(0, 6).join("; ")}`);
+    }
+    // A tablet, upright and on its side: no view is wider than the screen.
+    for (const [width, height] of [[820, 1180], [1024, 768]]) {
+      const tabletCtx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, storageState: await phoneCtx.storageState() });
+      const tablet = await tabletCtx.newPage();
+      for (const view of ["#/space/PLAT", "#/item/PLAT-2", "#/planning/all", "#/kanbans", "#/calendar", "#/album", "#/admin"]) {
+        await tablet.goto(base + "/" + view);
+        await tablet.waitForSelector("main h1, main .welcome, #body");
+        await tablet.waitForTimeout(400);
+        const wide = await tablet.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        check(wide <= 0, `${view} is ${wide}px wider than a tablet's screen of ${width}px`);
+        const small = await tablet.evaluate(smallForTouch);
+        check(small.length === 0, `${view} on a tablet: ${small.slice(0, 6).join("; ")}`);
+      }
+      await tabletCtx.close();
     }
     // A kanban's board scrolls within itself, its cards' counts included (ADR-0134).
     await phone.goto(base + "/#/kanbans");
@@ -5859,6 +6125,8 @@ function webSource() {
     await phone.waitForSelector("dialog.drawing[open]");
     const cancel = await phone.locator("dialog.drawing button:has-text('Cancel')").boundingBox();
     check(cancel && cancel.y >= 0 && cancel.y + cancel.height <= 700, "the drawing editor's Cancel is in sight on a phone");
+    const editorBox = await phone.locator("dialog.drawing").boundingBox();
+    check(editorBox && editorBox.x === 0 && editorBox.y === 0 && editorBox.width === 375 && editorBox.height === 700, "the drawing editor fills a phone's screen: " + JSON.stringify(editorBox));
     await phone.click("dialog.drawing button:has-text('Cancel')");
     await phone.waitForSelector("dialog.drawing[open]", { state: "detached" });
     await phoneCtx.close();
@@ -5979,8 +6247,8 @@ function webSource() {
 
     step("protected passages: admin erases the passage for good; it is gone from the text (ADR-0089)");
     await boss.click("#secrets .secret-edit summary");
-    boss.once("dialog", (d) => d.accept());
     await boss.click("#secrets .secret-erase");
+    await boss.click("dialog.ask-dialog [data-ask=ok]"); // erasing asks first, in the app's own dialog
     await boss.waitForSelector("#secrets", { state: "detached" });
     await bossCtx.close();
     await page.reload();
@@ -6256,6 +6524,7 @@ function webSource() {
     const boardAdmin = await boardCtx.newPage();
     boardAdmin.on("pageerror", (e) => problems.push("admin's whiteboard error: " + e.message));
     boardAdmin.on("dialog", async (d) => { problems.push("admin's dialog: " + d.message()); await d.dismiss(); });
+    await watchDialogs(boardAdmin, (message) => { problems.push("admin's dialog: " + message); return false; });
     await boardAdmin.goto(boardURL);
     const boardOther = boardAdmin.frameLocator("#whiteboard-frame");
     await boardOther.locator("body[data-live=on][data-state=open][data-elements='2']").waitFor();
@@ -6943,6 +7212,7 @@ function webSource() {
       const rtCtx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
       const rt = await rtCtx.newPage();
       rt.on("dialog", (d) => d.accept());
+      await watchDialogs(rt, () => true);
       await rt.goto(base + "/");
       await rt.fill("#login [name=username]", "admin");
       await rt.fill("#login [name=password]", adminPassword);
@@ -7280,6 +7550,251 @@ function webSource() {
       check(await shareCard.locator(".album-rename, .album-delete").count() === 0, "a picture of a share is not renamed or deleted here");
       await shareCard.locator(".album-thumb img").evaluate((img) => img.complete && img.naturalWidth > 0
         ? true : new Promise((resolve, reject) => { img.addEventListener("load", () => resolve(true)); img.addEventListener("error", () => reject(new Error("the preview does not load"))); }));
+    }
+
+    step("editor: leaving by the back button keeps what was typed last; back after Done does not open the editor again");
+    {
+      await page.goto(base + "/");
+      const made = await page.evaluate(async () => {
+        const send = (path, body) => fetch(path, { method: path.endsWith("/body") ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+        const it = (await send("/api/items", { space: "PLAT", type: "task", title: "Leaving the editor", properties: { priority: "low" } })).item;
+        await send(`/api/items/${it.key}/body`, { blocks: [{ kind: "paragraph", text: "start" }] });
+        return it.key;
+      });
+      await page.goto(base + "/#/item/" + made);
+      await page.click("#edit");
+      await page.waitForSelector("#body.editing .ProseMirror[contenteditable=true]");
+      await page.click("#body.editing .ProseMirror p");
+      await page.keyboard.press("End");
+      await page.keyboard.type(" typed-then-back", { delay: 5 });
+      await page.goBack();
+      await page.waitForFunction(async (key) => {
+        const body = (await (await fetch("/api/items/" + key)).json()).item.body || [];
+        return body.some((b) => (b.text || "").includes("typed-then-back"));
+      }, made, { timeout: 5000 }).catch(() => {});
+      check(await page.evaluate(async (key) => ((await (await fetch("/api/items/" + key)).json()).item.body || []).some((b) => (b.text || "").includes("typed-then-back")), made),
+        "what was typed right before the back button is stored");
+      await page.click("#edit");
+      await page.waitForSelector("#body.editing .ProseMirror[contenteditable=true]");
+      await page.click("button:has-text('Done')");
+      await page.waitForSelector("#edit");
+      await page.goBack();
+      await page.waitForTimeout(300);
+      check(await page.locator("#body.editing").count() === 0, "back after Done does not open the editor again");
+    }
+
+    step("trash: an item moved to the trash is found again in its room's trash and restored from there (ADR-0021)");
+    {
+      await page.goto(base + "/");
+      const trashed = await page.evaluate(async () => {
+        const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+        const it = (await post("/api/items", { space: "PLAT", type: "task", title: "Thrown away by mistake", properties: { priority: "low" } })).item;
+        await post(`/api/items/${it.id}/trash`);
+        return it.key;
+      });
+      await page.goto(base + "/#/space/PLAT");
+      await page.click("#space-trash-link");
+      await page.waitForSelector(`#trash tr[data-trashed="${trashed}"]`);
+      check((await page.textContent(`#trash tr[data-trashed="${trashed}"]`)).includes("Thrown away by mistake"), "the room's trash lists the item");
+      await page.click("button[aria-label='Restore Thrown away by mistake']");
+      await page.waitForSelector(`#trash tr[data-trashed="${trashed}"]`, { state: "detached" });
+      check(await page.evaluate(async (key) => (await (await fetch("/api/items/" + key)).json()).item.presence === "live", trashed), "restored from the trash, the item is live again");
+    }
+
+    step("trash: administrators set how long it keeps items, and a room's trash says until when (ADR-0270)");
+    {
+      await page.goto(base + "/");
+      const kept = await page.evaluate(async () => {
+        const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json());
+        const it = (await post("/api/items", { space: "PLAT", type: "task", title: "Kept for a while", properties: { priority: "low" } })).item;
+        await post(`/api/items/${it.id}/trash`);
+        return it.key;
+      });
+      await page.goto(base + "/#/trash/PLAT");
+      await page.waitForSelector("#trash-keeps.muted");
+      check((await page.textContent(`#trash tr[data-trashed="${kept}"] .trash-until`)) === "", "without a period the trash names no day");
+      await page.goto(base + "/#/admin");
+      await page.waitForSelector("#trash-retention-days");
+      await page.fill("#trash-retention-days", "14");
+      await page.check("#trash-retention-automatic");
+      answer = true; // turning the removal on is confirmed
+      await page.click("#trash-retention-save");
+      await page.waitForSelector("#trash-retention .notice.success");
+      await page.waitForFunction(() => /would be removed now/.test(document.querySelector("#trash-retention-preview")?.textContent || ""));
+      await page.goto(base + "/#/trash/PLAT");
+      await page.waitForSelector("#trash-keeps.notice");
+      check((await page.textContent(`#trash tr[data-trashed="${kept}"] .trash-until`)).startsWith("kept until "), "with a period every entry says until when it is kept");
+      const ran = await page.evaluate(async () => (await (await fetch("/api/trash/retention/run", { method: "POST" })).json()));
+      check(ran.entries === 0, "nothing trashed today is overdue");
+      // Off again: the rest of the run keeps its trash.
+      check(await page.evaluate(async () => (await fetch("/api/trash/retention", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automatic: false, days: 0 }) })).ok), "the period is turned off again");
+    }
+
+    step("trash: a room's administrators give its trash a period of its own or none (ADR-0276)");
+    {
+      await page.goto(base + "/#/space/PLAT"); // the trash is drawn anew, with the site's period off
+      await page.click("#space-trash-link");
+      await page.waitForSelector("#trash-keeps.muted");
+      check(await page.inputValue("#room-trash-mode") === "site", "a room follows the site until its administrators say otherwise");
+      check(await page.locator("#room-trash-days").isHidden(), "the days are asked only with a period of its own");
+      await page.selectOption("#room-trash-mode", "days");
+      await page.fill("#room-trash-days", "8");
+      answer = true; // a period that removes for good is confirmed
+      await page.click("#room-trash-save");
+      await page.waitForFunction(() => /8 days/.test(document.querySelector("#trash-keeps.notice")?.textContent || ""));
+      check((await page.textContent("#trash tr[data-trashed] .trash-until")).startsWith("kept until "), "under the room's period every entry says until when it is kept");
+      check(await page.locator("#trash-due-soon").count() === 0, "what was trashed today does not go soon");
+      const kept = await page.evaluate(async () => (await (await fetch("/api/spaces/PLAT/trash/retention")).json()));
+      check(kept.mode === "days" && kept.effective === 8 && kept.warnDays === 4 && kept.dueSoon === 0, "the API tells the room's period and its days of warning");
+      await page.selectOption("#room-trash-mode", "keep");
+      await page.click("#room-trash-save");
+      await page.waitForSelector("#trash-keeps.muted");
+      check((await page.textContent("#trash tr[data-trashed] .trash-until")) === "", "a room that keeps everything names no day");
+      // As the site again: the rest of the run keeps its trash.
+      await page.selectOption("#room-trash-mode", "site");
+      await page.click("#room-trash-save");
+      await page.waitForFunction(() => document.querySelector("#room-trash-mode")?.value === "site" && document.querySelector("#trash-keeps.muted"));
+    }
+
+    step("lists: Tab and Shift+Tab move a list item a level, numbered items count by level, and the export keeps the levels (ADR-0271)");
+    {
+      await page.goto(base + "/");
+      const outline = await page.evaluate(async () => {
+        const r = await fetch("/api/items", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ space: "PLAT", type: "task", title: "An outline", properties: { priority: "low" } }) });
+        return (await r.json()).item;
+      });
+      await page.goto(base + "/#/item/" + outline.key + "?edit");
+      await page.waitForSelector(".ProseMirror[contenteditable=true]");
+      await page.locator(".ProseMirror[contenteditable=true]").click();
+      await page.keyboard.type("1. Fruit");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Apples");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Green");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab"); // no deeper than one level below the item before it
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Pears");
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Vegetables");
+      await page.click(".pm-toolbar button.pm-indent >> nth=0"); // the button moves it up as Shift+Tab does
+      const shown = await page.$$eval(".ProseMirror .pm-li", (els) => els.map((e) => `${e.dataset.indent} ${e.textContent}`).join(" | "));
+      check(shown === "0 Fruit | 1 Apples | 2 Green | 1 Pears | 0 Vegetables", "the items stand on their levels: " + shown);
+      check(await page.evaluate(() => Boolean(document.activeElement.closest(".ProseMirror"))), "Tab in a list stays in the text");
+      await page.waitForFunction(async (id) => {
+        const body = (await (await fetch("/api/items/" + id)).json()).item.body;
+        return body.length === 5 && body.map((b) => b.indent || 0).join("") === "01210";
+      }, outline.id);
+      await page.click("#edit-done");
+      await page.waitForSelector(".ProseMirror .pm-ordered[data-indent='2']");
+      // The export writes the text as it is committed: after Done.
+      await page.waitForFunction(async (id) => (await (await fetch(`/api/items/${id}/export/md`)).text())
+        .includes("1. Fruit\n    1. Apples\n        1. Green\n    2. Pears\n2. Vegetables"), outline.id);
+    }
+
+    step("drafts: what is typed and not yet sent stays when the page is drawn again after a change");
+    {
+      await page.goto(base + "/");
+      const drafted = await page.evaluate(async () => {
+        const r = await fetch("/api/items", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ space: "PLAT", type: "task", title: "A comment half written", properties: { priority: "low" } }) });
+        return (await r.json()).item.key;
+      });
+      await page.goto(base + "/#/item/" + drafted);
+      await page.waitForSelector("textarea[aria-label='Comment']");
+      await page.fill("textarea[aria-label='Comment']", "half written");
+      await page.fill(".label-add input[name=label]", "kept-draft");
+      await page.press(".label-add input[name=label]", "Enter");
+      await page.waitForSelector("#app :text-is('kept-draft')");
+      await page.waitForFunction(() => document.querySelector("textarea[aria-label='Comment']")?.value === "half written", null, { timeout: 5000 }).catch(() => {});
+      check(await page.inputValue("textarea[aria-label='Comment']") === "half written", "a comment half written stays when a label is added");
+      check(await page.inputValue(".label-add input[name=label]") === "", "the field that was sent is empty again");
+    }
+
+    step("whiteboard: a process is placed on a live whiteboard through the dialogs around it (ADR-0142, ADR-0169)");
+    {
+      await page.goto(base + "/");
+      const modelled = await page.evaluate(async () => {
+        const r = await fetch("/api/items", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ space: "PLAT", type: "task", title: "A process on the whiteboard", properties: { priority: "low" } }) });
+        return (await r.json()).item.key;
+      });
+      await page.goto(base + "/#/item/" + modelled);
+      await page.click("#new-whiteboard");
+      await page.waitForSelector("#whiteboard-frame");
+      const modelledFile = page.url().split("/").pop();
+      const live = page.frameLocator("#whiteboard-frame");
+      await live.locator("body[data-live=on][data-state=open][data-keeper=true] .excalidraw canvas").first().waitFor();
+      await live.locator("select.process:visible").selectOption("edit");
+      await page.waitForSelector("#whiteboard-status:has-text('Select one process in the drawing first.')"); // nothing to edit yet
+      await live.locator("select.process:visible").selectOption("new");
+      await page.waitForSelector("dialog.bpmn-modeler[open] .djs-element[data-element-id^=StartEvent]");
+      await page.click("dialog.bpmn-modeler button:has-text('Save diagram')");
+      await page.waitForSelector("dialog.bpmn-modeler", { state: "detached" });
+      await live.locator("body[data-elements='1']").waitFor(); // the model is a picture on the whiteboard
+      let placed = 0;
+      for (let i = 0; i < 50 && !placed; i++) {
+        placed = (await (await page.request.get(base + `/api/items/${modelled}/whiteboards/${modelledFile}`)).json()).elements?.length || 0;
+        if (!placed) await page.waitForTimeout(100);
+      }
+      check(placed === 1, "the picture of the process reaches the server, for everyone on the whiteboard: " + placed);
+      await page.goto(base + "/#/item/" + modelled);
+      await page.waitForSelector("#item-title, .item-layout");
+    }
+
+    step("create: an item made below a page is shown in its text in the same step (ADR-0020)");
+    {
+      await page.goto(base + "/");
+      const host = await page.evaluate(async () => {
+        const r = await fetch("/api/items", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ space: "PLAT", type: "page", title: "Meeting notes with a task" }) });
+        return (await r.json()).item;
+      });
+      await page.goto(base + `/#/new?space=PLAT&parent=${host.key}`);
+      await page.waitForSelector("#new-item [name=under]:checked");
+      check(!(await page.isChecked("#new-item [name=embed]")), "showing it in the text is offered, not chosen beforehand");
+      await page.uncheck("#new-item [name=under]");
+      check(await page.isDisabled("#new-item [name=embed]"), "only what lies below the page can be shown in its text this way");
+      await page.check("#new-item [name=under]");
+      await page.check("#new-item [name=embed]");
+      await page.fill("#new-item [name=title]", "Shown where it was made");
+      await page.click("#new-item button[type=submit]");
+      await page.waitForFunction(() => location.hash.startsWith("#/item/") && !location.hash.includes("new"));
+      const hosted = await page.evaluate(async (id) => {
+        const it = (await (await fetch("/api/items/" + id)).json()).item;
+        const kids = (await (await fetch(`/api/spaces/PLAT/tree?parent=${id}`)).json()).items;
+        return { embeds: it.body.filter((b) => b.kind === "embed").map((b) => b.ref), kids: kids.map((k) => k.id), titles: kids.map((k) => k.title) };
+      }, host.id);
+      check(hosted.titles.includes("Shown where it was made") && hosted.embeds.length === 1 && hosted.kids.includes(hosted.embeds[0]),
+        "the new item lies below the page and its text embeds it: " + JSON.stringify(hosted));
+      if (await page.locator("#edit-done").count()) await page.click("#edit-done");
+    }
+
+    step("engines: an administrator replaces the server's signing key on an engine's page (ADR-0152)");
+    {
+      const keyOf = async () => (await (await page.request.get(base + "/api/engines/client-metadata")).json()).jwks.keys[0].x;
+      const before = await keyOf();
+      await page.goto(base + "/#/admin");
+      await page.click("#engine-new");
+      await page.fill("#engine-settings [name=id]", "keyed");
+      await page.fill("#engine-settings [name=name]", "Atlas with a new key");
+      await page.fill("#engine-settings [name=baseURL]", "https://atlas.invalid");
+      await page.click("#engine-settings button[type=submit]");
+      await page.waitForSelector("#engine-client-key");
+      await page.click("#engine-client-key summary");
+      check(await page.getAttribute("#engine-client-key a", "href") === "/api/engines/client-metadata", "the page links the document the server names itself by");
+      answer = false;
+      await page.click("#engine-key-replace");
+      await page.waitForTimeout(300);
+      check(await keyOf() === before, "a question declined replaces nothing");
+      answer = true;
+      await page.click("#engine-key-replace");
+      await page.waitForSelector("#engine-client-key .notice.success");
+      check(await keyOf() !== before, "the document names a new key");
+      answer = null;
     }
 
     check(problems.length === 0, problems.join("; "));

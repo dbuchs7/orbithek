@@ -35,15 +35,15 @@ func wordTemplateRoutes(d Deps) []Route {
 	}
 	get, post, put, del := http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete
 	return []Route{
-		{Method: get, Pattern: "/api/word-templates", Summary: "The Word templates of types, their versions, what the newest holds and what uses them (administrators)", Handler: http.HandlerFunc(h.listWordTemplates)},
-		{Method: post, Pattern: "/api/word-templates/{id}", Summary: "Add a Word template, or a new version of it, from a .dotx or .docx file, checked and cleaned (administrators; name and file in the query, the body is the file, application/octet-stream)", Handler: http.HandlerFunc(h.addWordTemplate)},
-		{Method: put, Pattern: "/api/word-templates/{id}", Summary: "Rename a Word template (administrators)", Handler: http.HandlerFunc(h.renameWordTemplate)},
+		{Method: get, Pattern: "/api/word-templates", Summary: "The Word templates of types, their versions, what the newest holds and what uses them (administrators)", Handler: http.HandlerFunc(h.listWordTemplates), Response: listWordTemplatesAnswer{}},
+		{Method: post, Pattern: "/api/word-templates/{id}", Summary: "Add a Word template, or a new version of it, from a .dotx or .docx file, checked and cleaned (administrators; name and file in the query, the body is the file, application/octet-stream)", Handler: http.HandlerFunc(h.addWordTemplate), Response: addWordTemplateAnswer{}},
+		{Method: put, Pattern: "/api/word-templates/{id}", Summary: "Rename a Word template (administrators)", Handler: http.HandlerFunc(h.renameWordTemplate), Response: renameWordTemplateAnswer{}, Request: renameWordTemplateRequest{}},
 		{Method: del, Pattern: "/api/word-templates/{id}", Summary: "Remove a Word template that no type and no item uses (administrators)", Handler: http.HandlerFunc(h.removeWordTemplate)},
 		{Method: get, Pattern: "/api/word-templates/{id}/versions/{version}/file", Summary: "A version of a Word template as kept, cleaned (administrators)", Handler: http.HandlerFunc(h.wordTemplateFile)},
 		{Method: get, Pattern: "/api/word-templates/{id}/versions/{version}/style.css", Summary: "The stylesheet that frames a page as a version of a Word template", Handler: http.HandlerFunc(h.wordTemplateCSS)},
 		{Method: get, Pattern: "/api/word-templates/{id}/versions/{version}/media/{name}", Summary: "A picture of a version of a Word template: PNG, JPEG or GIF", Handler: http.HandlerFunc(h.wordTemplateMedia)},
-		{Method: get, Pattern: "/api/items/{ref}/document", Summary: "The item framed as its Word template's document: sheets with the template's header, footer and content, its fields filled in, and where the text goes", Handler: http.HandlerFunc(h.itemDocument)},
-		{Method: post, Pattern: "/api/items/{ref}/template", Summary: "Move the item to the newest version of its type's Word template, or to the version given", Handler: http.HandlerFunc(h.setItemTemplate)},
+		{Method: get, Pattern: "/api/items/{ref}/document", Summary: "The item framed as its Word template's document: sheets with the template's header, footer and content, its fields filled in, and where the text goes", Handler: http.HandlerFunc(h.itemDocument), Response: documentJSON{}},
+		{Method: post, Pattern: "/api/items/{ref}/template", Summary: "Move the item to the newest version of its type's Word template, or to the version given", Handler: http.HandlerFunc(h.setItemTemplate), Response: map[string]itemJSON{}, Request: setItemTemplateRequest{}},
 	}
 }
 
@@ -362,9 +362,7 @@ func (h itemHandlers) renameWordTemplate(w http.ResponseWriter, r *http.Request)
 	if !h.adminOnly(w, r) {
 		return
 	}
-	var req struct {
-		Name string `json:"name"`
-	}
+	var req renameWordTemplateRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -533,9 +531,7 @@ func (h itemHandlers) itemDocument(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) setItemTemplate(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Version int `json:"version"`
-	}
+	var req setItemTemplateRequest
 	if r.ContentLength != 0 && !decode(w, r, &req) {
 		return
 	}

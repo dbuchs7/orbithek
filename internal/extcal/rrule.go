@@ -18,6 +18,16 @@ const (
 	maxOccurrences = 2000
 )
 
+// maxWork is how much one reading of a calendar may walk in all: every
+// period of every repeating entry and every occurrence it yields counts
+// one. The limits above bound one entry; a calendar may hold thousands of
+// entries, each repeating daily since long ago, and would cost that many
+// times as much. A calendar that asks for more shows its remaining
+// repeating entries at their start only, as it shows an entry whose rule
+// this reader does not know. A calendar of a few hundred entries that
+// repeat for years stays far below it.
+const maxWork = 3_000_000
+
 // Event is one occurrence of an entry of an external calendar.
 type Event struct {
 	UID      string
@@ -150,6 +160,7 @@ func (c *Calendar) Events(from, to time.Time, reader *time.Location) []Event {
 	// replace; a changed occurrence is shown by itself, at its own time.
 	changed := map[string]map[string]bool{}
 	var out []Event
+	work := maxWork
 	for _, e := range c.entries {
 		if e.recurrenceID == nil {
 			continue
@@ -173,7 +184,7 @@ func (c *Calendar) Events(from, to time.Time, reader *time.Location) []Event {
 			skip[key(x, floating)] = true
 		}
 		n := 0
-		e.each(floating, to, func(start value) bool {
+		e.each(floating, to, &work, func(start value) bool {
 			k, dk := key(start, floating), dateKey(start)
 			if skip[k] || skip[dk] || changed[e.uid][k] || changed[e.uid][dk] {
 				return true
@@ -251,10 +262,10 @@ func touches(ev Event, from, to time.Time, floating *time.Location) bool {
 }
 
 // each calls fn with the starts of the entry's occurrences, in order,
-// from its start until one begins at or after to, the rule ends, or fn
-// returns false: its start, those of its rule, and the extra dates it
+// from its start until one begins at or after to, the rule ends, the
+// calendar's work is used up (work, counted down), or fn returns false: its start, those of its rule, and the extra dates it
 // names (RDATE).
-func (e entry) each(floating *time.Location, to time.Time, fn func(value) bool) {
+func (e entry) each(floating *time.Location, to time.Time, work *int, fn func(value) bool) {
 	var starts []value
 	for _, r := range e.rdates {
 		if r.date == e.start.date {
@@ -279,20 +290,22 @@ func (e entry) each(floating *time.Location, to time.Time, fn func(value) bool) 
 		}
 	}()
 	r, err := parseRule(e.rrule)
-	if e.rrule == "" || err != nil || r.unsupported {
+	// With the calendar's work used up, a repeating entry is shown at its
+	// start only (maxWork).
+	if e.rrule == "" || err != nil || r.unsupported || *work <= 0 {
 		if e.start.at(floating).Before(to) {
 			emit(e.start)
 		}
 		return
 	}
-	r.expand(e.start, floating, to, emit)
+	r.expand(e.start, floating, to, work, emit)
 }
 
 // expand walks the rule's periods from start and emits each occurrence's
 // start (RFC 5545, 3.3.10 and 3.8.5.3): the start itself first, as it is
 // always the first occurrence, then the days of each period the BY parts
 // choose, at the start's time of day in the start's zone.
-func (r rule) expand(start value, floating *time.Location, to time.Time, emit func(value) bool) {
+func (r rule) expand(start value, floating *time.Location, to time.Time, work *int, emit func(value) bool) {
 	first := start.at(floating)
 	loc := first.Location()
 	base := start.day()
@@ -326,6 +339,9 @@ func (r rule) expand(start value, floating *time.Location, to time.Time, emit fu
 		return
 	}
 	for i := 0; i < maxPeriods; i++ {
+		if *work--; *work < 0 {
+			return
+		}
 		days, periodStart := r.period(base, i)
 		if !periodStart.Before(time.Date(to.Year(), to.Month(), to.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, 1)) {
 			return
@@ -343,6 +359,7 @@ func (r rule) expand(start value, floating *time.Location, to time.Time, emit fu
 			if r.count > 0 && count > r.count {
 				return
 			}
+			*work--
 			if !emit(v) {
 				return
 			}

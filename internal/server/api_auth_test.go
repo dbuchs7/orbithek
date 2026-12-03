@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dbuchs7/orbithek/internal/audit"
 	"github.com/dbuchs7/orbithek/internal/auth"
 	"github.com/dbuchs7/orbithek/internal/budget"
 )
@@ -20,6 +21,9 @@ type client struct {
 	h      http.Handler
 	cookie *http.Cookie
 	bearer string
+	// password is what the client signed in with: given again where a
+	// change asks for it (ADR-0229).
+	password string
 }
 
 func (c *client) do(method, path, body string) *httptest.ResponseRecorder {
@@ -64,6 +68,7 @@ func (c *client) login(username, password string) {
 			c.cookie = ck
 		}
 	}
+	c.password = password
 }
 
 func setupAuth(t *testing.T, opts ...func(*Deps)) (http.Handler, Deps) {
@@ -76,7 +81,9 @@ func setupAuth(t *testing.T, opts ...func(*Deps)) (http.Handler, Deps) {
 		t.Fatal(err)
 	}
 	d.Collab = NewCollab(d.DB)
-	return Handler(Routes(d), d.DB.Accounts), d
+	// Every exchange with a described route is held against its types.
+	routes := Routes(d)
+	return fitting(t, routes, Handler(routes, d.DB.Accounts)), d
 }
 
 // publicAPI is every API route an anonymous caller may reach. Adding one is
@@ -176,11 +183,11 @@ func TestTokens(t *testing.T) {
 	h, _ := setupAuth(t)
 	c := &client{t: t, h: h}
 	c.login("admin", adminPassword)
-	c.expect("POST", "/api/tokens", `{"name":"x","scope":"root","days":1}`, http.StatusBadRequest)
-	c.expect("POST", "/api/tokens", `{"name":"x"`, http.StatusBadRequest)
+	c.expect("POST", "/api/tokens", `{"password":"`+adminPassword+`","name":"x","scope":"root","days":1}`, http.StatusBadRequest)
+	c.expect("POST", "/api/tokens", `{"password":"`+adminPassword+`","name":"x"`, http.StatusBadRequest)
 
-	read := c.expect("POST", "/api/tokens", `{"name":"reader","scope":"read","days":1}`, http.StatusCreated)
-	full := c.expect("POST", "/api/tokens", `{"name":"ci","scope":"full","days":30}`, http.StatusCreated)
+	read := c.expect("POST", "/api/tokens", `{"password":"`+adminPassword+`","name":"reader","scope":"read","days":1}`, http.StatusCreated)
+	full := c.expect("POST", "/api/tokens", `{"password":"`+adminPassword+`","name":"ci","scope":"full","days":30}`, http.StatusCreated)
 	if !strings.HasPrefix(read["secret"].(string), auth.TokenPrefix) {
 		t.Fatalf("secret %v", read["secret"])
 	}
@@ -305,4 +312,135 @@ func TestUserNamesForAnyoneSignedIn(t *testing.T) {
 	}
 	many := strings.Repeat("&id=x", budget.Get().PageItems+1)
 	w.carla.expect("GET", "/api/users/names?"+many[1:], "", http.StatusBadRequest)
+}
+
+// TestAWrongCurrentPasswordIsThrottledThroughTheAPI: the change of one's
+// own password counts wrong current passwords as a login counts wrong
+// ones, and answers 429 with how long to wait.
+func TestAWrongCurrentPasswordIsThrottledThroughTheAPI(t *testing.T) {
+	w := newWorld(t)
+	for range auth.MaxFailures {
+		w.vera.expect("PUT", "/api/me/password", `{"current":"wrong password!","new":"a new password!"}`, http.StatusForbidden)
+	}
+	rec := w.vera.do("PUT", "/api/me/password", `{"current":"wrong password!","new":"a new password!"}`)
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
+		t.Fatalf("after %d wrong passwords: %d, Retry-After %q", auth.MaxFailures, rec.Code, rec.Header().Get("Retry-After"))
+	}
+	failed := 0
+	for _, e := range w.db.Audit.List(0, 1000) {
+		if e.Event == audit.PasswordFailed {
+			failed++
+		}
+	}
+	if failed != auth.MaxFailures+1 {
+		t.Errorf("%d failures audited, want every one and the refusal", failed)
+	}
+}
+
+// TestAChangeWithASessionComesFromTheServersOwnPages (ADR-0027): the
+// session cookie is sent by the browser itself. A change it carries is
+// taken only when the browser says the request was made by a page of this
+// server; a request from another site — or from another host of the same
+// site, which SameSite=Strict lets through — is answered as one without a
+// session. Reading, a token, and a client that is no browser are left alone.
+func TestAChangeWithASessionComesFromTheServersOwnPages(t *testing.T) {
+	w := newWorld(t)
+	w.bert.expect("POST", "/api/items", `{"space":"PLAT","type":"task","title":"Kept","properties":{"priority":"low"}}`, http.StatusCreated)
+	send := func(method, path string, headers map[string]string) int {
+		req := httptest.NewRequest(method, path, nil)
+		req.AddCookie(w.bert.cookie)
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		w.bert.h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	trash := "/api/items/PLAT-1/trash"
+	for name, h := range map[string]map[string]string{
+		"another site":                  {"Sec-Fetch-Site": "cross-site"},
+		"another host of the same site": {"Sec-Fetch-Site": "same-site"},
+		"another origin, by Origin":     {"Origin": "https://elsewhere.example"},
+		"an opaque origin":              {"Origin": "null"},
+	} {
+		if code := send("POST", trash, h); code != http.StatusUnauthorized {
+			t.Errorf("a change from %s: %d, want it answered as without a session", name, code)
+		}
+	}
+	if got := w.bert.expect("GET", "/api/items/PLAT-1", "", http.StatusOK); field(got, "item", "presence") != "live" {
+		t.Fatalf("the item was changed: %v", got)
+	}
+	// Reading from elsewhere is as before: the cookie's own rule covers it.
+	if code := send("GET", "/api/items/PLAT-1", map[string]string{"Sec-Fetch-Site": "cross-site"}); code != http.StatusOK {
+		t.Errorf("reading: %d", code)
+	}
+	// The server's own pages, an address typed, and a client that is no browser.
+	for name, h := range map[string]map[string]string{
+		"the same origin": {"Sec-Fetch-Site": "same-origin", "Origin": "https://elsewhere.example"},
+		"its own host":    {"Origin": "http://example.com"},
+		"no browser":      {},
+	} {
+		code := send("POST", trash, h)
+		if code != http.StatusOK && code != http.StatusNoContent {
+			t.Errorf("a change from %s: %d", name, code)
+		}
+		w.bert.expect("POST", "/api/items/PLAT-1/restore", "", http.StatusOK)
+	}
+	// A token is no cookie: it is not sent by the browser on its own.
+	secret := w.bert.expect("POST", "/api/tokens", `{"password":"bert's password","name":"script","scope":"full","days":1}`, http.StatusCreated)["secret"].(string)
+	req := httptest.NewRequest("POST", trash, nil)
+	req.Header.Set("Authorization", "Bearer "+secret)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec := httptest.NewRecorder()
+	w.bert.h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK && rec.Code != http.StatusNoContent {
+		t.Errorf("a token from elsewhere: %d", rec.Code)
+	}
+}
+
+// TestWhatLetsSomeoneKeepAnAccountAsksForThePasswordAgain (ADR-0229): a
+// token outlives the session that made it, and a password reset goes to
+// the account's mail address. Making a token and changing that address
+// are asked of the person: the password is given again, a signed-in
+// browser is needed, and a refusal is audited. The other channels, and an
+// address that stays as it is, are saved as before.
+func TestWhatLetsSomeoneKeepAnAccountAsksForThePasswordAgain(t *testing.T) {
+	w := newWorld(t)
+	token := `{"name":"script","scope":"full","days":1`
+	for name, body := range map[string]string{"no password": token + `}`, "a wrong password": token + `,"password":"not bert's password"}`} {
+		got := w.bert.expect("POST", "/api/tokens", body, http.StatusForbidden)
+		if got["code"] != "password" {
+			t.Errorf("a token with %s: %v", name, got)
+		}
+	}
+	secret := w.bert.expect("POST", "/api/tokens", token+`,"password":"bert's password"}`, http.StatusCreated)["secret"].(string)
+	script := &client{t: t, h: w.bert.h, bearer: secret}
+	// A token makes no token and changes no address, whatever it knows.
+	script.expect("POST", "/api/tokens", token+`,"password":"bert's password"}`, http.StatusForbidden)
+	script.expect("PUT", "/api/me/contacts", `{"email":"elsewhere@example.org","password":"bert's password"}`, http.StatusForbidden)
+	// Another channel needs no password, with a session or a token.
+	script.expect("PUT", "/api/me/contacts", `{"teams":"https://example.webhook.office.com/webhookb2/x"}`, http.StatusOK)
+
+	for name, body := range map[string]string{"no password": `{"email":"bert@example.org"}`, "a wrong password": `{"email":"bert@example.org","password":"not bert's password"}`} {
+		got := w.bert.expect("PUT", "/api/me/contacts", body, http.StatusForbidden)
+		if got["code"] != "password" {
+			t.Errorf("a mail address with %s: %v", name, got)
+		}
+	}
+	if got := w.bert.expect("GET", "/api/me/contacts", "", http.StatusOK); got["email"] != nil && got["email"] != "" {
+		t.Fatalf("the address was changed: %v", got)
+	}
+	w.bert.expect("PUT", "/api/me/contacts", `{"email":"bert@example.org","password":"bert's password"}`, http.StatusOK)
+	// The same address again, with another channel: nothing to confirm.
+	w.bert.expect("PUT", "/api/me/contacts", `{"email":"bert@example.org","teams":"https://example.webhook.office.com/webhookb2/y"}`, http.StatusOK)
+	// Taking the address away is a change of it.
+	w.bert.expect("PUT", "/api/me/contacts", `{"teams":"https://example.webhook.office.com/webhookb2/y"}`, http.StatusForbidden)
+
+	refused := map[string]int{}
+	for _, e := range w.db.Audit.List(0, 1000) {
+		refused[e.Event]++
+	}
+	if refused[audit.TokenRefused] != 2 || refused[audit.ContactsRefused] != 3 {
+		t.Errorf("refusals audited: %d tokens, %d addresses", refused[audit.TokenRefused], refused[audit.ContactsRefused])
+	}
 }

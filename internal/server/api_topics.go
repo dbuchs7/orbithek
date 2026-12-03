@@ -11,11 +11,11 @@ import (
 // (ADR-0204).
 func topicRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/labels/{label}/page", Summary: "The page of a label: the first readable item of the type topic whose field label names it, in every room, by the order they were made (page, null without one); order lists the items carrying the label that the caller reads, in the order set by hand on the page, as far as it names them; orderable says whether the caller may change it (ADR-0204)", Handler: http.HandlerFunc(h.labelPage)},
-		{Method: http.MethodPost, Pattern: "/api/labels/{label}/page", Summary: "Describe a label: make its page in a room (space; title, the label without one), an item of the type topic, which is defined from its template on first use; who may create in the room may (ADR-0204)", Handler: http.HandlerFunc(h.describeLabel)},
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/order", Summary: "The order set by hand of a label's page ({ref}, of the type topic): order lists the items carrying its label that the caller reads, in that order, as far as it names them; orderable says whether the caller may change it (ADR-0204)", Handler: http.HandlerFunc(h.itemOrder)},
-		{Method: http.MethodPut, Pattern: "/api/items/{ref}/order", Summary: "Move items within the order set by hand of a label's page ({ref}, of the type topic): items (IDs, in the order they are to have) go right before before, or to the end without it; each must carry the page's label and be readable; items the caller does not read keep their places; who may edit the page may (ADR-0204)", Handler: http.HandlerFunc(h.placeItems)},
-		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/order", Summary: "Forget the order set by hand of a label's page: its items are listed in the order they were made again; who may edit the page may (ADR-0204)", Handler: http.HandlerFunc(h.clearItemOrder)},
+		{Method: http.MethodGet, Pattern: "/api/labels/{label}/page", Summary: "The page of a label: the first readable item of the type topic whose field label names it, in every room, by the order they were made (page, null without one); order lists the items carrying the label that the caller reads, in the order set by hand on the page, as far as it names them; orderable says whether the caller may change it (ADR-0204)", Handler: http.HandlerFunc(h.labelPage), Response: labelPageAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/labels/{label}/page", Summary: "Describe a label: make its page in a room (space; title, the label without one), an item of the type topic, which is defined from its template on first use; who may create in the room may (ADR-0204)", Handler: http.HandlerFunc(h.describeLabel), Response: map[string]itemJSON{}, Request: describeLabelRequest{}},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/order", Summary: "The order set by hand of a label's page ({ref}, of the type topic): order lists the items carrying its label that the caller reads, in that order, as far as it names them; orderable says whether the caller may change it (ADR-0204)", Handler: http.HandlerFunc(h.itemOrder), Response: itemOrderAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/items/{ref}/order", Summary: "Move items within the order set by hand of a label's page ({ref}, of the type topic): items (IDs, in the order they are to have) go right before before, or to the end without it; each must carry the page's label and be readable; items the caller does not read keep their places; who may edit the page may (ADR-0204)", Handler: http.HandlerFunc(h.placeItems), Response: map[string]bool{}, Request: placeItemsRequest{}},
+		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/order", Summary: "Forget the order set by hand of a label's page: its items are listed in the order they were made again; who may edit the page may (ADR-0204)", Handler: http.HandlerFunc(h.clearItemOrder), Response: map[string]bool{}},
 	}
 }
 
@@ -46,10 +46,7 @@ func (h itemHandlers) labelPage(w http.ResponseWriter, r *http.Request) {
 
 // describeLabel makes the page of a label in a room (ADR-0204).
 func (h itemHandlers) describeLabel(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Space string `json:"space"`
-		Title string `json:"title"`
-	}
+	var req describeLabelRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -80,10 +77,7 @@ func (h itemHandlers) itemOrder(w http.ResponseWriter, r *http.Request) {
 
 // placeItems moves items within the order set by hand of a label's page.
 func (h itemHandlers) placeItems(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Items  []item.ID `json:"items"`
-		Before item.ID   `json:"before"`
-	}
+	var req placeItemsRequest
 	if !decode(w, r, &req) {
 		return
 	}

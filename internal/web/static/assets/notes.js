@@ -7,6 +7,7 @@ import { h, when } from "./dom.js";
 import { t } from "./i18n.js";
 import { get, post, put, del } from "./api.js";
 import { locate } from "./anchors.js";
+import { askConfirm, showDialog } from "./dialogs.js";
 
 const key = new PluginKey("notes");
 
@@ -36,10 +37,11 @@ export function personalNotes(path, initial) {
     const text = h("textarea", { id: "note-text", rows: 5, maxlength: 4000, "aria-label": t("note.text"), value: note ? note.text : "" });
     const status = h("p", { class: "error", role: "alert", hidden: true });
     const fail = (err) => { status.textContent = err.message; status.hidden = false; };
-    const done = () => dialog.close();
+    let leave = () => {};
+    const done = () => leave();
     const save = h("button", { type: "submit", class: "primary", id: "note-save", text: t("note.save") });
     const remove = note ? h("button", { type: "button", class: "danger", id: "note-delete", text: t("common.delete"), onclick: async () => {
-      if (!confirm(t("note.deleteConfirm"))) return;
+      if (!(await askConfirm(t("note.deleteConfirm"), { ok: t("common.delete"), danger: true }))) return;
       try { await del(`${path}/notes/${note.id}`); done(); await refresh(); } catch (err) { fail(err); }
     } }) : null;
     const f = h("form", { method: "dialog", class: "note-form" },
@@ -61,10 +63,7 @@ export function personalNotes(path, initial) {
     });
     const dialog = h("dialog", { class: "note-dialog", id: "note-dialog", "aria-label": t(note ? "note.edit" : "note.new") },
       h("div", { class: "drawing-bar" }, h("strong", { text: t(note ? "note.edit" : "note.new") })), f);
-    dialog.addEventListener("close", () => dialog.remove());
-    document.body.append(dialog);
-    dialog.showModal();
-    text.focus();
+    leave = showDialog(dialog, { focus: text });
   };
 
   const reveal = (id) => {

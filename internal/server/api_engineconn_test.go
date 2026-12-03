@@ -88,7 +88,7 @@ func callback(t *testing.T, h http.Handler, back string, state *http.Cookie) str
 func TestAPersonConnectsTheirAccountToAnEngine(t *testing.T) {
 	w, fake := connectWorld(t)
 	h := w.admin.h
-	w.bert.expect("PUT", "/api/me/contacts", `{"email":"bert@example.org"}`, http.StatusOK)
+	w.bert.expect("PUT", "/api/me/contacts", `{"password":"bert's password","email":"bert@example.org"}`, http.StatusOK)
 	got := w.bert.expect("GET", "/api/me/engines", "", http.StatusOK)["engines"].([]any)
 	if len(got) != 1 || got[0].(map[string]any)["connectable"] != true || got[0].(map[string]any)["connection"] != nil {
 		t.Fatalf("engines before connecting = %v", got)
@@ -96,7 +96,7 @@ func TestAPersonConnectsTheirAccountToAnEngine(t *testing.T) {
 
 	// Not with an API token: the grant is the person's, approved in the
 	// browser.
-	tok := w.bert.expect("POST", "/api/tokens", `{"name":"ci","scope":"full","days":1}`, http.StatusCreated)
+	tok := w.bert.expect("POST", "/api/tokens", `{"password":"bert's password","name":"ci","scope":"full","days":1}`, http.StatusCreated)
 	(&client{t: t, h: h, bearer: tok["secret"].(string)}).expect("GET", "/api/engines/atlas/connect", "", http.StatusForbidden)
 
 	back, state := begin(t, w.bert, fake)

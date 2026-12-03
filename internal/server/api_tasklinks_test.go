@@ -61,6 +61,14 @@ func TestTaskLinksThroughTheAPI(t *testing.T) {
 	w.admin.expect("PUT", "/api/engines/atlas/task-links", rule("engine-task", "due", "gone"), http.StatusBadRequest)
 	w.admin.expect("PUT", "/api/engines/atlas/task-links", rule("engine-task", "estimate", "cancelled"), http.StatusBadRequest)
 	w.admin.expect("PUT", "/api/engines/atlas/task-links", rule("engine-task", "colour", "cancelled"), http.StatusBadRequest)
+	// Who holds a task goes into a user field, and no other (ADR-0151).
+	held := func(field string) string {
+		return `{"enabled":true,"rules":[{"id":"holidays","space":"PLAT","type":"engine-task","holderField":"` + field + `","completed":"done","cancelled":"cancelled"}]}`
+	}
+	if got := w.admin.expect("PUT", "/api/engines/atlas/task-links", held("estimate"), http.StatusBadRequest); !strings.Contains(got["error"].(string), "no user field") {
+		t.Errorf("a number field for who holds the task: %v", got)
+	}
+	w.admin.expect("PUT", "/api/engines/atlas/task-links", held("nobody"), http.StatusBadRequest)
 	set := w.admin.expect("PUT", "/api/engines/atlas/task-links", rule("engine-task", "due", "cancelled"), http.StatusOK)
 	if set["enabled"] != true || len(set["rules"].([]any)) != 1 {
 		t.Fatalf("set = %v", set)

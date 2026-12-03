@@ -3,6 +3,7 @@ package item
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -184,5 +185,44 @@ func TestAnAccessRequestsTaskIsOfATypeOfItsRoom(t *testing.T) {
 	}
 	if td, define, ok := s.requestType("OPS"); !ok || define || td.Space != "OPS" {
 		t.Fatalf("OPS's request: %v %v %v", td.Name, define, ok)
+	}
+}
+
+// TestARoomDoesNotTakeANameTheServerDefinesATypeUnder (ADR-0201): the
+// server defines some types itself when a feature first needs them — the
+// album's folder, a label's page, a web link, a daily note, a request's
+// task. A room that took such a name first would leave the feature a type
+// it cannot use anywhere else. A room's administrator is refused the name;
+// the installation's administrators are not, and other names stay free.
+func TestARoomDoesNotTakeANameTheServerDefinesATypeUnder(t *testing.T) {
+	s := permFixture(t)
+	admin := s.As("pat") // the room's administrator
+	if !ReservedTypeName("task") || !ReservedTypeName("page") {
+		t.Error("the ready-made types' names are not kept")
+	}
+	for _, name := range []string{FolderType, CollectionType, DailyType, WebLinkType, TopicType, "Folder"} {
+		if !ReservedTypeName(name) {
+			t.Errorf("%s is not kept", name)
+		}
+		_, err := admin.DefineType(TypeDef{Name: name, Space: "PLAT", Body: true})
+		if !errors.Is(err, ErrValidation) || !strings.Contains(err.Error(), "kept for a type of the whole installation") {
+			t.Errorf("a room takes %s: %v", name, err)
+		}
+	}
+	if _, err := admin.DefineType(TypeDef{Name: "incident", Space: "PLAT", Body: true}); err != nil {
+		t.Fatalf("another name: %v", err)
+	}
+	if ReservedTypeName("incident") {
+		t.Error("incident is kept")
+	}
+	// The feature still defines its type, for the whole installation.
+	noErr(t, s.DefineType("admin", TypeDef{Name: FolderType}))
+	if td := s.Type(FolderType); td.Space != "" {
+		t.Errorf("the folder type belongs to %q", td.Space)
+	}
+	// A room that had such a type before the rule keeps and changes it.
+	noErr(t, s.DefineType("admin", TypeDef{Name: DailyType, Space: "PLAT", Body: true, Fields: []FieldDef{{Name: DailyField, Kind: KindDate}}}))
+	if _, err := admin.DefineType(TypeDef{Name: DailyType, Space: "PLAT", Body: true, Fields: []FieldDef{{Name: DailyField, Kind: KindDate}, {Name: "mood", Kind: KindText}}}); err != nil {
+		t.Errorf("a room changes the type it has: %v", err)
 	}
 }

@@ -15,6 +15,7 @@
 // sends it through this server to the engine's public route, which starts
 // the link's process as anyone with the link does (ADR-0148).
 import { h, when } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { get, post } from "./api.js";
 import { t } from "./i18n.js";
 import { asDMN13, fieldsOf, fillable, linkOf, prefillData, prefillSources, previewSchema, suggestPrefill, viewOf } from "./engineparts.js";
@@ -314,7 +315,7 @@ export function decisionView(node, view, getPos) {
 export function pickFromEngine(what) {
   const isForm = what === "forms";
   return new Promise((resolve) => {
-    const status = h("p", { class: "muted", role: "status", text: t("bpmn.loading") });
+    const status = h("p", { class: "muted", role: "status", text: t("common.loading") });
     const engines = h("select", { "aria-label": t("bpmn.engine"), class: "bpmn-engine" });
     const filterLabel = isForm ? t("form.filter") : t("decision.filter");
     const search = h("input", { type: "search", placeholder: filterLabel, "aria-label": filterLabel });
@@ -325,15 +326,9 @@ export function pickFromEngine(what) {
     const dialog = h("dialog", { class: "drawing bpmn-pick", "aria-label": title },
       h("div", { class: "drawing-bar" }, h("strong", { text: title }), close),
       h("div", { class: "bpmn-pick-body" }, h("label", { class: "field" }, t("bpmn.engine"), engines), search, back, status, list));
-    let done = false;
     let shown = [];
-    const finish = (result) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(result);
-    };
+    let leaveDialog = () => {};
+    const finish = (result) => leaveDialog(result);
     // Each entry: its name, a line that tells it apart, and what choosing
     // it does.
     const filter = () => {
@@ -345,7 +340,7 @@ export function pickFromEngine(what) {
     const show = async (read, none) => {
       shown = [];
       list.replaceChildren();
-      status.textContent = t("bpmn.loading");
+      status.textContent = t("common.loading");
       try {
         shown = await read();
         status.textContent = shown.length ? "" : none;
@@ -374,12 +369,10 @@ export function pickFromEngine(what) {
       isForm ? t("bpmn.noProcesses") : t("decision.none"));
     };
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
     search.addEventListener("input", filter);
     engines.addEventListener("change", load);
     back.addEventListener("click", load);
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     (async () => {
       try {
         const { engines: all } = await get("/api/engines");
@@ -525,27 +518,19 @@ export function startFormView(node, view, getPos, files) {
 // null when closed.
 export function editPrefill(a, fresh = false) {
   return new Promise((resolve) => {
-    const status = h("p", { class: "muted", role: "status", text: t("bpmn.loading") });
+    const status = h("p", { class: "muted", role: "status", text: t("common.loading") });
     const rows = h("div", { class: "pm-prefill-rows" });
     const close = h("button", { type: "button", text: t("common.cancel") });
     const ok = h("button", { type: "button", class: "primary", text: t("common.save"), disabled: true });
     const dialog = h("dialog", { class: "drawing bpmn-pick", "aria-label": t("start.prefillTitle") },
       h("div", { class: "drawing-bar" }, h("strong", { text: t("start.prefillTitle") }), close),
       h("div", { class: "bpmn-pick-body" }, h("p", { class: "muted", text: t("start.prefillHelp") }), status, rows, h("div", { class: "pm-prefill-actions" }, ok)));
-    let done = false;
     let choices = [];
-    const finish = (out) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(out);
-    };
+    let leaveDialog = () => {};
+    const finish = (out) => leaveDialog(out);
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
     ok.addEventListener("click", () => finish(choices.filter(([, sel]) => sel.value).map(([key, sel]) => ({ field: key, from: sel.value }))));
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     (async () => {
       try {
         const { form: f } = await get(linkPath(a.engine, a.link));
@@ -570,7 +555,7 @@ export function editPrefill(a, fresh = false) {
 // resolves to {engine, link, process, name} or to null when closed.
 export function pickStartLink() {
   return new Promise((resolve) => {
-    const status = h("p", { class: "muted", role: "status", text: t("bpmn.loading") });
+    const status = h("p", { class: "muted", role: "status", text: t("common.loading") });
     const engines = h("select", { "aria-label": t("bpmn.engine"), class: "bpmn-engine" });
     const list = h("ul", { class: "bpmn-processes" });
     const paste = h("input", { type: "text", placeholder: t("start.pastePlaceholder"), "aria-label": t("start.paste"), autocomplete: "off", spellcheck: "false" });
@@ -581,19 +566,13 @@ export function pickStartLink() {
       h("div", { class: "drawing-bar" }, h("strong", { text: t("start.pickTitle") }), close),
       h("div", { class: "bpmn-pick-body" }, h("label", { class: "field" }, t("bpmn.engine"), engines), status, list,
         h("label", { class: "field" }, t("start.paste"), h("span", { class: "pm-start-paste" }, paste, use)), pasteError));
-    let done = false;
     let links = [];
-    const finish = (out) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(out);
-    };
+    let leaveDialog = () => {};
+    const finish = (out) => leaveDialog(out);
     const load = async () => {
       links = [];
       list.replaceChildren();
-      status.textContent = t("bpmn.loading");
+      status.textContent = t("common.loading");
       try {
         links = (await get(`/api/engines/${enc(engines.value)}/public-links`)).links;
         status.textContent = links.length ? "" : t("start.none");
@@ -614,10 +593,8 @@ export function pickStartLink() {
       finish({ engine: engines.value, link, process: known?.process || "", name: known?.name || "" });
     });
     close.addEventListener("click", () => finish(null));
-    dialog.addEventListener("close", () => finish(null));
     engines.addEventListener("change", load);
-    document.body.append(dialog);
-    dialog.showModal();
+    leaveDialog = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     (async () => {
       try {
         const { engines: all } = await get("/api/engines");

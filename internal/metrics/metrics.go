@@ -23,6 +23,10 @@ type Sources struct {
 	Items func() map[string]int
 	// Live reports the open live editing sessions and their clients.
 	Live func() (sessions, clients int)
+	// Whiteboards reports the open live whiteboards and who takes part in
+	// them: people's connections, and agents while they work on one
+	// (ADR-0169).
+	Whiteboards func() (sessions, clients int)
 	// Storage reports the bytes per data file.
 	Storage func() map[string]int64
 	// Disk reports the data directory's file system as last measured
@@ -144,6 +148,14 @@ func New(src Sources) *Metrics {
 				func() float64 { s, _ := src.Live(); return float64(s) }),
 			prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "ot_live_clients", Help: "Connections in live editing sessions."},
 				func() float64 { _, c := src.Live(); return float64(c) }),
+		)
+	}
+	if src.Whiteboards != nil {
+		reg.MustRegister(
+			prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "ot_whiteboard_sessions", Help: "Open live whiteboards (ADR-0169)."},
+				func() float64 { s, _ := src.Whiteboards(); return float64(s) }),
+			prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "ot_whiteboard_clients", Help: "Participants of live whiteboards: connections of people, and agents at work on one."},
+				func() float64 { _, c := src.Whiteboards(); return float64(c) }),
 		)
 	}
 	return m

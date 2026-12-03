@@ -213,7 +213,7 @@ window.addEventListener("message", async (e) => {
       const { startWhiteboard } = await import("./whiteboard.js");
       startWhiteboard({
         root, dark, lang: e.data.lang, item: e.data.item, file: e.data.file,
-        palette: paletteChooser, bind: (a) => { api = a; }, onLibrary: (items) => { library = items; },
+        palette: paletteChooser, process: processChooser, bind: (a) => { api = a; }, onLibrary: (items) => { library = items; },
       });
     }
     else if (e.data.type === "export") parent.postMessage({ type: "png", blob: await picture() }, origin);

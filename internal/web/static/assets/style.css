@@ -219,11 +219,41 @@ table.history td { font-size: 13px; }
 .pm-editor > .ProseMirror > .pm-embed-text:first-child > .pm-embed-body > .pm-embed-alone .pm-editor > .ProseMirror > :first-child { margin-top: 0; }
 .pm-editor > .ProseMirror { min-height: 6rem; padding: 12px 16px; outline: none; white-space: pre-wrap; word-wrap: break-word; font-variant-ligatures: none; counter-reset: ordered; }
 .pm-editor > .ProseMirror > * { margin: 6px 0; }
-.pm-editor > .ProseMirror > :not(.pm-ordered) { counter-reset: ordered; }
+/* List items are blocks in a row; each stands indent levels below the
+   first (ADR-0271). A numbered item counts on
+   its level: the count of a level begins again after an item of a
+   higher level, after an item of its level that is not numbered, and
+   after any block that is no list item. */
+.pm-editor > .ProseMirror > :not(.pm-li) { counter-reset: ol0 ol1 ol2 ol3 ol4 ol5; }
+.pm-li:not(.pm-ordered)[data-indent="0"] { counter-reset: ol0 ol1 ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="0"] { counter-increment: ol0; counter-reset: ol1 ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="0"]::before { content: counter(ol0) "."; }
+.pm-li[data-indent="1"] { margin-left: 1.6rem; }
+.pm-li:not(.pm-ordered)[data-indent="1"] { counter-reset: ol1 ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="1"] { counter-increment: ol1; counter-reset: ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="1"]::before { content: counter(ol1) "."; }
+.pm-li[data-indent="2"] { margin-left: 3.2rem; }
+.pm-li:not(.pm-ordered)[data-indent="2"] { counter-reset: ol2 ol3 ol4 ol5; }
+.pm-ordered[data-indent="2"] { counter-increment: ol2; counter-reset: ol3 ol4 ol5; }
+.pm-ordered[data-indent="2"]::before { content: counter(ol2) "."; }
+.pm-li[data-indent="3"] { margin-left: 4.8rem; }
+.pm-li:not(.pm-ordered)[data-indent="3"] { counter-reset: ol3 ol4 ol5; }
+.pm-ordered[data-indent="3"] { counter-increment: ol3; counter-reset: ol4 ol5; }
+.pm-ordered[data-indent="3"]::before { content: counter(ol3) "."; }
+.pm-li[data-indent="4"] { margin-left: 6.4rem; }
+.pm-li:not(.pm-ordered)[data-indent="4"] { counter-reset: ol4 ol5; }
+.pm-ordered[data-indent="4"] { counter-increment: ol4; counter-reset: ol5; }
+.pm-ordered[data-indent="4"]::before { content: counter(ol4) "."; }
+.pm-li[data-indent="5"] { margin-left: 8.0rem; }
+.pm-li:not(.pm-ordered)[data-indent="5"] { counter-reset: ol5; }
+.pm-ordered[data-indent="5"] { counter-increment: ol5; }
+.pm-ordered[data-indent="5"]::before { content: counter(ol5) "."; }
 .pm-bullet { padding-left: 1.4rem; position: relative; }
 .pm-bullet::before { content: "•"; position: absolute; left: 0.4rem; }
-.pm-ordered { padding-left: 1.8rem; position: relative; counter-increment: ordered; }
-.pm-ordered::before { content: counter(ordered) "."; position: absolute; left: 0.2rem; }
+.pm-bullet[data-indent="1"]::before, .pm-bullet[data-indent="4"]::before { content: "◦"; }
+.pm-bullet[data-indent="2"]::before, .pm-bullet[data-indent="5"]::before { content: "▪"; }
+.pm-ordered { padding-left: 1.8rem; position: relative; }
+.pm-ordered::before { position: absolute; left: 0.2rem; }
 .pm-editor blockquote { border-left: 3px solid var(--border-strong); padding-left: 12px; color: var(--muted); }
 .pm-editor pre { background: var(--bg); padding: 8px 12px; border-radius: 6px; overflow-x: auto; }
 .pm-unsupported { border: 1px dashed var(--danger); border-radius: 6px; }
@@ -473,6 +503,9 @@ td.href { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 12p
 .notes-private { font-size: 12px; margin: 0 0 8px; }
 dialog.note-dialog { width: min(520px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; }
 dialog.note-dialog::backdrop { background: rgba(20, 22, 26, .45); }
+/* The app's own questions (assets/dialogs.js): a text that keeps its line breaks, a field as wide as the dialog. */
+.ask-dialog .ask-text { white-space: pre-line; overflow-wrap: anywhere; }
+.ask-dialog .field input { width: 100%; }
 .note-form { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 .note-form textarea { width: 100%; }
 .note-form p { margin: 0; }
@@ -999,6 +1032,12 @@ dialog.drawing::backdrop { background: rgba(20, 22, 26, .45); }
    facts, the item, the labels, and the actions in one row at the foot,
    so the buttons of a row of cards line up. */
 .album-thumb { height: 156px; }
+/* The larger preview of a picture the mouse rests on: beside its card,
+   above everything, and never in the pointer's way. */
+.hover-preview { position: fixed; z-index: 60; display: flex; align-items: center; pointer-events: none; }
+.hover-preview-right { justify-content: flex-start; }
+.hover-preview-left { justify-content: flex-end; }
+.hover-preview img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 36px rgba(0, 0, 0, .28); }
 .album-video { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .album-video img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .album-video-symbol { width: 56px; height: 40px; border-radius: 8px; background: var(--accent); opacity: .75; position: relative; }
@@ -1437,7 +1476,7 @@ section.hold .chip, #governance .chip { font-size: 11px; padding: 1px 8px; borde
 
 /* Spaces on the start page (ADR-0062): tiles or a list, each with the
    space's icon or, without one, its key. */
-.segmented { display: inline-flex; margin: 0 0 12px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.segmented { display: inline-flex; margin: 0 0 12px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; max-width: 100%; flex-wrap: wrap; }
 .segmented .segment { border: 0; border-radius: 0; background: var(--surface); color: var(--text); padding: 4px 12px; font-size: 13px; }
 .segmented .segment[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); }
 /* The start page's rooms: the layout switch and, for administrators, a new room beside it. */
@@ -1448,6 +1487,14 @@ section.hold .chip, #governance .chip { font-size: 11px; padding: 1px 8px; borde
 /* Every tile is the same size, with or without an icon: the head keeps
    the icon's height, and every row of tiles is as tall as the tallest. */
 .space-tiles { grid-auto-rows: 1fr; }
+/* A space's tile or row is dragged into an order of one's own: the one
+   dragged fades, and a line marks the side it would land on. */
+.spaces [draggable="true"] { cursor: grab; }
+.spaces .dragging { opacity: .45; }
+.space-tiles > li.drop-before { box-shadow: -4px 0 0 var(--accent); }
+.space-tiles > li.drop-after { box-shadow: 4px 0 0 var(--accent); }
+.space-list tr.drop-before > td { box-shadow: inset 0 3px 0 var(--accent); }
+.space-list tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--accent); }
 .space-tiles > li { display: flex; }
 .space-tiles .space-tile { flex: 1; }
 .space-tiles .space-tile-head { min-height: 48px; }
@@ -1460,6 +1507,14 @@ section.hold .chip, #governance .chip { font-size: 11px; padding: 1px 8px; borde
 .favourite-star:hover, .favourite-star[aria-pressed="true"] { color: var(--accent); }
 .favourite-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .space-tiles .favourite-star { position: absolute; right: 10px; bottom: 10px; }
+/* The buttons that move a room while arranging (ADR-0277):
+   large enough for a finger. */
+.space-movers { display: inline-flex; gap: 6px; }
+.space-move { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; font-size: 18px; line-height: 1; }
+#spaces-arrange[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.space-tiles .space-movers { position: absolute; left: 10px; bottom: 10px; }
+.space-tiles.arranging > li .space-tile { padding-bottom: 64px; }
+.space-list .space-movers { display: flex; margin-top: 8px; }
 .space-list .favourite-col { width: 2.5em; text-align: center; }
 .space-icon { flex: none; border-radius: 8px; object-fit: contain; background: var(--surface); }
 .space-icon-24 { width: 24px; height: 24px; border-radius: 5px; }
@@ -1757,6 +1812,12 @@ a.button.login-sso { display: flex; gap: 10px; }
   padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
 .export-list a, .export-list button.link { display: block; padding: 6px 10px; border-radius: 6px; text-align: left; color: var(--text); text-decoration: none; }
 .export-list a:hover, .export-list button.link:hover { background: var(--row-hover); }
+/* Sharing an item's link (ADR-0287): the link
+   to select, the actions, and what a press did. */
+.share-list { min-width: 20rem; }
+.share-list #share-link { width: 100%; margin-bottom: 4px; }
+.share-list .share-status:empty { display: none; }
+.share-list .share-status, .share-list .share-note { padding: 2px 10px; margin: 0; font-size: 0.85em; }
 @media print {
   :root { color-scheme: light; }
   body { background: #fff !important; }
@@ -3093,29 +3154,6 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .identity-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .identity-link-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 
-/* A process engine's shop (ADR-0251):
-   the products of a catalogue as tiles that wrap, a picture at the head of
-   each, and the product's dialog no wider than the screen. */
-.shop-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 8px 0 24px; }
-.shop-tile { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.shop-tile h3 { margin: 0; }
-.shop-tile p { margin: 0; }
-.shop-picture { width: 100%; max-height: 140px; object-fit: contain; border-radius: 6px; }
-.shop-price { font-weight: 600; }
-.shop-description { white-space: pre-line; }
-.shop-dialog { width: min(640px, calc(100vw - 32px)); }
-.shop-orders, .shop-approvals, .shop-basket-lines { list-style: none; padding: 0; }
-.shop-answers { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; }
-/* The shop's help (ADR-0251): numbered steps and what goes into each
-   field, folded until asked for. */
-.shop-steps { padding-left: 1.4em; }
-.shop-steps li { margin: 4px 0; }
-.shop-help { margin: 8px 0; }
-.shop-help summary { cursor: pointer; font-weight: 600; }
-.shop-fields { display: grid; grid-template-columns: minmax(0, max-content) 1fr; gap: 4px 10px; margin: 8px 0; }
-.shop-fields dt code { white-space: normal; word-break: break-word; }
-.side-card .shop-fields { grid-template-columns: 1fr; }
-.side-card .shop-fields dd { margin: 0 0 6px; }
 /* A help link opens the manual at its chapter, and the chapter is marked
    (ADR-0253). */
 .help-link { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
@@ -3132,3 +3170,83 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .manual .pm-image.pm-image-left { clear: left; margin: 0 14px 8px 0; line-height: 0; }
 .manual .pm-image.pm-image-left + p { min-height: 40px; margin: 0 0 8px; display: flex; align-items: center; }
 .manual .ProseMirror h1, .manual .ProseMirror h2, .manual .ProseMirror h3 { clear: both; }
+
+/* An entry of the trash in its last days (ADR-0276). */
+.trash-soon { color: var(--danger); font-weight: 600; }
+
+/* ---- Touch and narrow screens (ADR-0284) ----
+   What follows changes nothing for a mouse on a wide screen. A finger needs
+   a larger target than a pointer, a phone's browser zooms into a field
+   whose text is smaller than 16px, and a browser's own bars make the
+   visible height smaller than 100vh. */
+@media (pointer: coarse) {
+  /* A field keeps the page as it is when it takes the focus. */
+  input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea,
+  .pm-toolbar select, .pm-toolbar input, .label-add input, input.days { font-size: 16px; }
+  /* What is pressed is at least 44px high (WCAG 2.5.5). */
+  button, .button, select, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]) { min-height: 44px; }
+  button.link { min-height: 44px; padding-top: 10px; padding-bottom: 10px; }
+  .pm-toolbar button, .pm-toolbar select, .pm-toolbar input { min-height: 44px; min-width: 44px; }
+  .segmented .segment { min-height: 44px; padding-left: 14px; padding-right: 14px; }
+  .tabs .tab, .subnav a, #spaces-new { display: inline-flex; align-items: center; min-height: 44px; }
+  .label-add .label-add-button { min-height: 44px; min-width: 44px; }
+  /* The page tree: a row and its toggle. */
+  .tree-row { min-height: 44px; }
+  .tree-row a { padding-top: 10px; padding-bottom: 10px; }
+  .tree-toggle { width: 36px; height: 44px; line-height: 44px; font-size: 14px; }
+  /* Small round buttons keep their look and get room around them. */
+  .help-link, .info-tip button.info-btn { position: relative; width: 28px; height: 28px; min-height: 0; }
+  .help-link::after, .info-tip button.info-btn::after { content: ""; position: absolute; inset: -8px; }
+  /* Boxes to tick. */
+  input[type=checkbox], input[type=radio] { width: 22px; height: 22px; }
+  /* What opens and closes. */
+  summary { padding-top: 10px; padding-bottom: 10px; }
+  /* A roadmap's bars and a calendar's entries. */
+  .tl { --tl-row: 44px; }
+  .cal-entry:not(.cal-timed) { min-height: 28px; line-height: 26px; }
+  /* Rules above that name their element more closely than the two before
+     them: the bar at the top, the bell, stars, a kanban's legend, the
+     album's buttons, a table's filters and a field of code. */
+  #nav .search input, #nav-new, #nav button { min-height: 44px; }
+  #nav .search input, #tasks tr.filters input, #tasks tr.filters select, textarea.code, .album-labels-input { font-size: 16px; }
+  #tasks tr.filters input, #tasks tr.filters select { min-height: 44px; }
+  a.button, summary.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+  button.watch-bell, .favourite-star, .album-favourite { min-width: 44px; min-height: 44px; height: auto; }
+  .kanban-legend .legend-chip { min-height: 44px; }
+  .pm-readbar .button, .card-new button, .state-moves button.state-move, .lang-toggle button, .pm-at-option,
+  .album-actions > button, .album-actions > a.button, .album-actions > details > summary { min-height: 44px; }
+  .album-actions > button, .album-actions > a.button, .album-actions > details > summary { display: flex; align-items: center; justify-content: center; }
+  html.reading-mode .reading-exit { min-height: 44px; }
+  /* A label is removed by its cross. */
+  .label .label-remove { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 640px) {
+  /* The form that puts an item on a kanban wraps instead of leaving the page. */
+  .kanban-tools .inline-form { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+  .kanban-tools .inline-form > * { flex: 1 1 100%; min-width: 0; max-width: 100%; width: 100%; }
+  /* A kanban's columns stop at their edge while they are swiped. */
+  .kanban-board .board:not(.board-lanes) { scroll-snap-type: x proximity; }
+  .kanban-board .board:not(.board-lanes) .board-column { scroll-snap-align: start; }
+  /* A menu never leaves the screen. */
+  .export-list { max-width: calc(100vw - 24px); }
+}
+
+/* A menu opened near the right edge of a tablet opens to the left. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .album-export > .export-list { left: auto; right: 0; }
+}
+
+/* The visible height, where the browser tells it: a dialog fits between a
+   phone browser's bars. */
+@supports (height: 100dvh) {
+  dialog.kanban-settings { max-height: calc(100dvh - 48px); }
+  dialog.photo-viewer { height: min(860px, calc(100dvh - 24px)); }
+  dialog.retention-dialog, dialog.album-dialog { max-height: calc(100dvh - 64px); }
+}
+
+/* A comment's actions stand close below its text, and what is empty takes
+   no room. */
+.comment > p:last-child { margin: 4px 0 0; }
+.comments.replies:empty { margin: 0; }
+.comment-gone:empty { display: none; }

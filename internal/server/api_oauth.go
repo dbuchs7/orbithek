@@ -42,12 +42,12 @@ func oauthRoutes(d Deps) []Route {
 		{Method: http.MethodGet, Pattern: ServerMetadataPath, Summary: "OAuth authorization server metadata (RFC 8414)", Access: Public, Handler: http.HandlerFunc(h.serverMetadata)},
 		{Method: http.MethodGet, Pattern: AuthorizePath, Summary: "Start an OAuth authorization: checks the application and its redirect address, then leads the person to the consent page", Access: Public, Handler: http.HandlerFunc(h.authorize)},
 		{Method: http.MethodPost, Pattern: TokenPath, Summary: "OAuth token endpoint: authorization_code (with PKCE) and refresh_token grants, form-encoded", Access: Public, Handler: http.HandlerFunc(h.token)},
-		{Method: http.MethodGet, Pattern: "/api/oauth/request", Summary: "The application an authorization request names, for the consent page", Handler: http.HandlerFunc(h.request)},
-		{Method: http.MethodPost, Pattern: "/api/oauth/approve", Summary: "Approve an application for oneself; answers the address to return to with a one-time code (sessions only)", Handler: http.HandlerFunc(h.approve)},
-		{Method: http.MethodGet, Pattern: "/api/oauth/grants", Summary: "The applications one has approved", Handler: http.HandlerFunc(h.listGrants)},
+		{Method: http.MethodGet, Pattern: "/api/oauth/request", Summary: "The application an authorization request names, for the consent page", Handler: http.HandlerFunc(h.request), Response: requestAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/oauth/approve", Summary: "Approve an application for oneself; answers the address to return to with a one-time code (sessions only)", Handler: http.HandlerFunc(h.approve), Response: map[string]string{}, Request: approveRequest{}},
+		{Method: http.MethodGet, Pattern: "/api/oauth/grants", Summary: "The applications one has approved", Handler: http.HandlerFunc(h.listGrants), Response: listGrantsAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/oauth/grants/{client}", Summary: "Withdraw one's approval of an application, ending its tokens", Handler: http.HandlerFunc(h.revokeGrant)},
-		{Method: http.MethodGet, Pattern: "/api/oauth/clients", Summary: "The registered applications and this server's OAuth addresses (administrators)", Handler: http.HandlerFunc(h.listClients)},
-		{Method: http.MethodPost, Pattern: "/api/oauth/clients", Summary: "Register an application; its secret is returned once (administrators)", Handler: http.HandlerFunc(h.createClient)},
+		{Method: http.MethodGet, Pattern: "/api/oauth/clients", Summary: "The registered applications and this server's OAuth addresses (administrators)", Handler: http.HandlerFunc(h.listClients), Response: listClientsAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/oauth/clients", Summary: "Register an application; its secret is returned once (administrators)", Handler: http.HandlerFunc(h.createClient), Response: createClientAnswer{}, Request: createClientRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/oauth/clients/{id}", Summary: "Remove an application with every approval and token of it (administrators)", Handler: http.HandlerFunc(h.removeClient)},
 	}
 	// Off means absent: a client that finds no registration endpoint in
@@ -235,13 +235,7 @@ func (h oauthHandlers) approve(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "only a signed-in person approves an application")
 		return
 	}
-	var req struct {
-		authRequest
-		Deny bool `json:"deny"`
-		// Access is what the person allows: full (read and write, the
-		// default) or read.
-		Access auth.Scope `json:"access"`
-	}
+	var req approveRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -471,11 +465,7 @@ func (h oauthHandlers) createClient(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Name      string   `json:"name"`
-		Redirects []string `json:"redirects"`
-		Public    bool     `json:"public"`
-	}
+	var req createClientRequest
 	if !decode(w, r, &req) {
 		return
 	}

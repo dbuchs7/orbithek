@@ -45,7 +45,11 @@ func TestTheCorporateDesignThroughTheAPI(t *testing.T) {
 	if r := w.bert.put("/api/branding/logo", "application/octet-stream", png); r.Code != http.StatusForbidden {
 		t.Fatalf("bert sets the logo: %d", r.Code)
 	}
-	svg := []byte(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)
+	// An SVG that is more than a drawing is refused; a drawing is taken.
+	if r := w.admin.put("/api/branding/logo", "application/octet-stream", []byte(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)); r.Code != http.StatusBadRequest {
+		t.Fatalf("an SVG with a script: %d %s", r.Code, r.Body)
+	}
+	svg := []byte(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3" fill="#06c"/></svg>`)
 	if r := w.admin.put("/api/branding/logo", "application/octet-stream", svg); r.Code != http.StatusOK {
 		t.Fatalf("an SVG logo: %d %s", r.Code, r.Body)
 	}

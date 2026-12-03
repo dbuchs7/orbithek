@@ -134,7 +134,7 @@ func (s *Store) upsertEvent(u Upsert) (e Event, current Item, changed bool, err 
 		}
 		if it.Title == u.Title && it.Parent == u.Parent && it.State == e.To && it.Managed == u.Managed &&
 			it.Linked == u.Linked && slices.Equal(it.LinkedFields, u.LinkedFields) &&
-			reflect.DeepEqual(it.Properties, nonNil(u.Properties)) && *it.Origin == origin {
+			sameProps(it.Properties, nonNil(u.Properties)) && *it.Origin == origin {
 			return Event{}, it.clone(), false, nil
 		}
 		if err := s.checkRefs(td, it, u.Properties); err != nil {
@@ -303,4 +303,30 @@ func nonNil(p Props) Props {
 		return Props{}
 	}
 	return p
+}
+
+// sameProps reports whether two sets of properties hold the same values.
+// Points in time are compared as instants: the same moment read from the
+// log and read from a source differ in how they are held, and an import
+// run again must find nothing changed.
+func sameProps(a, b Props) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		w, ok := b[k]
+		if !ok {
+			return false
+		}
+		if t, isTime := v.(time.Time); isTime {
+			if u, alsoTime := w.(time.Time); !alsoTime || !t.Equal(u) {
+				return false
+			}
+			continue
+		}
+		if !reflect.DeepEqual(v, w) {
+			return false
+		}
+	}
+	return true
 }

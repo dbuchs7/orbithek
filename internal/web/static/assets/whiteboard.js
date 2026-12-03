@@ -21,7 +21,7 @@ const NEVER = CaptureUpdateAction.NEVER;
 // startWhiteboard joins the whiteboard of item and file and shows it in
 // root. palette makes the palette chooser of the drawing page, bind hands
 // it Excalidraw's API, onLibrary its library.
-export function startWhiteboard({ root, dark, lang, item, file, palette, bind, onLibrary }) {
+export function startWhiteboard({ root, dark, lang, item, file, palette, process, bind, onLibrary }) {
   setLanguage(lang);
   const base = `/api/items/${encodeURIComponent(item)}/whiteboards/${encodeURIComponent(file)}`;
   const S = {
@@ -722,7 +722,11 @@ export function startWhiteboard({ root, dark, lang, item, file, palette, bind, o
   }
 
   const UI = { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false } };
-  const topRight = () => h(React.Fragment, null, clockChip(), people(), palette ? palette("palette") : null);
+  // Who may draw may place a process (ADR-0142); following a presentation,
+  // nothing is drawn.
+  const topRight = () => h(React.Fragment, null, clockChip(), people(),
+    process && S.editable && !(S.following && S.presentation?.active && S.presentation.client !== S.client) ? process("process") : null,
+    palette ? palette("palette") : null);
   const excalidrawAPI = (a) => {
     S.api = a;
     bind?.(a);

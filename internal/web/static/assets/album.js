@@ -36,6 +36,8 @@ import { personCover, personSuggestions, scanAll } from "./faces.js";
 import { renameInPlace } from "./rename.js";
 import { askCleanup, groupTitle, loadDuplicates } from "./duplicates.js";
 import { cleanupPlan } from "./duplicateparts.js";
+import { askConfirm, showDialog } from "./dialogs.js";
+import { hoverPreview } from "./hoverpreview.js";
 
 const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
 
@@ -182,7 +184,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   const orderHint = h("span", { class: "muted album-order-hint", id: "album-order-hint", hidden: true, text: t("album.orderHint") });
   const orderReset = h("button", { type: "button", class: "link", id: "album-order-reset", hidden: true, text: t("album.orderReset"), title: t("album.orderResetTitle"),
     onclick: async () => {
-      if (!confirm(t("album.orderResetConfirm"))) return;
+      if (!(await askConfirm(t("album.orderResetConfirm"), { ok: t("album.orderReset"), danger: true }))) return;
       try {
         await del(`/api/album/order/${encodeURIComponent(here().id)}`);
         say(t("album.orderCleared"), "notice");
@@ -364,7 +366,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       fixed ? null : h("button", { type: "button", class: "link danger album-delete", text: t("album.delete"), disabled: p.used,
         onclick: async () => {
           m.open = false;
-          if (!confirm(t("album.deleteConfirm", { name: p.attachment.name }))) return;
+          if (!(await askConfirm(t("album.deleteConfirm", { name: p.attachment.name }), { ok: t("album.delete"), danger: true }))) return;
           try {
             await del(`/api/items/${p.item.id}/attachments/${p.attachment.id}`);
             await loadLabels();
@@ -459,6 +461,8 @@ export function albumBrowser({ pick, pickText } = {}) {
     const thumb = h("div", { class: "album-thumb" }, picture || (isVideo(p) ? videoThumb(p, name)
       : noPreview ? h("span", { class: "album-share-symbol", role: "img", "aria-label": t("album.noPreview") })
         : h("img", { src: thumbURL(p), alt: name, loading: "lazy", draggable: "false" })));
+    // The mouse resting on a picture shows it larger beside its card.
+    if (!noPreview) hoverPreview(thumb, () => thumbURL(p, 1600), name, () => !dragging && !draggingFolder);
     const li = h("li", { class: "album-card", "data-attachment": p.attachment.id },
       h("figure", {},
         thumb,
@@ -687,7 +691,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       show();
     }) });
     clean.addEventListener("click", act(async () => {
-      if (!confirm(t("retention.cleanConfirm", { n: plan.remove.length, name }))) return;
+      if (!(await askConfirm(t("retention.cleanConfirm", { n: plan.remove.length, name }), { ok: t("retention.clean", { n: plan.remove.length }), danger: true }))) return;
       plan = { ...(await post(base + "/clean", rule())), own: plan.own };
       show();
       dstatus.replaceChildren(h("p", { class: "notice", text: t("retention.cleaned") }));
@@ -704,10 +708,8 @@ export function albumBrowser({ pick, pickText } = {}) {
         list,
         dstatus,
         h("div", { class: "actions-row" }, clean, save, reset)));
-    dialog.addEventListener("close", () => dialog.remove());
-    document.body.append(dialog);
     show();
-    dialog.showModal();
+    showDialog(dialog);
   };
 
   // stack shows a file with older versions (ADR-0103): the newest on top,
@@ -907,7 +909,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   // they are, with their labels.
   const deleteCollection = async () => {
     const c = here();
-    if (!confirm(t("album.collectionDeleteConfirm", { name: c.name }))) return;
+    if (!(await askConfirm(t("album.collectionDeleteConfirm", { name: c.name }), { ok: t("album.collectionDelete"), danger: true }))) return;
     try {
       await post(`/api/items/${encodeURIComponent(c.id)}/trash`, {});
     } catch (err) { return fail(err); }
@@ -1012,7 +1014,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       };
       await walk(f.id, 0);
     } catch (err) { return fail(err); }
-    if (!confirm(t("album.folderDeleteConfirm", { name: f.name, folders, pictures }))) return;
+    if (!(await askConfirm(t("album.folderDeleteConfirm", { name: f.name, folders, pictures }), { ok: t("album.folderDelete"), danger: true }))) return;
     try {
       await post(`/api/items/${encodeURIComponent(f.id)}/trash`, {});
     } catch (err) { return fail(err); }
@@ -1046,7 +1048,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   // has; the server decides as for any item. Into another room it asks
   // first, since that room's access holds afterwards.
   const moveFolder = async (f, to) => {
-    if (to.space !== f.space && !confirm(t("album.folderMoveRoom", { name: f.name, room: to.space }))) return false;
+    if (to.space !== f.space && !(await askConfirm(t("album.folderMoveRoom", { name: f.name, room: to.space }), { ok: t("album.folderMove") }))) return false;
     try {
       await post(`/api/items/${encodeURIComponent(f.id)}/move`, { space: to.space, parent: to.parent });
     } catch (err) {
@@ -1484,7 +1486,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       } }),
       h("button", { type: "button", class: "danger", id: "album-bulk-delete", disabled: !any, text: t("album.delete"), onclick: async () => {
         const may = list.filter((p) => p.editable && !p.used && !onShare(p));
-        if (!confirm(t("photos.deleteConfirm", { n: may.length, kept: list.length - may.length }))) return;
+        if (!(await askConfirm(t("photos.deleteConfirm", { n: may.length, kept: list.length - may.length }), { ok: t("album.delete"), danger: true }))) return;
         await together("photos.deleted", async (p) => { if (!p.editable || p.used || onShare(p)) return false; await del(fileURL(p)); return true; });
         chosen.clear();
         await loadLabels();
@@ -1584,14 +1586,8 @@ export function albumBrowser({ pick, pickText } = {}) {
     const sync = () => { fresh.hidden = select.value !== NEW; };
     select.addEventListener("change", sync);
     const error = h("p", { class: "error", role: "alert", hidden: true });
-    let done = false;
-    const finish = (v) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(v);
-    };
+    let leave = () => {};
+    const finish = (v) => leave(v);
     const form = h("form", { class: "album-target-form" },
       h("p", { class: "muted", text: hint }),
       h("label", { class: "field" }, h("span", { text: t("album.targetFolder") }), select),
@@ -1600,7 +1596,6 @@ export function albumBrowser({ pick, pickText } = {}) {
         h("button", { type: "submit", class: "primary", id: "album-target-ok", text: t("album.targetOk") }),
         h("button", { type: "button", class: "link", id: "album-target-cancel", text: t("common.cancel"), onclick: () => finish(null) })));
     const dialog = h("dialog", { class: "album-target", id: "album-target", "aria-label": title }, h("h2", { text: title }), form);
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       error.hidden = true;
@@ -1623,8 +1618,7 @@ export function albumBrowser({ pick, pickText } = {}) {
         error.hidden = false;
       }
     });
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
     sync();
     select.focus();
     // The folders come while the dialog already stands.
@@ -1697,24 +1691,16 @@ export function albumBrowser({ pick, pickText } = {}) {
           showHint();
         } })));
     showHint();
-    let closed = false;
-    const close = () => {
-      if (closed) return;
-      closed = true;
-      dialog.close();
-      dialog.remove();
-      refresh();
-      loadLabels().catch(() => {});
-    };
+    let leave = () => {};
+    const close = () => leave();
     const title = t(collection ? "album.addTitleCollection" : "album.addTitleFolder", { name: target.name });
     const dialog = h("dialog", { class: "album-dialog album-add", id: "album-add", "aria-label": title },
       h("div", { class: "drawing-bar" }, h("strong", { text: title }),
         h("button", { type: "button", class: "primary", id: "album-add-done", text: t("album.addDone"), onclick: close })),
       h("div", { class: "album-add-head" }, modes, hint),
       h("div", { class: "album-dialog-body" }, albumBrowser({ pick: add, pickText: t("album.addOne") })));
-    dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
-    document.body.append(dialog);
-    dialog.showModal();
+    // However it closes, the album shows what was added.
+    leave = showDialog(dialog, { onClose: () => { refresh(); loadLabels().catch(() => {}); } });
   };
 
   // showDropZone fills the invitation of an empty folder or collection.
@@ -1868,20 +1854,12 @@ export function albumBrowser({ pick, pickText } = {}) {
 // picture, or to null when it is closed.
 export function pickFromAlbum() {
   return new Promise((resolve) => {
-    let done = false;
-    const finish = (p) => {
-      if (done) return;
-      done = true;
-      dialog.close();
-      dialog.remove();
-      resolve(p);
-    };
+    let leave = () => {};
+    const finish = (p) => leave(p);
     const dialog = h("dialog", { class: "album-dialog", "aria-label": t("album.title") },
-      h("div", { class: "drawing-bar" }, h("strong", { text: t("album.title") }), h("button", { type: "button", text: t("draw.cancel"), onclick: () => finish(null) })),
+      h("div", { class: "drawing-bar" }, h("strong", { text: t("album.title") }), h("button", { type: "button", text: t("common.cancel"), onclick: () => finish(null) })),
       h("div", { class: "album-dialog-body" }, albumBrowser({ pick: finish })));
-    dialog.addEventListener("cancel", () => finish(null));
-    document.body.append(dialog);
-    dialog.showModal();
+    leave = showDialog(dialog, { onClose: (v) => resolve(v ?? null) });
   });
 }
 
@@ -1932,12 +1910,12 @@ export async function retentionCard() {
   const save = h("button", { type: "button", class: "primary", id: "album-retention-save", text: t("retention.saveDefault"), onclick: async () => {
     try {
       await put("/api/album/retention", { automatic: automatic.checked, ...rule() });
-      status.replaceChildren(h("p", { class: "notice", text: t("retention.saved") }));
+      status.replaceChildren(h("p", { class: "notice success", text: t("common.saved") }));
       showPreview();
     } catch (err) { fail(err); }
   } });
   const run = h("button", { type: "button", class: "danger", id: "album-retention-run", text: t("retention.runNow"), onclick: async () => {
-    if (!confirm(t("retention.runConfirm"))) return;
+    if (!(await askConfirm(t("retention.runConfirm"), { ok: t("retention.runNow"), danger: true }))) return;
     try {
       const r = await post("/api/album/retention/run");
       status.replaceChildren(h("p", { class: "notice", text: `${t("retention.ran", { n: r.versions })} ${t("retention.inPictures", { n: r.stacks })}` }));

@@ -498,9 +498,13 @@ func (r *Runner) follow(ctx context.Context, e site.Engine, cur string, rep *Rep
 		// A task opened is read whole, with the task list credential, for
 		// what the fact does not tell: whether it is a public form's step,
 		// who holds it now. One that ended meanwhile is left to its fact.
+		// With a rule that keeps who holds a task, a task that was taken
+		// on or given back is read too.
+		holders := r.holders(e.ID)
+		keeps := slices.ContainsFunc(links.Rules, func(rule site.TaskRule) bool { return rule.HolderField != "" })
 		opened := map[uint64]engine.Task{}
 		for _, f := range facts {
-			if f.Kind != engine.FactCreated {
+			if f.Kind != engine.FactCreated && !(keeps && (f.Kind == engine.FactAssigned || f.Kind == engine.FactUnassigned)) {
 				continue
 			}
 			t, err := r.tasks.OpenTask(ctx, e, f.Key)
@@ -529,7 +533,7 @@ func (r *Runner) follow(ctx context.Context, e site.Engine, cur string, rep *Rep
 						}
 						continue
 					}
-					_, changed, err := s.LinkTask(actor, linked(e, rule, t, rep))
+					_, changed, err := s.LinkTask(actor, linked(e, rule, t, holders, rep))
 					switch {
 					case !had && errors.Is(err, storage.ErrNothingNew):
 						rep.Paused++
@@ -545,6 +549,16 @@ func (r *Runner) follow(ctx context.Context, e site.Engine, cur string, rep *Rep
 						r.mu.Lock()
 						r.due[e.ID] = true // who sees it may have changed
 						r.mu.Unlock()
+					}
+					// Who holds it goes into the item, where its rule says so.
+					t, open := opened[f.Key]
+					if !had || !open || found.Presence != item.Live {
+						continue
+					}
+					if rule, ok := RuleOf(links.Rules, found); ok && rule.HolderField != "" {
+						if _, _, err := s.LinkTask(actor, linked(e, rule, t, holders, rep)); err != nil && !errors.Is(err, storage.ErrNothingNew) {
+							rep.problem("task %d: %v", f.Key, err)
+						}
 					}
 				case engine.FactCompleted, engine.FactCancelled:
 					if !had || found.Presence != item.Live || s.Type(found.Type).Workflow.Finished(found.State) {
@@ -618,6 +632,7 @@ func (r *Runner) compare(ctx context.Context, e site.Engine, rep *Report) error 
 		rep.problem("the engine listed more open tasks than this server reads in one round; tasks beyond them are not linked and none are ended")
 	}
 	actor := Actor(engineID)
+	holders := r.holders(engineID)
 	open := map[string]bool{}
 	var wanted []item.LinkedTask
 	for _, t := range tasks {
@@ -631,7 +646,7 @@ func (r *Runner) compare(ctx context.Context, e site.Engine, rep *Report) error 
 			rep.Unmatched++
 			continue
 		}
-		wanted = append(wanted, linked(e, rule, t, rep))
+		wanted = append(wanted, linked(e, rule, t, holders, rep))
 	}
 	write := func(fn func(*item.Store) error) error {
 		if rep.Dry {
@@ -900,8 +915,30 @@ func RuleOf(rules []site.TaskRule, it item.Item) (site.TaskRule, bool) {
 	return site.TaskRule{}, false
 }
 
-// linked is the item a rule makes of a task.
-func linked(e site.Engine, r site.TaskRule, t engine.Task, rep *Report) item.LinkedTask {
+// holders maps the engine's usernames to the accounts here that are
+// connected to it under them (ADR-0151). A username two accounts are
+// connected under names nobody: the engine does not say which of them
+// holds a task.
+func (r *Runner) holders(engineID string) map[string]string {
+	out, twice := map[string]string{}, map[string]bool{}
+	for _, c := range r.db.Connections.Of("", engineID) {
+		if c.Username == "" || c.User == "" {
+			continue
+		}
+		if _, had := out[c.Username]; had {
+			twice[c.Username] = true
+		}
+		out[c.Username] = c.User
+	}
+	for name := range twice {
+		delete(out, name)
+	}
+	return out
+}
+
+// linked is the item a rule makes of a task; holders names the accounts
+// here by the engine's usernames.
+func linked(e site.Engine, r site.TaskRule, t engine.Task, holders map[string]string, rep *Report) item.LinkedTask {
 	key := strconv.FormatUint(t.Key, 10)
 	w := item.LinkedTask{Engine: e.ID, Key: key, URL: engine.TaskURL(e, t.Key), Space: r.Space, Type: r.Type,
 		Title: cmp.Or(t.Name, t.Element, "Task "+key)}
@@ -910,6 +947,16 @@ func linked(e site.Engine, r site.TaskRule, t engine.Task, rep *Report) item.Lin
 		if !t.Due.IsZero() {
 			d := t.Due.UTC()
 			w.Fields[r.DueField] = time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC)
+		}
+	}
+	if r.HolderField != "" {
+		if w.Fields == nil {
+			w.Fields = item.Props{}
+		}
+		// Nobody holds it, or somebody who is not connected here: empty.
+		w.Fields[r.HolderField] = nil
+		if user := holders[t.Assignee]; t.Assignee != "" && user != "" {
+			w.Fields[r.HolderField] = user
 		}
 	}
 	for _, l := range r.Labels {

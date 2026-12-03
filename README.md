@@ -7,7 +7,7 @@
 
 Knowledge and work in one model: wiki pages and issues as typed items of one data model, in one open-source application written in Go ([ADR-0001](docs/adr/0001-unified-item-data-model.md)).
 
-> **Status: early prototype.** The binary stores items durably and serves an authenticated web UI and HTTP API. Nothing is ready for production use yet. The decisions so far are recorded in the [ADRs](docs/adr/README.md).
+> **Status: beta.** Orbithek is usable: the binary stores items durably and serves an authenticated web UI and HTTP API. Interfaces and formats may still change between releases; [`CHANGELOG.md`](CHANGELOG.md) says where they do. Releases appear as 0.x versions; fixes are made on `main` and go out with the next release. The decisions so far are recorded in the [ADRs](docs/adr/README.md).
 
 Trying a release? The [test guide](docs/testing/test-guide.md) says what to look at first and how to report a finding.
 
@@ -111,6 +111,22 @@ OT_BACKUP_PASSPHRASE='a long passphrase' ./orbithek restore -from backup.orbithe
 ```
 
 The backup is encrypted and holds everything, attached files included, and the keys to the content: keep the passphrase apart from the file, and delete old backups when content must be gone for good — a backup can still read what was purged after it was made.
+
+### A master key for the keys at rest
+
+Every item's content is encrypted with a key of its own, and the keys lie in `keys.wal` in the data directory ([ADR-0026](docs/adr/0026-crypto-shredding-of-item-content.md)). Without a master key they lie there as they are: whoever copies the data directory — a disk, a volume's snapshot — reads everything. A master key (ADR-0272) stores each key encrypted, and is kept apart from the data directory:
+
+```bash
+./orbithek master-key > /run/secrets/orbithek-master-key     # 32 random bytes in base64; keep a copy somewhere safe
+OT_MASTER_KEY_FILE=/run/secrets/orbithek-master-key ./orbithek serve -data-dir data
+```
+
+- `OT_MASTER_KEY_FILE` names a file whose first line is the key; `OT_MASTER_KEY` holds the key itself. The first start with a master key writes every key again under it.
+- **Without the master key the data directory does not open.** A backup made by the server is the way back: it takes the keys along as they are, inside its own encryption, and is read with its passphrase alone. So a backup's passphrase is as precious as the master key — whoever has a backup and its passphrase reads everything — and a master key that is lost costs what was written since the last backup. A file-level copy of the data directory is no such backup: it needs the master key.
+- **The master key guards the disk, not against administrators.** An administrator downloads a backup under a passphrase they choose, and that backup holds the keys. Who must not read all content must not be an administrator.
+- To replace the key, start once with the new one in `OT_MASTER_KEY` (or `OT_MASTER_KEY_FILE`) and the old one in `OT_MASTER_KEY_PREVIOUS` (or `OT_MASTER_KEY_PREVIOUS_FILE`). To take it off, start once with only the old one in `OT_MASTER_KEY_PREVIOUS`.
+- The commands `check`, `restore` and `import` read the same variables.
+- It protects the keys on disk, not a running server: the server holds the keys in memory, and an administrator of the server reads what the server reads.
 
 Automatic backups ([ADR-0073](docs/adr/0073-automatic-full-and-incremental-backups.md)) are set up under **Administration → Backup**: a destination — a directory of the server (a mounted file server or NAS, or a volume in a container), a WebDAV folder (`https://user@host/folder`), S3-compatible storage (`s3://bucket/folder?endpoint=https://…&region=…`), or a folder on an FTPS or SFTP server (`ftps://user@host/folder`, `sftp://user@host/folder`) — a full backup every 14 days and an incremental one every day by default, and how many versions to keep (up to 10; a version is a full backup with its incremental ones). The passphrase comes from `OT_BACKUP_PASSPHRASE` in the server's environment, never from the page, and so do a remote destination's credentials: `OT_BACKUP_USERNAME`, `OT_BACKUP_PASSWORD`, `OT_BACKUP_ACCESS_KEY` and `OT_BACKUP_SECRET_KEY` for S3, `OT_BACKUP_SSH_KEY` (a key file) and `OT_BACKUP_SSH_HOST_KEY` (the server's `SHA256:` fingerprint, shown by *Test destination* when it is missing) for SFTP, and `OT_BACKUP_CA_FILE` for a server with a certificate of its own. Plain `http://` and `ftp://` are refused. With the server stopped, `restore` takes the newest version from the directory or remote destination, or an earlier backup with `-at`:
 

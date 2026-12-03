@@ -183,7 +183,9 @@ func (a *Accounts) CalendarFeed(secret string) (UserID, CalendarView, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	ref, ok := a.feeds[hashSecret(secret)]
-	if !ok {
+	// A suspended account's feed opens nothing: suspending closes every
+	// way into an account, and a feed reads as its owner (ADR-0262).
+	if !ok || !a.active(ref.user) {
 		return "", CalendarView{}, false
 	}
 	v := a.viewOf(ref.user, ref.view)

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/dbuchs7/orbithek/internal/auth"
+	"github.com/dbuchs7/orbithek/internal/budget"
 	"github.com/dbuchs7/orbithek/internal/item"
 	"github.com/dbuchs7/orbithek/internal/migrate"
 	"github.com/dbuchs7/orbithek/internal/site"
@@ -45,7 +46,11 @@ func (atlassianReader) Read(ctx context.Context, c site.Connector, env Env) (rea
 		return rd, err
 	}
 	rd.datasets = len(snap.Pages) + len(snap.Issues)
-	rd.write = func(db *storage.DB, dry bool) (Result, error) { return writeAtlassian(db, c, snap, dry) }
+	fetch, err := migrate.CloudFetcher(a.Site, env.Email, env.Token, env.HTTP)
+	if err != nil {
+		return rd, err
+	}
+	rd.write = func(db *storage.DB, dry bool) (Result, error) { return writeAtlassian(ctx, db, c, snap, fetch, dry) }
 	return rd, nil
 }
 
@@ -53,7 +58,7 @@ func (atlassianReader) Read(ctx context.Context, c site.Connector, env Env) (rea
 // the connector: people read them, but change them only after the
 // cut-over (ReleaseAtlassian), as a run would overwrite what
 // they changed (ADR-0023). A dry run imports into a copy of the store.
-func writeAtlassian(db *storage.DB, c site.Connector, snap migrate.Snapshot, dry bool) (Result, error) {
+func writeAtlassian(ctx context.Context, db *storage.DB, c site.Connector, snap migrate.Snapshot, fetch migrate.Fetcher, dry bool) (Result, error) {
 	res := Result{Connector: c.ID, DryRun: dry, Problems: []string{}, Examples: []Change{}}
 	m, err := atlassianMapping(db.Accounts, c, snap)
 	if err != nil {
@@ -73,6 +78,13 @@ func writeAtlassian(db *storage.DB, c site.Connector, snap migrate.Snapshot, dry
 		return res, err
 	}
 	res.Entries, res.New, res.Changed, res.Unchanged = rep.Created+rep.Updated+rep.Unchanged, rep.Created, rep.Updated, rep.Unchanged
+	// The files attached in the source and its history, stored after the
+	// items, outside the store's lock
+	// (ADR-0280).
+	if snap.HasFiles() {
+		files := migrate.StoreFiles(ctx, db, snap, m, fetch, opt, budget.Get().AttachmentBytes)
+		rep.Problems = append(rep.Problems, files.Problems...)
+	}
 	for _, p := range rep.Problems {
 		res.problem("%s: %s", p.Source, p.Message)
 	}

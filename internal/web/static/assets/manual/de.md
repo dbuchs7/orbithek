@@ -29,7 +29,7 @@ Die Administration der Installation hat in jedem Raum die Rechte der Raumadminis
 
 ### Anmelden
 
-Die Anmeldung erfolgt mit Benutzername und Passwort oder per Single Sign-on, sofern die Organisation es eingerichtet hat. Sind Selbstregistrierungen erlaubt, sendet **Konto beantragen** auf der Anmeldeseite einen Antrag, den die Administration bewilligt. Wird eine Anmeldung per Single Sign-on abgewiesen, weil sie mit keinem Konto hier verknüpft ist, meldet man sich mit dem Passwort an.
+Die Anmeldung erfolgt mit Benutzername und Passwort oder per Single Sign-on, sofern die Organisation es eingerichtet hat. Sind Selbstregistrierungen erlaubt, sendet **Konto beantragen** auf der Anmeldeseite einen Antrag, den die Administration bewilligt. Die Seite antwortet gleich, ob der Benutzername frei oder bereits vergeben ist, damit sie niemandem verrät, wer ein Konto hat; ein Antrag für einen vergebenen Benutzernamen wird nicht aufbewahrt, bei ausbleibender Antwort fragt man bei der Administration nach. Wird eine Anmeldung per Single Sign-on abgewiesen, weil sie mit keinem Konto hier verknüpft ist, meldet man sich mit dem Passwort an.
 
 Um sich mit einem Konto bei einem von der Organisation eingerichteten Anbieter anzumelden, verknüpft man es einmal: unter **Konto** im Abschnitt **Anmeldung mit anderen Konten** das Passwort eingeben und **Verknüpfen** wählen; der Anbieter verlangt die Anmeldung dort und leitet zurück. Danach meldet jenes Konto einen am bestehenden Konto an. Sind Kalender anderer Dienste erlaubt, bietet ein verknüpftes Google-Konto **Kalender dieses Kontos anzeigen** an: Google schlägt dasselbe Konto vor und fragt, ob seine Kalender gelesen werden dürfen; danach wählt man, welche Kalender im Kalender des Wikis erscheinen. Kalender von Apple verbindet man im Kalender unter **Andere Kalender**, mit einem app-spezifischen Passwort. **Verknüpfung lösen** beendet die Verknüpfung; ein Konto ohne Passwort behält seinen einzigen Anmeldeweg. Ein Konto beim Anbieter ist mit nur einem Konto hier verknüpft; hat es bereits ein eigenes Konto, entfernt die Administration diese Verknüpfung zuerst in der Benutzerliste unter **Administration**. Bei vergessenem Passwort fordert man einen Link zum Zurücksetzen per E-Mail an; damit wählt man ein neues Passwort, und die übrigen Sitzungen werden beendet.
 
@@ -41,22 +41,31 @@ Die Leiste oben auf jeder Seite enthält von links nach rechts:
 
 - **Neun Punkte** (Module): öffnet den Modulwechsler mit Räume, Erstellen, Planung, Mein Journal, Kommentare, Album, Whiteboards, Sternenkarte, KI-Zugang, Governance, Konto und, für die Administration, Administration.
 - **Startseite**, **Zurück** und **Vorwärts**.
+  Eine über einen Link geöffnete Seite beginnt oben; **Zurück** und **Vorwärts** führen an die Stelle der vorherigen Seite zurück, an der man war, und eine Seite, die nach einer Änderung oder mit einem Eintrag daneben neu gezeichnet wird, bleibt an ihrer Stelle.
 - Das **Logo**, das ebenfalls zur Startseite führt.
 - Das **Suchfeld**.
 - **+ Neu**: erstellt eine Seite oder einen Eintrag am aktuellen Ort.
 - **Heute**: die eigene Tagesnotiz von heute (Alt+Shift+D); siehe *Tagesnotizen*. Auf einem schmalen Bildschirm steht es als **Mein Journal** im Modulwechsler.
 - Die **Glocke**: die Benachrichtigungen, mit der Anzahl ungelesener.
 - **DE** und **EN**: die Sprache der Oberfläche.
+  Lässt sich etwas nicht ausführen, sagt die Oberfläche in Ihrer Sprache, um welche Art von Fehler es sich handelt — nicht angenommen, nicht erlaubt, nicht gefunden — und fügt die Angabe des Servers an; diese ist englisch und nennt Personen mit ihrem Benutzernamen.
+  Eine Rückfrage der Oberfläche — vor dem Löschen, vor dem Entziehen eines Rechts, für eine Zeile Text — öffnet sich als eigenes kleines Fenster: seine Schaltfläche heisst nach dem, was sie tut — **Löschen**, **Sperren**, **Umbenennen** — und ist rot, wo sich das nicht rückgängig machen lässt; die Schaltfläche oder **Enter** führt aus, **Abbrechen** oder die Escape-Taste lässt alles, wie es war.
+  Was getippt und noch nicht abgeschickt ist — ein halb geschriebener Kommentar — bleibt stehen, wenn die Seite nach einer anderen Änderung neu gezeichnet wird, etwa nach dem Hinzufügen eines Labels.
 - Den Umschalter für **hellen und dunklen Modus**.
 - Den **Lesemodus** (Ctrl+Shift+F, F11): Die Seite füllt den Bildschirm; Esc beendet ihn.
 - Das **Profilbild** oder die Initialen: öffnet das Kontomenü mit *Konto und Passwort*, *KI-Zugang*, *Handbuch*, *Administration* (nur für die Administration) und *Abmelden*.
 
+Der Tab des Browsers nennt zuerst, was er zeigt, und dann die Instanz, zum Beispiel *Runbook – ACME*; so lassen sich mehrere Tabs derselben Instanz unterscheiden.
+
 ### Die Startseite {#start-page}
 
-Die Startseite begrüsst mit dem Anzeigenamen (siehe *Das eigene Konto*), zeigt die Anzahl Seiten, Aufgaben und Bilder und bietet einen Schnellzugriff auf die Sternenkarte, die **Räume** (die Übersicht der eigenen Räume, auch über den Modulwechsler erreichbar), die eigenen Aufgaben unter **Planung**, Benachrichtigungen, das Album, die Whiteboards, den **Shop** mit dem Einkaufswagen, den KI-Zugang und am Ende auf **Mein Journal** (die Tagesnotiz von heute, mit dem heutigen Datum) und gleich daneben **Meine Notizen** (die persönlichen Notizen).
+Die Startseite begrüsst mit dem Anzeigenamen (siehe *Das eigene Konto*), zeigt die Anzahl Seiten, Aufgaben und Bilder und bietet einen Schnellzugriff auf die Sternenkarte, die **Räume** (die Übersicht der eigenen Räume, auch über den Modulwechsler erreichbar), die eigenen Aufgaben unter **Planung**, Benachrichtigungen, das Album, die Whiteboards, den KI-Zugang und am Ende auf **Mein Journal** (die Tagesnotiz von heute, mit dem heutigen Datum) und gleich daneben **Meine Notizen** (die persönlichen Notizen).
 Zeigt man mit der Maus auf eine Kachel, erscheint eine kurze Erklärung, was sie bietet.
 Unter den Kacheln listet **Zuletzt erstellt oder geändert** die Einträge der eigenen Räume, die zuletzt erstellt oder geändert wurden, die neuesten zuerst: zehn Zeilen mit Titel, Typ, Raum und Zeitpunkt der Änderung, und mit **Mehr anzeigen** jeweils zehn weitere. Als Änderung zählen Inhalt, Felder, Status, Labels, Verschieben, Kommentare und Dateien; aufgeführt wird nur, was man lesen darf. Der Umschalter **Alle** | **Durch mich** beschränkt die Liste auf Einträge, die man selbst erstellt oder irgendwann geändert hat; die Wahl merkt sich der Browser.
-Die Raumübersicht zeigt die eigenen Räume als Kacheln oder als Liste; ein Stern markiert einen Raum als Favorit. Gibt es noch keine Räume, findet die Administration auf der Startseite die ersten Schritte: einen Raum erstellen, mit den Vorlagen Typen hinzufügen (Seite, Aufgabe, Entscheidung, Tagesnotiz) und Personen eine Rolle geben.
+Die Raumübersicht zeigt die eigenen Räume als Kacheln oder als Liste; ein Stern markiert einen Raum als Favorit. Eine Kachel oder Zeile lässt sich vor oder hinter eine andere ziehen, um die Räume in eine eigene Reihenfolge zu bringen; mit Ctrl+Shift und einer Pfeiltaste rückt der fokussierte Raum um einen Platz. Auf einem Touch-Bildschirm zeigt **Anordnen** an jedem Raum zwei Pfeile, die ihn um einen Platz verschieben; **Reihenfolge zurücksetzen** kehrt zur Reihenfolge zurück, in der die Räume kommen. Die Reihenfolge wird mit dem eigenen Konto gespeichert, gilt auf jedem Gerät, und jede Auswahl eines Raums folgt ihr. Favoriten bleiben zuerst, ein Raum rückt also unter den Favoriten oder unter den übrigen. Gibt es noch keine Räume, findet die Administration auf der Startseite die ersten Schritte: einen Raum erstellen, mit den Vorlagen Typen hinzufügen (Seite, Aufgabe, Entscheidung, Tagesnotiz) und Personen eine Rolle geben.
+
+Wo die Administration es erlaubt, beantragt jede Person, die keine Räume erstellen darf, mit **Raum beantragen** in der Raumübersicht einen Raum: einen vorgeschlagenen Schlüssel aus Grossbuchstaben und Ziffern, einen Namen und wofür der Raum dient, dann **Antrag senden**. Über jeden Antrag entscheidet die Administration; sie kann einen anderen Schlüssel wählen. Ein genehmigter Antrag erstellt den Raum und gibt Ihnen darin die Raumadministration, sodass Sie Ihrem Team die Rollen selbst vergeben. Unter dem Formular stehen Ihre Anträge mit dem, was aus ihnen wurde: wartend (**Zurückziehen** nimmt einen Antrag zurück), genehmigt mit einem Link zum Raum, abgelehnt mit der Begründung der Administration oder zurückgezogen. Standardmässig warten höchstens drei Ihrer Anträge gleichzeitig.
+Genehmigt oder lehnt die Administration Ihren Antrag ab, erfahren Sie es in Ihren Benachrichtigungen, mit einem Link zum Raum oder zu Ihren Anträgen; haben Sie einen Nachrichtenkanal festgelegt, bringt die Zusammenfassung es auch dorthin.
 
 ![Die Kacheln der Startseite](img/de/home.png)
 
@@ -86,10 +95,6 @@ Jede Kachel trägt das Symbol ihres Moduls, dasselbe wie hinter den neun Punkten
 
 **Whiteboards**: gemeinsam und live zeichnen.
 
-![](img/icons/shop.png "5 left")
-
-**Shop**: aus den Katalogen einer Prozess-Engine bestellen.
-
 ![](img/icons/mcp.png "5 left")
 
 **KI-Zugang**: einen KI-Assistenten verbinden.
@@ -106,7 +111,7 @@ Jede Kachel trägt das Symbol ihres Moduls, dasselbe wie hinter den neun Punkten
 
 ### Eine Seite oder einen Eintrag erstellen
 
-Man wählt **+ Neu** in der oberen Leiste oder **Neue Seite** in einem Raum. Die Erstellungsansicht fragt nach Raum, Typ und Titel und legt den neuen Eintrag unterhalb der Seite an, von der man kam. Auf einer Seite erstellt **Neue Unterseite** eine Seite darunter. Hat ein Typ einen Starttext, beginnt ein neuer Eintrag damit; nummeriert der Typ Überschriften, beginnt der neue Eintrag mit nummerierten Überschriften. Im Starttext steht eine Zeile `[toc]` für ein Inhaltsverzeichnis und `[toc:2]` für eines bis zu Überschriften der Ebene 2; eine Zeile `[children]` steht für eine Unterseiten-Liste; `[children:3]` oder `[children:all]` legt deren Tiefe fest, und `[children:all without task, decision]` blendet zusätzlich Typen aus. Die eigenen Typen eines Raums werden nur angeboten, wenn dieser Raum gewählt ist.
+Man wählt **+ Neu** in der oberen Leiste oder **Neue Seite** in einem Raum. Die Erstellungsansicht fragt nach Raum, Typ und Titel und legt den neuen Eintrag unterhalb der Seite an, von der man kam. Hat diese Seite einen Text, zeigt **und in dessen Text angezeigt, am Ende** den neuen Eintrag im selben Schritt auch dort an. Auf einer Seite erstellt **Neue Unterseite** eine Seite darunter. Hat ein Typ einen Starttext, beginnt ein neuer Eintrag damit; nummeriert der Typ Überschriften, beginnt der neue Eintrag mit nummerierten Überschriften. Im Starttext steht eine Zeile `[toc]` für ein Inhaltsverzeichnis und `[toc:2]` für eines bis zu Überschriften der Ebene 2; eine Zeile `[children]` steht für eine Unterseiten-Liste; `[children:3]` oder `[children:all]` legt deren Tiefe fest, und `[children:all without task, decision]` blendet zusätzlich Typen aus. Die eigenen Typen eines Raums werden nur angeboten, wenn dieser Raum gewählt ist.
 
 ### Einen Eintrag lesen
 
@@ -122,6 +127,8 @@ Ein Eintrag zeigt Titel, Schlüssel, Typ und Status sowie seinen Text. Die Seite
 
 Über dem Text stehen **Exportieren** und **Beobachten** zur Verfügung; die Kommentare folgen unter dem Text.
 
+**Teilen** zeigt den Link des Eintrags, um ihn per Chat oder E-Mail weiterzugeben: **Link kopieren** kopiert ihn, **Per E-Mail senden** öffnet eine neue E-Mail mit dem Titel als Betreff und dem Link im Text, und **Teilen…** übergibt den Link, wo das Gerät es anbietet, einer App wie einem Messenger. Wo der Browser nicht kopieren kann, bleibt der Link markiert und wird mit Ctrl+C kopiert. Der Link öffnet den Eintrag nur für Personen, die ihn lesen dürfen; wer nicht angemeldet ist, meldet sich zuerst an, auch über Single Sign-on, und sieht danach den Eintrag. Er funktioniert weiter, wenn der Eintrag in einen anderen Raum verschoben wird.
+
 Der Abschnitt **Zusammenhang** in der Seitenleiste zeigt, was zum Eintrag gehört, ohne in ihm zu stehen: unter **Verwiesen von** die Einträge, die ihn erwähnen, einbetten, verlinken oder mit ihm in Beziehung stehen, jeweils mit dem Satz, in dem die Erwähnung oder der Link steht; unter **Mit gleichen Labels** die Einträge mit seinen Labels, die mit den meisten gemeinsamen zuerst; und unter **In Tagesnotizen** die eigenen Tagesnotizen, die ihn nennen. Es erscheinen nur Einträge, die man lesen darf, und jede Liste zeigt ihre ersten Einträge.
 
 Shift+Klick auf einen Link zu einem anderen Eintrag, oder **Daneben** bei einem Eintrag des Zusammenhangs, öffnet diesen Eintrag in einem Bereich neben dem aktuellen: Man liest ihn dort und bearbeitet seinen Text mit **Bearbeiten**, wenn man darf. Die Adresse behält den Eintrag daneben, so lässt sich das Paar teilen und kommt mit **Zurück** wieder. **Für sich öffnen** zeigt ihn als Seite; Esc oder das × schliesst den Bereich. Auf dem Telefon folgt der Bereich unter der Seite.
@@ -131,6 +138,7 @@ Shift+Klick auf einen Link zu einem anderen Eintrag, oder **Daneben** bei einem 
 Mit **Bearbeiten** wird der Text bearbeitet, mit **Fertig** abgeschlossen. Änderungen werden laufend gespeichert; die Statuszeile zeigt *Wird gespeichert…* und danach *Alle Änderungen gespeichert.* Die Werkzeugleiste bietet:
 
 - die Blockart: Absatz, Überschrift 1 bis 3, Aufzählungspunkt, nummerierter Punkt, Aufgabe, Zitat, Codeblock sowie Info-, Hinweis-, Warn-, Tipp- und Fehlerbox;
+- **Listenpunkt einrücken (Tab)** und **Listenpunkt eine Ebene höher (Shift+Tab)**: Eine Liste enthält Listen. Tab rückt einen Aufzählungspunkt, einen nummerierten Punkt oder eine Aufgabe eine Ebene unter den Punkt davor, Shift+Tab eine Ebene höher, bis zu sechs Ebenen; mehrere markierte Punkte rücken gemeinsam. Nummerierte Punkte zählen auf jeder Ebene für sich. Enter behält die Ebene, und Enter auf einem leeren Punkt rückt ihn eine Ebene höher. In einer Liste verlässt Tab den Text nicht. Listen behalten ihre Ebenen, wenn Markdown eingefügt oder importiert wird, und in den Exporten als PDF, Word und Markdown;
 - Fett, Kursiv, Unterstreichen, Durchstreichen, Hervorheben, Code im Text und Ausrichtung;
 - **Schriftfarbe** und **Grösse** für den Text eines Absatzes, einer Überschrift, eines Listenpunkts, einer Aufgabe, eines Zitats oder einer Box: den markierten Text oder das, was man am Cursor als Nächstes tippt; ein Codeblock behält Farbe und Grösse des Textes;
 - **Link** (Ctrl+K): eine Webadresse oder eine Seite bzw. Aufgabe, gesucht nach ihrem Titel;
@@ -223,12 +231,15 @@ Die Felder eines Eintrags stehen in der Spalte an der Seite und werden gespeiche
 ### Verschieben, kopieren und löschen
 
 - **Verschieben …** setzt eine Seite mit ihren Unterseiten unter eine andere Seite oder auf die oberste Ebene des Raums. Innerhalb eines Raums ändern **Nach oben** und **Nach unten** die Reihenfolge.
+- **Typ ändern …** macht aus einem Eintrag einen Eintrag eines anderen Typs, etwa aus einer Aufgabe eine Entscheidung. Er bleibt derselbe Eintrag, mit Schlüssel, Ort, Text, Dateien, Kommentaren, Labels und Verlauf. Vor dem Wechsel steht, was erhalten bleibt und was verloren geht: Ein Wert bleibt, wenn der neue Typ ein Feld gleichen Namens und gleicher Art hat, das ihn annimmt. Pflichtfelder des neuen Typs werden abgefragt. Der Zustand bleibt. Kennt der neue Typ ihn nicht, wird der Wechsel abgelehnt: Der Eintrag muss zuerst in einen Zustand, den beide Typen kennen. Ein Eintrag ohne Zustand beginnt im ersten Zustand des neuen Typs. Weblinks, Tagesnotizen, Seiten von Labels, Ordner und Sammlungen des Albums sowie Aufgaben einer Prozess-Engine behalten ihren Typ.
 - **Kopieren …** kopiert eine Seite, auf Wunsch **Mit Unterseiten**.
+  Angeboten wird es, wem das Erstellen in einem Raum erlaubt ist; ebenso braucht das Kommentieren einer Stelle das Recht, den Eintrag zu bearbeiten, **Neue Aufgabe** in der Planung und **+ Neu** in der Kopfzeile einen Raum, in dem man erstellen darf, und der Import von Notizen die Administration des Raums. Was man nicht darf, wird nicht angeboten.
 - **In den Papierkorb** entfernt einen Eintrag aus der Ansicht. Das ist nur möglich, wenn kein anderer Eintrag ausserhalb seines Teilbaums auf ihn verweist. Aus dem Papierkorb lässt er sich mit **Wiederherstellen** zurückholen oder mit **Endgültig löschen** vernichten; das lässt sich nicht rückgängig machen.
+  Was in den Papierkorb gelegt wurde, steht im Raum unter **Papierkorb**, das Neueste zuerst, mit dem, der es hineingelegt hat, dem Zeitpunkt und der Zahl der Einträge, die mitgingen; **Wiederherstellen** und **Endgültig löschen** stehen auch dort. Der Papierkorb sagt auch, wie lange er Einträge aufbewahrt: bis sie jemand endgültig löscht, oder — wenn die Administration eine Frist gesetzt hat — bis zu dem Tag, der bei jedem Eintrag steht; danach werden sie von selbst endgültig entfernt. In seinen letzten Tagen ist ein Eintrag mit **wird bald entfernt** markiert, und die Seite des Raums sagt, wie viele Einträge innert dieser Tage entfernt werden. Die Administratoren eines Raums legen unter **Papierkorb dieses Raums** fest, wie lange er Einträge aufbewahrt: **so lange wie die Site**, **für eine eigene Frist** von mindestens sieben Tagen oder **bis sie jemand endgültig löscht**.
 
 ### Verlauf und Versionen
 
-Der **Verlauf** listet jede Änderung eines Eintrags mit Person und Zeitpunkt auf. Eine Fassung des Textes zeigt ihre **Änderungen**; **Diese Fassung wiederherstellen** holt einen früheren Text als neue Version zurück. Durch das Wiederherstellen geht nichts verloren.
+Der **Verlauf** listet jede Änderung eines Eintrags mit Person und Zeitpunkt auf. Jede Änderung ist in der eigenen Sprache benannt, und die Liste lässt sich nach der Art der Änderung und nach der Person eingrenzen. Eine Fassung des Textes zeigt ihre **Änderungen**; **Diese Fassung wiederherstellen** holt einen früheren Text als neue Version zurück. Durch das Wiederherstellen geht nichts verloren.
 
 ### Notizen importieren
 
@@ -284,6 +295,7 @@ Das Modul **Kommentare** sammelt Kommentare zu beobachteten Einträgen, die eige
 ### Beobachten und Benachrichtigungen
 
 **Beobachten** auf einer Seite oder in einem Raum meldet, was dort geschieht: neue Unterseiten, Bearbeitungen, Änderungen von Status und Feldern, Kommentare, Labels und Dateien. Die Glocke in der oberen Leiste führt zu den **Benachrichtigungen**, filterbar nach *Erwähnungen*, *Kommentare* und *Änderungen* oder *Nur ungelesene*. Gemeldet wird auch, wenn jemand einen erwähnt, eine Freigabe-Anfrage beantwortet oder eine selbst gespeicherte Seite wegen schützenswerter Daten eingeschränkt wurde. Unter **Konto und Passwort** legt man die Nachrichtenkanäle fest, etwa eine E-Mail-Adresse.
+Gemeldet wird ebenso, wenn die Administration über Ihren Raumantrag entscheidet (siehe *Die Startseite*).
 
 ### Persönliche Notizen {#notes}
 
@@ -304,6 +316,7 @@ Mehrere Personen können einen Text gleichzeitig bearbeiten. Jeder Block, an dem
 ### Suche {#search}
 
 Man gibt Wörter aus Titel, Text oder Kommentar oder einen Schlüssel wie `PLAT-12` in das Suchfeld ein. Während der Eingabe erscheinen Vorschläge; **Enter** zeigt alle Treffer, geordnet nach Relevanz (ein bis fünf Sterne). Die Suche findet nur, was man lesen darf.
+Gross- und Kleinschreibung und Akzente spielen keine Rolle: `zurich` findet *Zürich*, `cafe` findet *Café*, und `strasse` findet auch die Schreibweise mit Eszett.
 
 Ein Wort eines Benutzernamens findet auch die Einträge, die diese Person erstellt oder geändert hat: nur Benutzernamen, nie E-Mail-Adressen oder Anzeigenamen.
 Unter **Personen** nennen die Vorschläge die Personen, die Einträge erstellt oder geändert haben, die man lesen darf, mit deren Anzahl; wählt man eine, erscheint als Abfrage, was diese Person erstellt oder geändert hat, das zuletzt Geänderte zuerst (`contributor = "…"`).
@@ -378,7 +391,7 @@ Die Seite eines Labels zeigt die Einträge mit ihrem Label als Ansicht: **Tabell
 
 ### Die Aufgabenliste {#tasks}
 
-Das Modul **Planung** listet die offene Arbeit in den eigenen Räumen auf: Einträge vom Typ *task* sowie jedes Typs mit Workflow und einem Feld *assignee* oder *due*. Die Reiter zeigen **Mir zugewiesen**, **Nicht zugewiesen** und **Alle offenen**; Filter schränken nach Raum, Status, Person, Fälligkeit und Labels ein. **Übernehmen** weist eine Aufgabe sich selbst zu, **Zurückgeben** gibt sie frei. Überfällige Aufgaben sind markiert.
+Das Modul **Planung** listet die offene Arbeit in den eigenen Räumen auf: Einträge vom Typ *task* sowie jedes Typs mit Workflow und einem Feld *assignee* oder *due*. Die Reiter zeigen **Mir zugewiesen**, **Nicht zugewiesen** und **Alle offenen**; Filter schränken nach Raum, Status, Person, Fälligkeit und Labels ein. **Mir zuweisen** weist eine Aufgabe sich selbst zu, **Zurückgeben** gibt sie frei. Überfällige Aufgaben sind markiert. Eine Fälligkeit steht als Datum in der eigenen Sprache; ein Zeitpunkt wird in jeder Ansicht gleich geschrieben, auf die Minute genau.
 
 ![Die Aufgabenliste unter Planung](img/de/tasks.png)
 
@@ -420,7 +433,7 @@ Der **Kalender** zeigt Einträge mit Datumsfeldern als **Monat**, **Woche** oder
 
 ### Ansichten des Albums
 
-Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die man lesen darf. Man wählt, wie es sie zeigt:
+Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die man lesen darf. Ruht die Maus zwei bis drei Sekunden auf einem Bild, erscheint es grösser neben seiner Karte; die Vorschau verschwindet, sobald der Zeiger das Bild verlässt, und ein Klick öffnet das Bild wie bisher. Man wählt, wie es sie zeigt:
 
 - **Ordner**: Bilder in Ordnern eines Raums; eine **Sammlung** trägt Bilder mit bestimmten Labels aus allen Räumen zusammen;
 - **Zeitachse**: nach dem Monat der Aufnahme;
@@ -431,7 +444,7 @@ Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die ma
 
 Man sucht nach Name, Label, Schlüssel oder Titel und schränkt nach Art, Raum und Label ein. Die Suche nimmt auch ein Datum und findet die Bilder, die dann aufgenommen wurden, oder, wenn ein Bild keine Zeit nennt, dann hinzugefügt wurden: ein Jahr (*2026*), einen Monat (*11.2026*, *2026-11*, *November 2026*), einen Tag (*10.11.2026*, *2026-11-10*, *10. November 2026*) oder einen Tag oder Monat ohne Jahr (*10.11.*, *November*), der in jedem Jahr gefunden wird.
 
-In der Ansicht **Ordner** steht über dem Inhalt der Pfad zum offenen Ordner, daneben, was den Ordner selbst ändert: **Neuer Ordner**, **Neue Sammlung** und **Ordner löschen**, in einer Sammlung **Regel ändern** und **Sammlung löschen**. Darunter folgen die Wege, Bilder hinzuzufügen, dann die Ordner und direkt über den Bildern ihre Zahl, **Mehrere auswählen** und **N Bilder präsentieren**.
+In der Ansicht **Ordner** steht über dem Inhalt der Pfad zum offenen Ordner, daneben, was den Ordner selbst ändert: **Neuer Ordner**, **Neue Sammlung** und **Ordner in den Papierkorb**, in einer Sammlung **Regel ändern** und **Sammlung in den Papierkorb**. Darunter folgen die Wege, Bilder hinzuzufügen, dann die Ordner und direkt über den Bildern ihre Zahl, **Mehrere auswählen** und **N Bilder präsentieren**.
 
 ### Hochladen und importieren
 
@@ -508,11 +521,11 @@ Erlaubt ein Administrator einem S3-Share signierte Links, öffnet **Original öf
 
 **Ordner verschieben** in einem offenen Ordner verschiebt ihn mit seinen Ordnern, Bildern und Videos in einen anderen Ordner oder auf die oberste Ebene eines Raums. Den Ort unter **Verschieben nach…** wählen und **Verschieben** klicken; der Pfad führt danach zum Ordner an seinem neuen Ort. Ein Ordner lässt sich auch auf einen daneben aufgeführten Ordner oder auf einen übergeordneten Ordner im Pfad ziehen; auf **Alle Bilder** gezogen, kommt er auf die oberste Ebene seines Raums. Wird der Ordner in einen anderen Raum verschoben, fragt das Album zuerst nach: Danach entscheidet dieser Raum, wer ihn sehen und ändern darf. Verschieben darf einen Ordner nur, wer ihn und alles darin ändern und am Ziel etwas erstellen darf; in sich selbst oder einen Ordner darunter lässt er sich nicht verschieben.
 
-### Einen Ordner löschen
+### Einen Ordner in den Papierkorb verschieben
 
-**Ordner löschen** in einem offenen Ordner verschiebt ihn mit seinen Ordnern, Bildern und Videos in den Papierkorb, nachdem gesagt wurde, wie viel mitgeht. Seine Seite stellt ihn mit **Wiederherstellen** wieder her. Ein Ordner wird nicht gelöscht, solange etwas ausserhalb, etwa eine Seite, noch verwendet, was darin ist; das Album nennt es.
+**Ordner in den Papierkorb** in einem offenen Ordner verschiebt ihn mit seinen Ordnern, Bildern und Videos in den Papierkorb, nachdem gesagt wurde, wie viel mitgeht. Seine Seite stellt ihn mit **Wiederherstellen** wieder her. Ein Ordner wird nicht verschoben, solange etwas ausserhalb, etwa eine Seite, noch verwendet, was darin ist; das Album nennt es.
 
-**Sammlung löschen** in einer offenen Sammlung verschiebt nur die Sammlung in den Papierkorb. Ihre Bilder und Videos bleiben, wo sie sind, mit ihren Labels; ihre Seite stellt sie mit **Wiederherstellen** wieder her.
+**Sammlung in den Papierkorb** in einer offenen Sammlung verschiebt nur die Sammlung in den Papierkorb. Ihre Bilder und Videos bleiben, wo sie sind, mit ihren Labels; ihre Seite stellt sie mit **Wiederherstellen** wieder her.
 
 ### Eine PowerPoint-Präsentation importieren
 
@@ -600,6 +613,8 @@ Jede Zeichnung lässt sich mit **Als Whiteboard öffnen** öffnen: Bis zu 20 Per
 
 Solange Personen an einem Whiteboard arbeiten, lässt sich die Zeichnung nicht allein bearbeiten; die Seite bietet stattdessen den Beitritt an.
 
+**Prozess** setzt ein BPMN-Modell oder einen Prozess einer Prozess-Engine auf ein Whiteboard wie auf eine Zeichnung; alle auf dem Whiteboard sehen es sofort.
+
 ## Karten der Zusammenhänge {#starmap}
 
 ### Sternenkarte eines Raums
@@ -671,42 +686,9 @@ Hat die Administration eine Prozess-Engine angebunden, kann ein Text deren Proze
 
 ![Diesen Server mit der Engine verbinden](img/de/engine-connect.png)
 
-Tasks einer Engine können als verknüpfte Aufgaben in einem Raum erscheinen. Unter **Konto und Passwort → Verbundene Engines** verbindet man das eigene Konto mit einer Engine; danach übernimmt man einen Task, gibt ihn zurück und schliesst ihn mit seinem Formular direkt in Orbithek ab (**Übernehmen**, **Zurückgeben**, **Abschliessen…**). Titel und Felder einer verknüpften Aufgabe gehören der Engine; sie endet, wenn die Engine sie beendet.
+Administratoren finden auf der Seite einer Engine **Signaturschlüssel dieses Servers**: das Dokument, mit dem sich dieser Server bei Engines ausweist, und **Signaturschlüssel ersetzen** für einen Schlüssel, der in andere Hände gelangt sein könnte. Der Schlüssel gilt für alle Engines; jede Engine muss das Dokument neu lesen, bevor sie Anfragen dieses Servers annimmt.
 
-### Der Shop einer Engine {#shop}
-
-Bietet eine Engine einen Shop an, zeigt **Shop** im Modulwechsler oder seine Kachel mit dem Einkaufswagen auf der Startseite die Kataloge, aus denen man bestellen darf, die eigenen Bestellungen und die Genehmigungen, die man hält.
-Die Engine entscheidet, was man sieht, bestellt und genehmigt; man handelt als man selbst.
-Beim ersten Mal führt **Für den Shop verbinden** zur Engine, wo man sich anmeldet und Orbithek den eigenen Shop und die eigenen Tasks erlaubt.
-Eine Verbindung, die nur für Tasks besteht, wird einmal erneut verbunden.
-Ist der Shop noch nicht eingerichtet, sagt die Seite das; die Administration sieht dort Schritt für Schritt, was einzurichten ist, und einen Knopf zu den Prozess-Engines.
-
-![Der Shop vor der Einrichtung, wie ihn die meisten sehen](img/de/shop-user.png)
-
-![Dieselbe Seite für die Administration, mit den Schritten der Einrichtung](img/de/shop-setup.png)
-
-Unter **Kataloge** öffnet **Auswählen** ein Produkt mit dem, was dazugehört, seinen Optionen, seiner Ausführung und seinem Bestellformular.
-**In den Warenkorb** legt es in den **Warenkorb**; **Bestellen** gibt pro Katalog eine Bestellung auf.
-Unter **Meine Bestellungen** verfolgt man jede Position, **Bestellung zurückziehen** hält an, was noch nicht geschehen ist, und **Zurückgeben** gibt eine gelieferte Position zurück.
-Unter **Genehmigungen** entscheidet man die Genehmigungen, die man hält, mit **Genehmigen** oder **Ablehnen**; eine Ablehnung braucht eine Begründung, welche die bestellende Person liest.
-
-### Einen Shop-Katalog pflegen {#shop-catalogue}
-
-Ein Katalog des Shops einer Engine kann in einem Raum geschrieben werden.
-Die Administration richtet die Typen einmal ein, auf der Seite der Engine unter **Administration** mit **Typen einrichten**.
-Ein Katalog ist ein Eintrag des Typs `shop-catalogue` mit der Engine, ausgewählt unter den hier eingerichteten, seinen Sprachen und seinem Rang; seine Produkte sind Einträge des Typs `shop-product` darunter im Seitenbaum.
-Ein Produkt nennt die Prozesse, die es bereitstellen und wieder entziehen, seine Genehmigung, sein Bestellformular und seinen Preis; angeboten wird es, sobald es aktiv ist.
-Beziehungen der Typen `composition`, `aggregation`, `requires` und `excludes` zwischen Produkten werden zur Struktur des Katalogs; die Labels eines Produkts werden zu seinen Stichwörtern und sein Text, ohne geschützte Passagen, zu seiner Beschreibung.
-
-![Die Typen einmal einrichten](img/de/shop-types.png "60")
-
-![Die Karte eines Katalogs, mit dem, was in die Felder gehört](img/de/shop-catalogue.png "45 right")
-
-Auf der Seite des Katalogs zeigt die Karte **Shop-Katalog**, was veröffentlicht würde oder was es verhindert (**Prüfen**).
-Diese Karte und die Karte **Shop-Produkt** auf der Seite eines Produkts erklären, was in die Felder gehört (**Was gehört in die Felder?**).
-**Probelauf** fragt die Engine, ob sie den Katalog annehmen würde, ohne etwas zu ändern; **Veröffentlichen** ersetzt, was die Engine davon hält, und bietet ein neues Release an.
-Man veröffentlicht mit der eigenen Verbindung zum Shop; ob man dort Kataloge pflegen darf, entscheidet die Engine.
-Danach nimmt die Engine Änderungen am Katalog nur noch von Orbithek an.
+Tasks einer Engine können als verknüpfte Aufgaben in einem Raum erscheinen. Unter **Konto und Passwort → Verbundene Engines** verbindet man das eigene Konto mit einer Engine; danach übernimmt man einen Task, gibt ihn zurück und schliesst ihn mit seinem Formular direkt in Orbithek ab (**Übernehmen**, **Zurückgeben**, **Abschliessen…**). Titel und Felder einer verknüpften Aufgabe gehören der Engine; sie endet, wenn die Engine sie beendet. Wo eine Regel der Administration es vorsieht (**Wer den Task hält, kommt in**), nennt ein Feld der Aufgabe, wer sie hält: das Konto, das als diese Person mit der Engine verbunden ist.
 
 ## KI-Assistenten {#ai}
 
@@ -727,8 +709,8 @@ Verschieben, Löschen, Einschränkungen und Administration stehen Assistenten be
 - die **Sprache** der Oberfläche;
 - die **Darstellung**: wie das System, hell, dunkel oder *Cockpit*;
 - **Passwort ändern**;
-- **API-Token** für Skripte und Werkzeuge, jeweils mit Ablaufdatum; ein Token wird nur einmal angezeigt und lässt sich widerrufen;
-- **Nachrichtenkanäle**: eine E-Mail-Adresse und Webhooks für Benachrichtigungen;
+- **API-Token** für Skripte und Werkzeuge, jeweils mit Ablaufdatum; ein Token wird nur einmal angezeigt und lässt sich widerrufen; das Erstellen fragt erneut nach dem Passwort;
+- **Nachrichtenkanäle**: eine E-Mail-Adresse und Webhooks für Benachrichtigungen; eine andere E-Mail-Adresse fragt erneut nach dem Passwort, weil ein Zurücksetzen des Passworts dorthin geschickt wird;
 - **Verbundene Engines**.
 
 ## Governance
@@ -751,8 +733,11 @@ Die Administration findet unter **Administration**:
   Unter **Kontoanträge** legt die Administration auch fest, ob eine erste Anmeldung über Single Sign-on ein Konto ohne Rollen anlegt.
   Ausgeschaltet melden sich damit nur Personen an, deren Konto beim Anbieter bereits mit einem Konto hier verknüpft ist; vor dem Einrichten von Single Sign-on ausschalten, wenn es nur bekannten Personen offenstehen soll;
 - **Räume**: Räume erstellen, ihre Einstellungen öffnen, einen Raum in den Papierkorb legen und wiederherstellen oder endgültig löschen;
+  Unter **Räume** entscheidet die Administration auch über die Raumanträge: **Genehmigen** fragt nach Schlüssel, Name und Rolle der antragstellenden Person und erstellt dann den Raum; **Ablehnen** fragt nach einer Begründung, die die antragstellende Person liest. Ob Raumanträge angenommen werden, wird unter **Kontoanträge** neben den Kontoanträgen festgelegt; solange Anträge warten, zeigt der Konto-Knopf einen Punkt.
+  Ein neuer Antrag erscheint auch in den Benachrichtigungen der Administration, mit einem Link zur Administration, und erreicht ihre Nachrichtenkanäle über die Zusammenfassung.
 - **Typen**: Typen in einem Formular anlegen und ändern — Name, Text, Felder mit ihrer Art und ihren Optionen, Workflow mit Status und Übergängen (oder einfach *offen → erledigt*), Starttext und **Überschriften neuer Einträge nummerieren** — für die ganze Installation oder für einen Raum; der Typ als JSON bleibt unter **Erweitert**. Typen entstehen auch aus den Vorlagen;
 - **Backup** (auch zeitgesteuert in ein Verzeichnis, per WebDAV, S3, FTPS oder SFTP) und **Speicher**;
+- **Papierkorb: Aufbewahrungsfrist**: Ohne Einstellung bewahrt der Papierkorb alles auf. Mit einer Frist von mindestens sieben Tagen und eingeschaltetem **Überfällige Einträge jeden Tag um 04:00 Uhr (Serverzeit) endgültig entfernen** entfernt der Server jede Nacht, was länger im Papierkorb eines Raums liegt, mit allem, was mitverschoben wurde; das lässt sich nicht rückgängig machen. Die Karte zeigt, wie viele Einträge der Papierkorb enthält und wie viele jetzt entfernt würden, und **Überfällige Einträge jetzt entfernen** startet einen Lauf sofort. Räume im Papierkorb werden nicht berührt, und ein Raum, dessen Administratoren eine eigene Frist oder keine festgelegt haben, hält sich an diese;
 - **Kalender anderer Dienste**, **Album: ältere Versionen**, **Fileshares**, **Konnektoren** und **Prozess-Engines**.
   Unter **Fileshares** wird ein Album-Ordner an ein vom Betrieb freigegebenes Verzeichnis oder an einen S3-Bucket gebunden und sofort (**Jetzt lesen**, **Probelauf**) oder nach Zeitplan gelesen.
   Wer den Ordner lesen darf, sieht jedes Bild, das der Server auf dem Share lesen kann; ein Lauf, der mehr als die Hälfte der Bilder eines Shares zurückziehen würde, zieht keines zurück bis **Rückzug bestätigen**.
@@ -774,6 +759,7 @@ Unter **Gruppen** erscheint ein Mitglied, das ohne Konto gespeichert wurde, mit 
 man entfernt sie mit ×.
 Systemrollen, die von IDs ohne Konto gehalten werden, stehen unter **Benutzer und Systemrollen** als **Systemrollen ohne Konto**, mit einer Schaltfläche zum Entziehen jeder Rolle;
 ein solcher Inhaber zählt nicht als letzte Administratorin oder letzter Administrator.
+Das Entziehen einer Systemrolle, das Entfernen einer Person aus einer Gruppe und das Widerrufen der Freigabe eines Assistenten fragen vorher nach, wie das Entziehen einer Raumrolle.
 
 Unter **Benutzer und Systemrollen** beendet **Sperren** die Sitzungen eines Kontos sofort und verhindert jede Anmeldung — mit Passwort, Single Sign-on, API-Token oder verbundenen Assistenten — bis **Reaktivieren**;
 das Konto behält seine Rollen, Token und Einstellungen und ist als **Gesperrt** markiert.

@@ -20,6 +20,7 @@
 // says what that shows. The query language (ADR-0136) is offered only as
 // an advanced field, with the query the view sends shown beside it.
 import { h } from "./dom.js";
+import { showDialog } from "./dialogs.js";
 import { t, language } from "./i18n.js";
 import { del, get, post, put } from "./api.js";
 import { finished } from "./taskparts.js";
@@ -72,12 +73,7 @@ function ask(title, text, choices) {
       h("p", { text }),
       h("p", { class: "actions" }, choices.map(([value, label, cls]) => h("button", { type: "button", class: cls || "secondary", "data-choice": value, text: label,
         onclick: () => { dialog.returnValue = value; dialog.close(); } }))));
-    dialog.addEventListener("close", () => {
-      dialog.remove();
-      resolve(dialog.returnValue || null);
-    });
-    document.body.append(dialog);
-    dialog.showModal();
+    showDialog(dialog, { onClose: () => resolve(dialog.returnValue || null) });
   });
 }
 
@@ -408,7 +404,7 @@ function savedBar(container, params, helpers, state, today, views, feeds, after)
   } },
   name,
   h("button", { type: "submit", class: "primary", id: "calendar-saved-save", text: t("calendar.save") }),
-  h("button", { type: "button", class: "link", text: t("calendar.cancel"), onclick: () => { saveForm.hidden = true; saveButton.hidden = false; } }));
+  h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => { saveForm.hidden = true; saveButton.hidden = false; } }));
   const saveButton = h("button", { type: "button", class: "secondary", id: "calendar-saved-new", text: t("calendar.saveAs"), onclick: () => {
     saveForm.hidden = false;
     saveButton.hidden = true;
@@ -416,7 +412,7 @@ function savedBar(container, params, helpers, state, today, views, feeds, after)
     name.select();
   } });
   const remove = active ? h("button", { type: "button", class: "link danger", id: "calendar-saved-remove", text: t("calendar.deleteView"), onclick: async () => {
-    const ok = await ask(t("calendar.deleteView"), t("calendar.deleteViewConfirm", { name: active.name }), [["yes", t("calendar.deleteView"), "danger"], ["", t("calendar.cancel"), "link"]]);
+    const ok = await ask(t("calendar.deleteView"), t("calendar.deleteViewConfirm", { name: active.name }), [["yes", t("calendar.deleteView"), "danger"], ["", t("common.cancel"), "link"]]);
     if (ok === "yes") run(async () => { await del("/api/me/calendar-views/" + active.id); return {}; }, t("calendar.viewDeleted", { name: active.name }));
   } }) : null;
   // A server with feeds turned off offers none; a feed made before can
@@ -463,7 +459,7 @@ function othersBar(container, params, helpers, cals, after) {
   const next = COLOURS[sources.length % COLOURS.length];
   const accountOf = (id) => accounts.find((a) => a.id === id);
   const confirmThen = async (title, text, label, fn, okText) => {
-    if (await ask(title, text, [["yes", label, "danger"], ["", t("calendar.cancel"), "link"]]) === "yes") run(fn, okText);
+    if (await ask(title, text, [["yes", label, "danger"], ["", t("common.cancel"), "link"]]) === "yes") run(fn, okText);
   };
 
   const list = sources.length ? h("ul", { class: "cal-others-list", id: "calendar-others-list" }, sources.map((s) =>
@@ -661,16 +657,10 @@ function createDialog({ day, minutes, fields, typeOf, rooms, state, helpers }) {
     h("p", { class: "actions" },
       h("button", { type: "submit", class: "primary", id: "calendar-new-create", value: "stay", text: t("calendar.create") }),
       h("button", { type: "submit", class: "secondary", id: "calendar-new-open", value: "open", text: t("calendar.createOpen") }),
-      h("button", { type: "button", class: "link", text: t("calendar.cancel"), onclick: () => dialog.close() })));
+      h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => dialog.close() })));
     const dialog = h("dialog", { class: "cal-dialog cal-new", id: "calendar-new", "aria-labelledby": "calendar-new-heading" },
       h("h2", { id: "calendar-new-heading", text: t("calendar.newTitle", { when }) }), form);
-    dialog.addEventListener("close", () => {
-      dialog.remove();
-      resolve(made);
-    });
-    document.body.append(dialog);
-    dialog.showModal();
-    title.focus();
+    showDialog(dialog, { onClose: () => resolve(made), focus: title });
   });
 }
 
@@ -693,7 +683,7 @@ export async function calendarView(container, params, helpers, after = {}) {
       unavailable: t("extcal.error.unavailable") };
     if (error) after = { ...after, others: true, notice: { ok: false, text: told[error] || told.unavailable } };
     else after = { ...after, pick: back.get("calendar_account") };
-    history.replaceState(null, "", location.pathname + location.hash);
+    history.replaceState(history.state, "", location.pathname + location.hash);
   }
   const [{ types }, { spaces }, { views, feeds }, cals] = await Promise.all([get("/api/types"), get("/api/spaces"),
     get("/api/me/calendar-views").catch(() => ({ views: [], feeds: false })),
@@ -760,13 +750,13 @@ export async function calendarView(container, params, helpers, after = {}) {
     place: async (e, n, minutes) => {
       if (!e.occurrence) return ctx.change(e, n, minutes === undefined ? moves(e, n) : retime(e, n, minutes));
       const scope = await ask(t("calendar.scopeTitle"), t("calendar.scopeText", { key: e.item.key, date: dateText(e.from) }),
-        [["one", t("calendar.scopeOne"), "primary"], ["all", t("calendar.scopeAll")], ["", t("calendar.cancel"), "link"]]);
+        [["one", t("calendar.scopeOne"), "primary"], ["all", t("calendar.scopeAll")], ["", t("common.cancel"), "link"]]);
       if (scope === "one") return ctx.change(e, n, occurrenceChanges(e, n, minutes));
       if (scope === "all") return ctx.change(e, n, seriesChanges(e, n, minutes));
     },
     cancel: async (e) => {
       const ok = await ask(t("calendar.cancelTitle"), t("calendar.cancelText", { key: e.item.key, date: dateText(e.from) }),
-        [["yes", t("calendar.cancelConfirm"), "danger"], ["", t("calendar.cancel"), "link"]]);
+        [["yes", t("calendar.cancelConfirm"), "danger"], ["", t("common.cancel"), "link"]]);
       if (ok === "yes") return ctx.change(e, 0, cancelChanges(e), t("calendar.cancelled", { key: e.item.key, date: dateText(e.from) }));
     },
     change: async (e, n, changes, told) => {

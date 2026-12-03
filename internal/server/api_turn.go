@@ -14,9 +14,7 @@ import (
 
 // turnPicture turns a picture by quarter turns as it is shown.
 func (h itemHandlers) turnPicture(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		By int `json:"by"`
-	}
+	var req turnPictureRequest
 	if !decode(w, r, &req) {
 		return
 	}

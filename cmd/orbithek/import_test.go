@@ -42,6 +42,8 @@ func fakeSite(t *testing.T) *httptest.Server {
 		case r.URL.Path == "/wiki/rest/api/content/2/restriction/byOperation/read":
 			answer(map[string]any{"restrictions": map[string]any{"user": map[string]any{"results": []any{map[string]any{"accountId": "acc-anna"}}},
 				"group": map[string]any{"results": []any{map[string]any{"name": "dev team"}}}}})
+		case strings.HasPrefix(r.URL.Path, "/wiki/api/v2/pages/"):
+			answer(none) // no comments, files or versions
 		case strings.HasPrefix(r.URL.Path, "/wiki/rest/api/content/"):
 			answer(map[string]any{"restrictions": map[string]any{"user": none, "group": none}})
 		case r.URL.Path == "/rest/api/3/field":

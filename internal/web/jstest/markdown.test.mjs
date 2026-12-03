@@ -41,7 +41,7 @@ function validBlock(b) {
   const textKinds = ["paragraph", "heading", "bullet", "ordered", "quote", "code", "task", "panel"];
   const kinds = [...textKinds, "table", "divider"];
   if (!kinds.includes(b.kind)) return `kind ${b.kind}`;
-  const allowed = new Set(["kind", "text", "marks", "level", "checked", "tone"]);
+  const allowed = new Set(["kind", "text", "marks", "level", "checked", "tone", "indent"]);
   for (const k of Object.keys(b)) if (!allowed.has(k)) return `field ${k}`;
   if (b.kind === "divider" && (b.text || b.marks)) return "divider with text";
   if (b.kind === "table") {
@@ -51,6 +51,7 @@ function validBlock(b) {
   }
   if ((b.level !== undefined) !== (b.kind === "heading") || (b.level !== undefined && (b.level < 1 || b.level > 3))) return "level";
   if (b.checked !== undefined && (b.kind !== "task" || b.checked !== true)) return "checked";
+  if (b.indent !== undefined && (!["bullet", "ordered", "task"].includes(b.kind) || b.indent < 1 || b.indent > 5)) return "indent";
   if ((b.kind === "panel") !== ["info", "note", "warning", "tip", "error"].includes(b.tone)) return "tone";
   if (b.marks && ["code", "divider"].includes(b.kind)) return "marks on " + b.kind;
   if (b.kind === "table") {
@@ -97,10 +98,15 @@ test("3 paragraphs, blank lines and line breaks", () => {
   assert.deepEqual(blocks("Windows\r\nlines\r\n\r\nend"), [p("Windows lines"), p("end")]);
 });
 
-test("4 bulleted lists, nested ones flattened", () => {
+test("4 bulleted lists, nested ones a level below", () => {
   assert.deepEqual(blocks("- a\n* b\n+ c"), ["a", "b", "c"].map((text) => ({ kind: "bullet", text })));
-  assert.deepEqual(blocks("- a\n  - b\n    - c\n- d").map((b) => [b.kind, b.text]), [["bullet", "a"], ["bullet", "b"], ["bullet", "c"], ["bullet", "d"]]);
-  assert.deepEqual(blocks("1. a\n   - b\n2. c").map((b) => [b.kind, b.text]), [["ordered", "a"], ["bullet", "b"], ["ordered", "c"]]);
+  assert.deepEqual(blocks("- a\n  - b\n    - c\n- d"),
+    [{ kind: "bullet", text: "a" }, { kind: "bullet", indent: 1, text: "b" }, { kind: "bullet", indent: 2, text: "c" }, { kind: "bullet", text: "d" }]);
+  assert.deepEqual(blocks("1. a\n   - b\n     - [x] c\n2. d"),
+    [{ kind: "ordered", text: "a" }, { kind: "bullet", indent: 1, text: "b" }, { kind: "task", checked: true, indent: 2, text: "c" }, { kind: "ordered", text: "d" }]);
+  // Deeper than the model holds, items stay at its deepest level.
+  const deep = blocks(Array.from({ length: 8 }, (_, i) => "  ".repeat(i) + "- l" + i).join("\n"));
+  assert.deepEqual(deep.map((b) => b.indent || 0), [0, 1, 2, 3, 4, 5, 5, 5]);
   assert.deepEqual(blocks("- item\n\n  more of the item\n- next").map((b) => [b.kind, b.text]),
     [["bullet", "item"], ["paragraph", "more of the item"], ["bullet", "next"]]);
   assert.deepEqual(blocks("- lazy\ncontinuation"), [{ kind: "bullet", text: "lazy continuation" }]);

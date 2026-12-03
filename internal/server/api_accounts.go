@@ -18,16 +18,16 @@ import (
 func accountRoutes(d Deps) []Route {
 	h := authHandlers{d: d}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/signup", Summary: "Whether one may ask for an account at the sign-in page", Access: Public, Handler: http.HandlerFunc(h.signupOpen)},
-		{Method: http.MethodPost, Pattern: "/api/signup", Summary: "Ask for an account: username, password, mail address and a note; an administrator decides", Access: Public, Handler: http.HandlerFunc(h.signup)},
-		{Method: http.MethodGet, Pattern: "/api/account-requests", Summary: "The account requests waiting for a decision (administrators)", Handler: http.HandlerFunc(h.listRequests)},
-		{Method: http.MethodPost, Pattern: "/api/account-requests/{id}/approve", Summary: "Approve an account request: the account is created (administrators)", Handler: http.HandlerFunc(h.approveRequest)},
+		{Method: http.MethodGet, Pattern: "/api/signup", Summary: "Whether one may ask for an account at the sign-in page", Access: Public, Handler: http.HandlerFunc(h.signupOpen), Response: map[string]bool{}},
+		{Method: http.MethodPost, Pattern: "/api/signup", Summary: "Ask for an account: username, password, mail address and a note; an administrator decides. The answer is the same whether the username is free or taken; a request for a taken username is not kept", Access: Public, Handler: http.HandlerFunc(h.signup), Response: map[string]string{}, Request: signupRequest{}},
+		{Method: http.MethodGet, Pattern: "/api/account-requests", Summary: "The account requests waiting for a decision (administrators)", Handler: http.HandlerFunc(h.listRequests), Response: listRequestsAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/account-requests/{id}/approve", Summary: "Approve an account request: the account is created (administrators)", Handler: http.HandlerFunc(h.approveRequest), Response: map[string]userJSON{}},
 		{Method: http.MethodDelete, Pattern: "/api/account-requests/{id}", Summary: "Reject an account request (administrators)", Handler: http.HandlerFunc(h.rejectRequest)},
-		{Method: http.MethodGet, Pattern: "/api/settings/access", Summary: "How people come to an account (administrators)", Handler: http.HandlerFunc(h.getAccess)},
-		{Method: http.MethodPut, Pattern: "/api/settings/access", Summary: "Allow or stop account requests at the sign-in page (administrators)", Handler: http.HandlerFunc(h.setAccess)},
-		{Method: http.MethodGet, Pattern: "/api/me/contacts", Summary: "One's own channels for messages: mail, Slack, Teams, webhook; empty is not available", Handler: http.HandlerFunc(h.myContacts)},
-		{Method: http.MethodPut, Pattern: "/api/me/contacts", Summary: "Set one's own channels for messages", Handler: http.HandlerFunc(h.setMyContacts)},
-		{Method: http.MethodPut, Pattern: "/api/users/{id}/email", Summary: "Set an account's mail address (administrators)", Handler: http.HandlerFunc(h.setUserEmail)},
+		{Method: http.MethodGet, Pattern: "/api/settings/access", Summary: "How people come to an account (administrators)", Handler: http.HandlerFunc(h.getAccess), Response: site.Access{}},
+		{Method: http.MethodPut, Pattern: "/api/settings/access", Summary: "Allow or stop account requests at the sign-in page and requests for a room (ADR-0286); a field left out keeps its value (administrators)", Handler: http.HandlerFunc(h.setAccess), Response: site.Access{}, Request: site.Access{}},
+		{Method: http.MethodGet, Pattern: "/api/me/contacts", Summary: "One's own channels for messages: mail, Slack, Teams, webhook; empty is not available", Handler: http.HandlerFunc(h.myContacts), Response: contactsJSON{}},
+		{Method: http.MethodPut, Pattern: "/api/me/contacts", Summary: "Set one's own channels for messages", Handler: http.HandlerFunc(h.setMyContacts), Response: contactsJSON{}, Request: setMyContactsRequest{}},
+		{Method: http.MethodPut, Pattern: "/api/users/{id}/email", Summary: "Set an account's mail address (administrators)", Handler: http.HandlerFunc(h.setUserEmail), Request: setUserEmailRequest{}},
 	}
 }
 
@@ -64,12 +64,7 @@ func (h authHandlers) signup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "account requests are not accepted here; ask an administrator")
 		return
 	}
-	var req struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-		Email    string `json:"email"`
-		Reason   string `json:"reason"`
-	}
+	var req signupRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return
@@ -87,7 +82,12 @@ func (h authHandlers) signup(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, auth.ErrInvalid):
 		writeError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, auth.ErrExists):
-		writeError(w, http.StatusConflict, "username taken")
+		// The answer is that of a request recorded, so that asking tells
+		// nobody which usernames exist
+		// (ADR-0278). No
+		// request is kept; the audit trail says what was asked.
+		h.record(audit.Entry{Event: audit.AccountRequested, Addr: addr, Detail: map[string]string{"username": req.Username, "outcome": "username taken, nothing recorded"}})
+		writeJSON(w, http.StatusAccepted, map[string]string{"status": "pending"})
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "request not recorded")
 	default:
@@ -160,7 +160,9 @@ func (h authHandlers) setAccess(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var a site.Access
+	// A field left out keeps its value: the settings grew a field, and a
+	// client that sends one does not turn the other off.
+	a := h.d.DB.Site.Access()
 	if err := readJSON(w, r, &a); err != nil {
 		badRequest(w, err)
 		return
@@ -169,7 +171,7 @@ func (h authHandlers) setAccess(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "setting not saved")
 		return
 	}
-	h.record(audit.Entry{Event: audit.AccessChanged, Actor: actor, Addr: clientAddr(r), Detail: map[string]string{"accountRequests": strconv.FormatBool(a.AccountRequests)}})
+	h.record(audit.Entry{Event: audit.AccessChanged, Actor: actor, Addr: clientAddr(r), Detail: map[string]string{"accountRequests": strconv.FormatBool(a.AccountRequests), "spaceRequests": strconv.FormatBool(a.SpaceRequests)}})
 	writeJSON(w, http.StatusOK, a)
 }
 
@@ -197,10 +199,24 @@ func (h authHandlers) myContacts(w http.ResponseWriter, r *http.Request) {
 func (h authHandlers) setMyContacts(w http.ResponseWriter, r *http.Request) {
 	p, _ := PrincipalFrom(r.Context())
 	actor := string(p.User)
-	var c auth.Contacts
-	if err := readJSON(w, r, &c); err != nil {
+	var req setMyContactsRequest
+	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return
+	}
+	c := req.Contacts
+	// A password reset is sent to the account's mail address: whoever
+	// may change the address may take the account. So a change of it is
+	// asked of the person, as a change of how the account is reached.
+	if strings.TrimSpace(c.Email) != h.d.DB.Accounts.Contacts(p.User).Email {
+		if p.Via != "session" {
+			writeError(w, http.StatusForbidden, "changing the mail address needs a signed-in browser, not a token")
+			return
+		}
+		if reason := confirmAgain(w, r, h.d.DB.Accounts, p, req.Password); reason != "" {
+			h.record(audit.Entry{Event: audit.ContactsRefused, Actor: actor, Addr: clientAddr(r), Subject: actor, Detail: map[string]string{"reason": reason}})
+			return
+		}
 	}
 	switch err := h.d.DB.Accounts.SetContacts(p.User, c); {
 	case errors.Is(err, auth.ErrInvalid):
@@ -221,9 +237,7 @@ func (h authHandlers) setUserEmail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req struct {
-		Email string `json:"email"`
-	}
+	var req setUserEmailRequest
 	if err := readJSON(w, r, &req); err != nil {
 		badRequest(w, err)
 		return

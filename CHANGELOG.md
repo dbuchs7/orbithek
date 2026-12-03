@@ -1,0 +1,98 @@
+# Changelog
+
+What changed in Orbithek from release to release, for the people who use it and the people who run it.
+The newest release is first. Each entry names its pull request; the decision records ([`docs/adr/`](docs/adr/README.md)) say why.
+How this file is kept is recorded in ADR-0269.
+
+Releases before 0.21.7 are described on the project's [release pages](https://github.com/dbuchs7/orbithek/releases).
+
+## Unreleased
+
+### Security
+
+- Asking for an account is answered the same whether the username is free or in use, so the sign-in page tells nobody who has an account; a request for a username in use is not kept and is noted in the audit trail. **API:** `POST /api/signup` no longer answers 409 (ADR-0278).
+- An SVG uploaded as a logo, a start picture or a room's icon must be a drawing: one with a script, an event handler, foreign content, a document type, a reference to something outside itself, a root outside the SVG namespace or an element of HTML is refused. Pictures already stored are served in a sandbox as before.
+- An import from Jira leaves out a comment the source shows only to a role or a group, and an internal note of a service project, and names it in its report; before, such a comment arrived as one every reader of the item reads (ADR-0023, ADR-0280).
+- An import from Jira leaves out an issue under a security level of the source and names it in its report; before, it arrived as an item everyone who reads the space reads (ADR-0023, ADR-0280).
+- An import takes for a comment of the source only one it wrote itself, so a comment a person wrote cannot be overwritten by a later run; and the history file of an issue tells the values of status, assignee and the like, of other fields only that they changed (ADR-0023, ADR-0280).
+
+### Added
+
+- An item changes its type and stays the item: **Change type…** on its page, `PUT /api/items/{ref}/type` and the MCP tools `plan_type_change` and `change_type` (ADR-0267, #454). A change is refused when the new type's workflow lacks the item's state (ADR-0273).
+- The album shows a picture larger while the mouse rests on it (#455).
+- A person puts their rooms in an order of their own, by dragging a tile or with Ctrl+Shift and an arrow key; it is kept with the account (ADR-0268, #456). **Arrange** shows arrows that move a room on a touch screen, and **Reset order** goes back to the order the rooms come in (ADR-0277).
+- The trash keeps items for a period administrators set, off until they do: overdue items are removed for good every night; a room's trash says until when each entry is kept (ADR-0270).
+- A room's administrators set how long its own trash keeps items — as the site does, for a period of its own, or until someone deletes them — and an entry is marked in its last days, with a notice on the room's page. **API:** `GET` and `PUT /api/spaces/{space}/trash/retention`; entries of `GET /api/spaces/{space}/trash` carry `until` and `soon` (ADR-0276).
+- A list holds lists: Tab and Shift+Tab move a list item or a task a level, up to six; Markdown, imported pages and the PDF, Word and Markdown exports keep the levels. **API:** a list item or a task may carry `indent` (ADR-0271).
+- A master key protects the keys at rest: with `OT_MASTER_KEY` or `OT_MASTER_KEY_FILE` every item's key is stored encrypted, and the data directory does not open without it; `orbithek master-key` makes one (ADR-0272). A backup made by the server is read with its passphrase alone, also under a master key (ADR-0274).
+- An import from Jira or Confluence brings what was said and attached: comments become comments that name their author and time in the source, attachments become files of the item, and the source's history — an issue's changelog, a page's versions — a text file beside them. A run again brings only what is new (ADR-0023, ADR-0280).
+- **API:** the description at `/api/openapi.json` says what nearly every route takes and answers — 260 routes name their answer and 116 their request, where 15 did (ADR-0282). No route answers differently.
+- People who may not create rooms ask an administrator for one: **Ask for a room** on the overview of rooms, with a proposed key, a name and a purpose; administrators approve under Administration → Rooms, which creates the room and makes the requester its room administrator, or reject with a reason, and allow requests beside the account requests (ADR-0286). Deleting an account withdraws its waiting requests. **API:** `/api/space-requests` asks, lists, approves, rejects and withdraws; `PUT /api/settings/access` keeps a field left out; `/api/me` carries `spaceRequests` and `spaceRequestsOpen`; MCP `request_space` and `list_space_requests`. **Operators:** `OT_BUDGET_SPACE_REQUESTS` (100) and `OT_BUDGET_SPACE_REQUESTS_PER_ACCOUNT` (3) bound the waiting requests; the event log's format is version 77.
+- **Share** on an item's page shows its link to pass on by chat or e-mail: copied with one press, sent in a new mail, or handed to the device's sharing. The link opens the item only for those who may read it, and an item's link now survives signing in with single sign-on (ADR-0287).
+- The requester of a room is told of the decision: an approval or a rejection appears among their notifications, linking the room or their requests, and reaches their channels through the digest; who decided is not named (ADR-0286, ADR-0289).
+- The administrators are told of a new request for a room: it appears among their notifications with the requester, the key and the name, linking the administration, and reaches their channels through the digest (ADR-0286, ADR-0290).
+
+### Changed
+
+- The history names each change in the reader's language, in the list and in its filter.
+- **+ New** is offered to administrators and to whoever edits some room; a person who may create nowhere is no longer led to a form that cannot be sent.
+- README, the security policy and the agents' guide say what the project is now: in beta — usable, while interfaces and formats may still change between releases; fixes go out with the next release.
+- Closing a dialog returns the focus to where it was, in every dialog of the app (ADR-0281).
+- The server starts faster with a long history: the log is decoded on every core — in a measurement with 100,000 events about a third less on four cores (ADR-0283).
+- On a phone and a tablet, what is pressed is at least 44 pixels high, a field no longer makes the browser zoom in, the form above a kanban and the album's export menu stay on the screen, and dialogs fit between the browser's bars (ADR-0284).
+
+### Fixed
+
+- An import run again no longer writes an unchanged issue with a date and time field a second time.
+- A view opened by a link starts at the top of the page; before, an item opened from a scrolled start page or list started as far down, without its title and buttons. Back and Forward return to where one was, and editing, the item beside and changes on a page leave it where it is (ADR-0288).
+- Back and Forward also return to where one was in planning, on boards, in the calendar, the label map and the PDF reader, and after connecting an engine or an identity, in browsers without the Navigation API: these views no longer drop the mark of their history entry when they rewrite their address (ADR-0288).
+- The manual's pictures of a page and of the planning view show them from their top: the page with its title, its key, type and state and the buttons above its text, the planning view with its heading; before, they started further down. The picture of a process engine's settings shows them whole, no longer covered at their top by the top bar.
+
+### Removed
+
+- The shop is gone from Orbithek: the module **Shop** and its tile on the start page, ordering, orders and approvals of a process engine, maintaining a catalogue as `shop-catalogue` and `shop-product` items and publishing it, the field of an order form that searches a directory, and **Set up the types** on an engine's page (ADR-0285). The shop is Atlas's again, and Atlas reads the texts of its products from Orbithek's pages, as before. Items of the two types and their types stay as they are and may change their type now; a connection made for an engine's shop goes on working for its tasks. **API:** the routes under `/api/engines/{id}/shop/`, `/api/items/{ref}/shop/document`, `/api/items/{ref}/shop/publish` and `/api/shop/types` and the parameter `shop=1` of `/api/engines/{id}/connect` are gone.
+
+## 0.21.7 — 2026-11-28
+
+### Security
+
+- A sign-in attempt is counted before its password is checked, so parallel attempts no longer pass the limit; wrong current passwords count too (#442).
+- A suspended account's calendar feed and live streams end (#443).
+- Connectors, Git files and process engines connect only to the addresses that were checked (#444).
+- What one may not read answers as what is not there, in keys, trees and queries (#445).
+- A change made with a session is taken only from the server's own pages (#446).
+- Making a token and changing the mail address ask for the password again. **API:** `POST /api/tokens` needs a session and the password; a token no longer makes a token (#447).
+- A room's own types cannot take the names the server defines types under (#448).
+- Reading a calendar with recurring events and converting deeply nested Markdown are bounded (#449).
+- A connector's credential goes only to its saved source; what an administrator has the server try is in the audit trail (#450).
+- Smaller hardenings of address checks, MCP path arguments and sign-ins in progress (#451).
+
+### Added
+
+- A room's trash lists what was moved there, so it is found again (ADR-0021, #426).
+- Search compares a letter with a diacritic as the letter without it (ADR-0265, #430).
+- A process is placed on a live whiteboard; `/metrics` counts live whiteboards (#437).
+- An item is shown where it is made, and a signing key is replaced, from the UI (#438).
+- Who holds a process engine's task is a user field of its item (#439).
+- The API's description holds request and response schemas, derived from the handlers' types (#440).
+- The shop shows what an order's position waits for, withdraws one position and shows a catalogue's logo (#441).
+- The browser's tab is named by the view and the instance (ADR-0266, #452).
+
+### Changed
+
+- A failed request is worded for the reader: the kind of failure in their language, people by name (ADR-0017, #427).
+- Taking back a system role, a group membership or an assistant's approval asks first (#428).
+- What the caller may not do is not offered: copying, commenting on a passage, a new task, importing notes (#429).
+- Questions are asked in the app's own dialogs; their buttons say what they do and mark what cannot be undone (#432, #433).
+- What is typed is kept when a page is drawn again; a status message comes into sight (#434).
+- One action has one name: sign in, assign to me, move to trash, one Cancel (#435).
+- Dates, loading and saving are written the same way in every view (#436).
+
+### Fixed
+
+- A password change for an account deleted meanwhile no longer stops the server from starting (#420).
+- Copying or restoring an item leaves behind slides no text shows; a kept slide is told from its folder's picture by its file (ADR-0260, #421, #422).
+- A far offset in the album, a reset link for a suspended account, and a reset link that vanished (#423).
+- The editor sends what was typed last when it is left; Back after Done does not open it again (#424).
+- A username taken again inherits no mentions; a role granted during a deletion is taken back (#425).
+- A committed binary and seven unused catalogue texts are removed; the Markdown guide is corrected on table cells (#431).

@@ -88,6 +88,11 @@ type Store struct {
 	// nothingNew refuses commands that make something new while it says
 	// so (ADR-0163); commands only, never replay.
 	nothingNew NothingNew
+
+	// spaceRequests are the requests for a room by ID, spaceRequestOrder
+	// their IDs in the order they were made (ADR-0286).
+	spaceRequests     map[ID]*SpaceRequest
+	spaceRequestOrder []ID
 }
 
 // Journal makes batches of events durable. Append returns only after the
@@ -973,6 +978,8 @@ func (s *Store) apply(e Event) {
 		it.Title = e.Title
 		it.Version++
 		touch(it.ID)
+	case ItemRetyped:
+		s.applyRetyped(e, touch)
 	case TemplateSet:
 		it := s.items[e.Item]
 		it.Template = e.Template.clone()
@@ -1078,6 +1085,8 @@ func (s *Store) apply(e Event) {
 		s.applyItemOrder(e, touch)
 	case SpaceTrashed, SpaceRestored, SpacePurged, SpaceRenamed:
 		s.applySpace(e, touch)
+	case SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn:
+		s.applySpaceRequest(e)
 	case SecretSet, SecretRemoved, SecretRequested, SecretGranted, SecretDeclined, SecretErased:
 		s.applySecret(e)
 		touch(e.Item)
@@ -1666,6 +1675,9 @@ func checkBlock(b Block, self ID) error {
 	}
 	if b.Kind != Heading && b.Kind != TOC && b.Level != 0 || b.Level < 0 || b.Level > 3 {
 		return invalid("level %d: only headings have a level, and a table of contents the deepest level it lists, 1 to 3", b.Level)
+	}
+	if b.Indent != 0 && (b.Kind != BulletItem && b.Kind != OrderedItem && b.Kind != TaskItem || b.Indent < 0 || b.Indent > MaxListIndent) {
+		return invalid("indent %d: only a list item or a task is indented, 1 to %d levels below the first", b.Indent, MaxListIndent)
 	}
 	if b.Depth != 0 && b.Kind != StarmapBlock && (b.Kind != Children || b.Depth != ChildrenAll && (b.Depth < 2 || b.Depth > MaxChildrenDepth)) {
 		return invalid("depth %d: only a list of child pages has a depth, 2 to %d levels or %d for every level; one level is 0, and a starmap the reach of its item's neighbourhood", b.Depth, MaxChildrenDepth, ChildrenAll)

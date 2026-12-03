@@ -139,7 +139,7 @@ func TestLinkRefusals(t *testing.T) {
 	refused(getWith(h, "/api/oidc/callback?error=access_denied&state="+state, ck), "provider", "provider refusal")
 
 	// An API token does not link: linking needs a signed-in browser.
-	tok := admin.expect("POST", "/api/tokens", `{"name":"agent","scope":"full","days":1}`, http.StatusCreated)["secret"].(string)
+	tok := admin.expect("POST", "/api/tokens", `{"password":"`+adminPassword+`","name":"agent","scope":"full","days":1}`, http.StatusCreated)["secret"].(string)
 	(&client{t: t, h: h, bearer: tok}).expect("POST", "/api/me/identities/sso", pass, http.StatusForbidden)
 
 	n := 0

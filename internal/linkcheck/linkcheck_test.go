@@ -20,6 +20,17 @@ func TestPublicAddresses(t *testing.T) {
 		"127.0.0.1": false, "::1": false, "10.1.2.3": false, "172.16.0.1": false, "192.168.1.10": false,
 		"169.254.169.254": false, "100.64.0.1": false, "0.0.0.0": false, "224.0.0.1": false,
 		"fd00::1": false, "fe80::1": false, "::ffff:192.168.1.1": false, "255.255.255.255": false,
+		// Set aside for a special use, though global unicast by their bits.
+		"0.1.2.3": false, "192.0.0.8": false, "192.0.2.1": false, "198.18.0.1": false, "198.19.255.254": false,
+		"198.51.100.1": false, "203.0.113.1": false, "240.0.0.1": false, "100::1": false, "2001:db8::1": false, "fec0::1": false,
+		// Beside those ranges, public as before.
+		"198.17.255.255": true, "198.20.0.1": true, "203.0.114.1": true, "192.0.1.1": true, "100.63.255.255": true, "100.128.0.1": true,
+		// An IPv6 address that wraps an IPv4 address is as public as that:
+		// IPv4-compatible, NAT64, local NAT64 and 6to4.
+		"::127.0.0.1": false, "::10.0.0.1": false, "::93.184.216.34": true,
+		"64:ff9b::7f00:1": false, "64:ff9b::a9fe:a9fe": false, "64:ff9b::5db8:d822": true,
+		"64:ff9b:1::c0a8:101": false,
+		"2002:7f00:1::1":      false, "2002:a00:1::1": false, "2002:c0a8:101::": false, "2002:5db8:d822::1": true,
 	} {
 		if got := Public(netip.MustParseAddr(addr)); got != want {
 			t.Errorf("%s: public %v, want %v", addr, got, want)

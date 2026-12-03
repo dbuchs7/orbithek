@@ -74,6 +74,7 @@ Commands:
   import       import spaces from another product (ADR-0023)
   healthcheck  exit 0 if a running server answers its liveness probe
   mcp          serve the MCP tools of a running server on stdin and stdout
+  master-key   print a new master key for the keys file (OT_MASTER_KEY)
   version      print the version
 
 Run "orbithek <command> -h" for the flags of a command.
@@ -103,6 +104,16 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return healthcheck(ctx, args, stderr)
 	case "mcp":
 		return mcpStdio(ctx, args, stdin, stdout, stderr)
+	case "master-key":
+		// A new master key for the keys file, to be kept apart from the
+		// data directory (ADR-0272).
+		k, err := storage.NewMasterKey()
+		if err != nil {
+			fmt.Fprintln(stderr, "master-key:", err)
+			return 1
+		}
+		fmt.Fprintln(stdout, k)
+		return 0
 	case "version":
 		fmt.Fprintln(stdout, buildinfo.Get())
 		return 0
@@ -196,6 +207,14 @@ func serve(ctx context.Context, args []string, stderr io.Writer) int {
 	if rec.Shredded > 0 {
 		log.Info("destroyed leftover item keys", "keys", rec.Shredded)
 	}
+	switch {
+	case rec.MasterKey != "" && rec.Rewrapped > 0:
+		log.Info("the keys file is protected by the master key now", "master", rec.MasterKey, "keys", rec.Rewrapped)
+	case rec.MasterKey != "":
+		log.Info("the keys file is protected by a master key", "master", rec.MasterKey)
+	case rec.Rewrapped > 0:
+		log.Warn("the master key was taken off the keys file: item keys are stored as they are", "keys", rec.Rewrapped)
+	}
 	log.Info("data directory open", "dir", *dataDir, "events", rec.Events)
 
 	if err := ensureAdmin(db, log); err != nil {
@@ -207,6 +226,7 @@ func serve(ctx context.Context, args []string, stderr io.Writer) int {
 	defer ticker.Stop()
 	go expireAudit(ctx, db, log, ticker.C)
 	go cleanAlbum(ctx, db, log, dailyAt(ctx, albumCleanHour, time.Now))
+	go emptyTrash(ctx, db, log, dailyAt(ctx, trashEmptyHour, time.Now))
 
 	proxies, err := server.ParseTrustedProxies(os.Getenv("OT_TRUSTED_PROXIES"))
 	if err != nil {
@@ -634,6 +654,30 @@ func cleanAlbum(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-ch
 				log.Error("older versions of pictures not cleaned up", "err", err)
 			case len(done) > 0:
 				log.Info("cleaned up older versions of pictures", "pictures", len(done))
+			}
+		}
+	}
+}
+
+// trashEmptyHour is the hour of the server's local time at which overdue
+// items of the trash are removed, an hour after the album's clean-up.
+const trashEmptyHour = albumCleanHour + 1
+
+// emptyTrash removes for good, once a day at trashEmptyHour while the
+// trash's retention period is automatic, what has lain in the trash
+// longer than the period (ADR-0270).
+func emptyTrash(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-chan time.Time) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-tick:
+			entries, items, err := server.EmptyTrash(db, item.TrashActor, now, false)
+			switch {
+			case err != nil:
+				log.Error("overdue items of the trash not removed", "err", err)
+			case entries > 0:
+				log.Info("removed overdue items of the trash", "entries", entries, "items", items)
 			}
 		}
 	}

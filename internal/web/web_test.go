@@ -82,6 +82,71 @@ func TestNoMarkupFromStrings(t *testing.T) {
 	}
 }
 
+// TestTheUIAsksInItsOwnDialogs: the UI asks, has a line typed and says what
+// needs no answer through assets/dialogs.js, never through the browser's
+// confirm, prompt and alert, which block the page, look as the browser
+// pleases and differ from every other dialog of the app.
+func TestTheUIAsksInItsOwnDialogs(t *testing.T) {
+	native := regexp.MustCompile(`(^|[^A-Za-z0-9_$.])(confirm|prompt|alert)\(`)
+	err := fs.WalkDir(FS(), ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".js") || strings.HasPrefix(path, "vendor/") || strings.HasPrefix(path, "assets/locales/") {
+			return err
+		}
+		data, err := fs.ReadFile(FS(), path)
+		if err != nil {
+			return err
+		}
+		for i, line := range strings.Split(string(data), "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "//") {
+				continue
+			}
+			if m := native.FindStringSubmatch(line); m != nil {
+				t.Errorf("%s:%d calls the browser's %s(); use askConfirm, askText or tell of assets/dialogs.js", path, i+1, m[2])
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestReplacedAddressesKeepTheirHistoryEntry: a view that rewrites its
+// address with history.replaceState passes history.state on, never null.
+// Where the Navigation API is missing, the state carries the mark that
+// names the history entry, by which Back and Forward return to where the
+// view was left (ADR-0288); a null state drops it, and the view starts at
+// the top instead. Signing in starts a new entry on purpose.
+func TestReplacedAddressesKeepTheirHistoryEntry(t *testing.T) {
+	fresh := map[string]string{
+		`assets/app.js history.replaceState(null, "", "/#/");`: "signing in starts at the start page in an entry of its own",
+	}
+	dropped := regexp.MustCompile(`replaceState\(\s*null\b`)
+	err := fs.WalkDir(FS(), ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".js") || strings.HasPrefix(path, "vendor/") {
+			return err
+		}
+		data, err := fs.ReadFile(FS(), path)
+		if err != nil {
+			return err
+		}
+		for i, line := range strings.Split(string(data), "\n") {
+			code := strings.TrimSpace(line)
+			if strings.HasPrefix(code, "//") || !dropped.MatchString(code) {
+				continue
+			}
+			if _, ok := fresh[path+" "+code]; ok {
+				continue
+			}
+			t.Errorf("%s:%d replaces the address with a null state, which drops the history entry's mark; pass history.state", path, i+1)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestPalettesAreCredited: every palette of the drawing editor (ADR-0117)
 // is a library of named shapes, and its license file names where it comes
 // from and carries the MIT license it is published under.

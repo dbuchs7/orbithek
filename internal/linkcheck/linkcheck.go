@@ -129,16 +129,67 @@ func Transport(allowed func(netip.Addr) bool, timeout time.Duration) *http.Trans
 }
 
 // Public reports whether an address is on the public internet: not
-// loopback, private, link-local, shared (100.64/10), multicast or
-// unspecified.
+// loopback, private, link-local, shared (100.64/10), multicast,
+// unspecified or set aside for a special use, and not an IPv6 address that
+// only wraps an IPv4 address which is none of these.
 func Public(a netip.Addr) bool {
 	a = a.Unmap()
-	if !a.IsGlobalUnicast() || a.IsPrivate() {
+	if !a.IsValid() || !a.IsGlobalUnicast() || a.IsPrivate() {
 		return false
 	}
-	shared := netip.MustParsePrefix("100.64.0.0/10")
-	broadcast := netip.MustParseAddr("255.255.255.255")
-	return !shared.Contains(a) && a != broadcast
+	for _, p := range special {
+		if p.Contains(a) {
+			return false
+		}
+	}
+	// An address that carries an IPv4 address inside it reaches that
+	// address through a translator or a tunnel: it is as public as what
+	// it carries.
+	b := a.As16()
+	for _, w := range wraps {
+		if w.prefix.Contains(a) {
+			return Public(netip.AddrFrom4([4]byte(b[w.at : w.at+4])))
+		}
+	}
+	return true
+}
+
+// special are the ranges that are global unicast by their bits and yet
+// not places on the public internet (the IANA special-purpose registries
+// of IPv4 and IPv6).
+var special = prefixes(
+	"0.0.0.0/8",       // this network
+	"100.64.0.0/10",   // shared address space, carrier-grade NAT
+	"192.0.0.0/24",    // IETF protocol assignments
+	"192.0.2.0/24",    // documentation
+	"198.18.0.0/15",   // benchmarking between networks
+	"198.51.100.0/24", // documentation
+	"203.0.113.0/24",  // documentation
+	"240.0.0.0/4",     // reserved, the broadcast address among it
+	"100::/64",        // discard only
+	"2001:db8::/32",   // documentation
+	"fec0::/10",       // site-local, deprecated
+)
+
+// wraps are the IPv6 ranges whose addresses hold an IPv4 address, and at
+// which byte: IPv4-compatible (::/96), NAT64 (64:ff9b::/96 and the local
+// 64:ff9b:1::/48, its last four bytes) and 6to4 (2002::/16).
+var wraps = []struct {
+	prefix netip.Prefix
+	at     int
+}{
+	{netip.MustParsePrefix("::/96"), 12},
+	{netip.MustParsePrefix("64:ff9b::/96"), 12},
+	{netip.MustParsePrefix("64:ff9b:1::/48"), 12},
+	{netip.MustParsePrefix("2002::/16"), 2},
+}
+
+func prefixes(list ...string) []netip.Prefix {
+	out := make([]netip.Prefix, len(list))
+	for i, p := range list {
+		out[i] = netip.MustParsePrefix(p)
+	}
+	return out
 }
 
 // Check checks one link: a HEAD request, and a GET where the server does

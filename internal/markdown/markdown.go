@@ -96,6 +96,7 @@ func Convert(src []byte, s Source) Doc {
 	}
 	src = bytes.ToValidUTF8(src, []byte("�"))
 	body, title := frontMatter(src)
+	body = shallow(body)
 	c := converter{src: body, s: s}
 	root := newParser().Parse(text.NewReader(body))
 	c.blocks(root, item.Paragraph, "")
@@ -112,6 +113,88 @@ func Convert(src []byte, s Source) Doc {
 	}
 	d.Title = oneLine(d.Title)
 	return d
+}
+
+// maxNesting is how deep a file's quotes and lists may nest. The blocks of
+// a text nest a few levels at most, and reading a file costs with the
+// square of its depth: some thousand levels, a few kilobytes, would keep
+// the server busy for seconds, a megabyte of them for minutes. What nests
+// deeper is read as nesting maxNesting deep.
+const maxNesting = 32
+
+// shallow keeps a file's nesting to maxNesting: in each line, the marks
+// that open a quote or a list item and the indentation that stand before
+// its text are cut down to what that depth takes. Marks beyond it are
+// left out and their text stays; a line of a code block indented deeper
+// loses the rest of its indentation. A file that nests no deeper is
+// returned as it is.
+func shallow(src []byte) []byte {
+	deep := false
+	for line := range bytes.Lines(src) {
+		if _, cut := prefix(nil, line); cut {
+			deep = true
+			break
+		}
+	}
+	if !deep {
+		return src
+	}
+	out := make([]byte, 0, len(src))
+	for line := range bytes.Lines(src) {
+		out, _ = prefix(out, line)
+	}
+	return out
+}
+
+// prefix appends a line to out with its nesting kept to maxNesting, and
+// reports whether anything was left out. Before a line's text stand, in
+// any order, white space, quote marks (>), and the marks of list items: a
+// bullet (-, + or *) or a number of up to nine digits with a . or ),
+// each followed by white space.
+func prefix(out, line []byte) ([]byte, bool) {
+	const widest = 4 * maxNesting // the columns maxNesting levels of a list take
+	marks, columns, cut := 0, 0, false
+	space := func(at int) bool { return at < len(line) && (line[at] == ' ' || line[at] == '\t') }
+	i := 0
+scan:
+	for i < len(line) {
+		n := 0 // the length of the mark at i, if one stands there
+		switch b := line[i]; {
+		case b == ' ' || b == '\t':
+			if b == '\t' {
+				columns += 3
+			}
+			if columns++; columns <= widest {
+				out = append(out, b)
+			} else {
+				cut = true
+			}
+			i++
+			continue
+		case b == '>':
+			n = 1
+		case (b == '-' || b == '+' || b == '*') && space(i+1):
+			n = 1
+		case b >= '0' && b <= '9':
+			k := i
+			for k < len(line) && k-i < 9 && line[k] >= '0' && line[k] <= '9' {
+				k++
+			}
+			if k < len(line) && (line[k] == '.' || line[k] == ')') && space(k+1) {
+				n = k + 1 - i
+			}
+		}
+		if n == 0 {
+			break scan
+		}
+		if marks++; marks <= maxNesting {
+			out = append(out, line[i:i+n]...)
+		} else {
+			cut = true
+		}
+		i += n
+	}
+	return append(out, line[i:]...), cut
 }
 
 // keepSafe keeps the link targets content may hold (ADR-0014).
@@ -175,6 +258,10 @@ type converter struct {
 	pictures []Picture
 	// firstH1 is whether the first block written is a heading of level 1.
 	firstH1 bool
+	// lists is how many lists are open around the block being converted:
+	// an item of a list inside an item stands a level below it
+	// (ADR-0271).
+	lists int
 }
 
 // blocks converts the block children of n. kind is the kind a paragraph
@@ -236,12 +323,16 @@ func (c *converter) block(n ast.Node, kind item.BlockKind, tone string) {
 	}
 }
 
-// list writes a list's items as flat blocks, as the body model holds
+// list writes a list's items as blocks in a row, as the body model holds
 // lists (ADR-0032): an item's first paragraph is the item, its further
-// blocks follow, and a list inside it continues the flat list. Inside a
-// quote or a panel, an item keeps its marker as text, as pasted Markdown
-// does (ADR-0133).
+// blocks follow, and the items of a list inside it stand a level below
+// (ADR-0271), as deep as the model holds. Inside
+// a quote or a panel, an item keeps its marker as text, as pasted
+// Markdown does (ADR-0133).
 func (c *converter) list(l *ast.List, kind item.BlockKind, tone string) {
+	level := min(c.lists, item.MaxListIndent)
+	c.lists++
+	defer func() { c.lists-- }()
 	itemKind := item.BulletItem
 	if l.IsOrdered() {
 		itemKind = item.OrderedItem
@@ -284,6 +375,9 @@ func (c *converter) list(l *ast.List, kind item.BlockKind, tone string) {
 				}
 				if k == item.Panel {
 					b.Tone = tone
+				}
+				if kind == item.Paragraph {
+					b.Indent = level
 				}
 				if !r.empty() || k == item.TaskItem {
 					c.out = append(c.out, b)

@@ -238,7 +238,23 @@ import (
 //     (ADR-0264).
 //     Versions 1 to 73 are still read; their search fields find every
 //     label and type.
-const CodecVersion = 74
+//   - 75: the kind ItemRetyped and the field fromType: an item changes
+//     its type, the event naming the new type in typeName and
+//     typeVersion, the properties the item holds from then on in props,
+//     sealed content, and its state in to
+//     (ADR-0267).
+//     Versions 1 to 74 are still read; their items keep their types.
+//   - 76: the block field Indent, the level of a list item or a task
+//     below the first level of its list, sealed with the body
+//     (ADR-0271).
+//     Versions 1 to 75 are still read; their lists have one level.
+//   - 77: the kinds SpaceRequested, SpaceRequestApproved,
+//     SpaceRequestRejected and SpaceRequestWithdrawn and the field
+//     request: a request for a room, its proposed key and name in space
+//     and spaceName and its purpose in text, plaintext as an account
+//     request's note is (ADR-0286).
+//     Versions 1 to 76 are still read; they hold no requests.
+const CodecVersion = 77
 
 // Sealer encrypts the content of events with a key per item, so that
 // destroying the key makes the content unrecoverable (crypto-shredding,
@@ -347,6 +363,7 @@ type wireEvent struct {
 	SpaceName    string                `json:"spaceName,omitempty"`
 	TypeName     string                `json:"typeName,omitempty"`
 	TypeVersion  int                   `json:"typeVersion,omitempty"`
+	FromType     string                `json:"fromType,omitempty"`
 	Parent       ID                    `json:"parent,omitempty"`
 	Order        []ID                  `json:"order,omitempty"`
 	Title        string                `json:"title,omitempty"`
@@ -382,6 +399,7 @@ type wireEvent struct {
 	Secret       *Secret               `json:"secret,omitempty"`
 	Task         ID                    `json:"task,omitempty"`
 	Template     *TemplateRef          `json:"template,omitempty"`
+	Request      ID                    `json:"request,omitempty"`
 	Erased       bool                  `json:"erased,omitempty"`
 	// Sealed holds the encrypted content (wireContent) when a Sealer was
 	// used; the plaintext content fields are then empty.
@@ -583,13 +601,13 @@ func toWire(e Event) (wireEvent, error) {
 	w := wireEvent{
 		V: CodecVersion, Seq: e.Seq, At: e.At, Actor: e.Actor, Kind: e.Kind, Item: e.Item, Batch: e.Batch,
 		TypeDef: e.TypeDef, Space: e.Space, SpaceName: e.SpaceName, TypeName: e.TypeName,
-		TypeVersion: e.TypeVersion, Parent: e.Parent, Order: e.Order, Title: e.Title, Field: e.Field,
+		TypeVersion: e.TypeVersion, FromType: e.FromType, Parent: e.Parent, Order: e.Order, Title: e.Title, Field: e.Field,
 		Transition: e.Transition, From: e.From, To: e.To, Body: e.Body, Relation: e.Relation,
 		Members: e.Members, Group: e.Group, Principal: e.Principal, SystemRole: e.SystemRole,
 		Restriction: e.Restriction, Reason: e.Reason, Origin: e.Origin, Key: e.Key, Managed: e.Managed, Linked: e.Linked, LinkedFields: e.LinkedFields,
 		Comment: e.Comment, Text: e.Text, Labels: e.Labels, Attachment: e.Attachment, Erased: e.Erased,
 		Anchor: e.Anchor, Reply: e.Reply, Hold: e.Hold, Outcome: e.Outcome, Kanban: e.Kanban, Secret: e.Secret, Task: e.Task,
-		Template: e.Template,
+		Template: e.Template, Request: e.Request,
 	}
 	if e.Role != 0 {
 		name, ok := roleNames[e.Role]
@@ -623,13 +641,13 @@ func fromWire(w wireEvent) (Event, error) {
 	e := Event{
 		Seq: w.Seq, At: w.At, Actor: w.Actor, Kind: w.Kind, Item: w.Item, Batch: w.Batch,
 		TypeDef: w.TypeDef, Space: w.Space, SpaceName: w.SpaceName, TypeName: w.TypeName,
-		TypeVersion: w.TypeVersion, Parent: w.Parent, Order: w.Order, Title: w.Title, Field: w.Field,
+		TypeVersion: w.TypeVersion, FromType: w.FromType, Parent: w.Parent, Order: w.Order, Title: w.Title, Field: w.Field,
 		Transition: w.Transition, From: w.From, To: w.To, Body: w.Body, Relation: w.Relation,
 		Members: w.Members, Group: w.Group, Principal: w.Principal, SystemRole: w.SystemRole,
 		Restriction: w.Restriction, Reason: w.Reason, Origin: w.Origin, Key: w.Key, Managed: w.Managed, Linked: w.Linked, LinkedFields: w.LinkedFields,
 		Comment: w.Comment, Text: w.Text, Labels: w.Labels, Attachment: w.Attachment, Erased: w.Erased,
 		Anchor: w.Anchor, Reply: w.Reply, Hold: w.Hold, Outcome: w.Outcome, Kanban: w.Kanban, Secret: w.Secret, Task: w.Task,
-		Template: w.Template,
+		Template: w.Template, Request: w.Request,
 	}
 	if w.Role != "" {
 		for r, name := range roleNames {

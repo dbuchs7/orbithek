@@ -203,6 +203,9 @@ type blockJSON struct {
 	// shows: none for one, 2 to 5, or -1 for every level
 	// (ADR-0239).
 	Depth int `json:"depth,omitempty"`
+	// Indent is the level of a list item or a task below the first level
+	// of its list, 1 to 5 (ADR-0271).
+	Indent int `json:"indent,omitempty"`
 	// HideTypes are the types a list of child pages leaves out
 	// (ADR-0240).
 	HideTypes []string `json:"hideTypes,omitempty"`
@@ -245,7 +248,7 @@ type prefillJSON struct {
 func toBlockJSON(b item.Block) blockJSON {
 	j := blockJSON{Kind: b.Kind, Text: b.Text, Level: b.Level, Mentions: b.Mentions, Ref: b.Ref, Checked: b.Checked, Tone: b.Tone, Width: b.Width, Align: b.Align, Engine: b.Engine, Process: b.Process, View: b.View,
 		Form: b.Form, Decision: b.Decision, Application: b.Application, Release: b.Release, Layers: b.Layers, Link: b.Link, Query: b.Query, Secret: b.Secret,
-		Layout: b.Layout, ItemType: b.ItemType, Space: b.Space, Group: b.Group, Columns: b.Columns, Sort: b.Sort, Depth: b.Depth, HideTypes: b.HideTypes,
+		Layout: b.Layout, ItemType: b.ItemType, Space: b.Space, Group: b.Group, Columns: b.Columns, Sort: b.Sort, Depth: b.Depth, Indent: b.Indent, HideTypes: b.HideTypes,
 		Label: b.Label, Search: b.Search, HideKinds: b.HideKinds, Files: b.Files, Scope: b.Scope}
 	for _, m := range b.Marks {
 		j.Marks = append(j.Marks, markJSON{Type: m.Type, Start: m.Start, End: m.End, Href: m.Href, Ref: m.Ref, Value: m.Value})
@@ -281,7 +284,7 @@ func toDoc(blocks []blockJSON, kept func(text string) bool) (item.Doc, error) {
 		}
 		blk := item.Block{Kind: b.Kind, Text: b.Text, Level: b.Level, Mentions: b.Mentions, Ref: b.Ref, Checked: b.Checked, Tone: b.Tone, Width: b.Width, Align: b.Align, Engine: b.Engine, Process: b.Process, View: b.View,
 			Form: b.Form, Decision: b.Decision, Application: b.Application, Release: b.Release, Link: b.Link, Query: b.Query, Secret: b.Secret,
-			Layout: b.Layout, ItemType: b.ItemType, Space: b.Space, Group: b.Group, Sort: b.Sort, Depth: b.Depth,
+			Layout: b.Layout, ItemType: b.ItemType, Space: b.Space, Group: b.Group, Sort: b.Sort, Depth: b.Depth, Indent: b.Indent,
 			Label: b.Label, Search: b.Search, Files: b.Files, Scope: b.Scope}
 		if len(b.HideKinds) > 0 {
 			// Named once each, in their order; an empty list hides
@@ -583,9 +586,16 @@ type eventJSON struct {
 	Comment item.ID `json:"comment,omitempty"`
 	// Labels are the item's labels after a LabelsSet (ADR-0044).
 	Labels []string `json:"labels,omitempty"`
+	// Type and FromType are the type an item changed to and the one it
+	// was of (ItemRetyped, ADR-0267).
+	Type     string `json:"type,omitempty"`
+	FromType string `json:"fromType,omitempty"`
 }
 
 func toEventJSON(e item.Event) eventJSON {
+	if e.Kind == item.ItemRetyped {
+		return eventJSON{Seq: e.Seq, At: e.At, Actor: e.Actor, Kind: e.Kind, Item: e.Item, Erased: e.Erased, Type: e.TypeName, FromType: e.FromType, To: e.To}
+	}
 	return eventJSON{Seq: e.Seq, At: e.At, Actor: e.Actor, Kind: e.Kind, Item: e.Item, Erased: e.Erased,
 		Title: e.Title, Field: e.Field, Value: e.Value, Transition: e.Transition, From: e.From, To: e.To,
 		Space: e.Space, Parent: e.Parent, Reason: e.Reason, Comment: e.Comment, Labels: e.Labels}

@@ -188,8 +188,9 @@ func (x *Session) AdministersASpace() bool {
 }
 
 // RevokeAll takes back, in one batch, every role a principal was granted
-// in a space, every group it belongs to and every system role it holds, as
-// when its account is deleted
+// in a space, every group it belongs to and every system role it holds,
+// and withdraws its waiting requests for a room, as when its account is
+// deleted
 // (ADR-0262). The last administrator
 // keeps the role; then nothing is taken back.
 func (s *Store) RevokeAll(actor, principal string) error {
@@ -213,6 +214,8 @@ func (s *Store) RevokeAll(actor, principal string) error {
 		}
 		events = append(events, Event{Kind: SystemRoleRevoked, Principal: principal, SystemRole: role})
 	}
+	// Its waiting requests for a room end with it (ADR-0286).
+	events = append(events, s.withdrawSpaceRequestsOf(principal)...)
 	if len(events) == 0 {
 		return nil
 	}

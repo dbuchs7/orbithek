@@ -15,7 +15,7 @@ import (
 
 // readToken gives a client of c's account that holds a token of scope read.
 func readToken(c *client) *client {
-	tok := c.expect("POST", "/api/tokens", `{"name":"catalogue","scope":"read","days":1}`, http.StatusCreated)
+	tok := c.expect("POST", "/api/tokens", `{"password":"`+c.password+`","name":"catalogue","scope":"read","days":1}`, http.StatusCreated)
 	return &client{t: c.t, h: c.h, bearer: tok["secret"].(string)}
 }
 

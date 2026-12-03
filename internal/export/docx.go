@@ -438,7 +438,10 @@ type docxBuilder struct {
 	links   []string // targets of hyperlinks; rId is rel, "L" and the index
 	media   []media
 	ordered int // ordered lists so far; each gets its own numbering
-	shapes  int
+	// orderedLevels is the level each ordered list stands on, in the
+	// order of their numberings (ADR-0271).
+	orderedLevels []int
+	shapes        int
 	// rel starts the IDs of relationships, mediaPrefix the names of
 	// pictures; numBase is the bullet list's numbering, the ordered lists'
 	// follow it, and absBase the first abstract numbering; width is the
@@ -546,11 +549,31 @@ func (b *docxBuilder) page(out *strings.Builder, p Page, base int, path map[item
 		out.WriteString(para("", "", ""))
 	}
 	listNum := 0
+	// seq is the numbering of the numbered list running on each level: a
+	// numbered item goes on counting with the one before it on its level
+	// while only deeper items stand between them
+	// (ADR-0271).
+	var seq [item.MaxListIndent + 1]int
 	defer b.open(b.d, p)()
-	for i, bl := range p.Body {
-		if bl.Kind == item.OrderedItem && (i == 0 || p.Body[i-1].Kind != item.OrderedItem) {
-			b.ordered++
-			listNum = b.numBase + b.ordered
+	for _, bl := range p.Body {
+		switch bl.Kind {
+		case item.BulletItem, item.OrderedItem, item.TaskItem:
+			level := min(max(bl.Indent, 0), item.MaxListIndent)
+			for l := level + 1; l < len(seq); l++ {
+				seq[l] = 0
+			}
+			if bl.Kind != item.OrderedItem {
+				seq[level] = 0
+				break
+			}
+			if seq[level] == 0 {
+				b.ordered++
+				b.orderedLevels = append(b.orderedLevels, level)
+				seq[level] = b.numBase + b.ordered
+			}
+			listNum = seq[level]
+		default:
+			seq = [item.MaxListIndent + 1]int{}
 		}
 		if bl.Kind == item.Embed {
 			b.embed(out, bl, base, path, embedDepth)
@@ -609,14 +632,18 @@ func (b *docxBuilder) block(bl item.Block, p Page, base, listNum int, num string
 		}
 		return paraPr(b.pStyle(fmt.Sprintf("Heading%d", level))+align(jc), text)
 	case item.BulletItem:
-		return paraPr(b.pStyle("ListParagraph")+b.bulletNum(), text)
+		return paraPr(b.pStyle("ListParagraph")+b.bulletLevel(bl.Indent), text)
 	case item.OrderedItem:
 		b.lists = true
-		return paraPr(b.pStyle("ListParagraph")+fmt.Sprintf(`<w:numPr><w:ilvl w:val="0"/><w:numId w:val="%d"/></w:numPr>`, listNum), text)
+		return paraPr(b.pStyle("ListParagraph")+fmt.Sprintf(`<w:numPr><w:ilvl w:val="%d"/><w:numId w:val="%d"/></w:numPr>`, min(max(bl.Indent, 0), bulletLevels-1), listNum), text)
 	case item.TaskItem:
 		box := "☐ "
 		if bl.Checked {
 			box = "☑ "
+		}
+		if bl.Indent > 0 {
+			// A task below the first level stands in by half an inch a level, as a list item does.
+			return paraPr(b.pStyle("ListParagraph")+fmt.Sprintf(`<w:ind w:left="%d"/>`, 720*(min(bl.Indent, item.MaxListIndent)+1)), run(box, "")+text)
 		}
 		return para(b.s("ListParagraph"), "", run(box, "")+text)
 	case item.Quote:
@@ -1057,16 +1084,33 @@ func bulletAbstract(id int) string {
 	return fmt.Sprintf(`<w:abstractNum w:abstractNumId="%d"><w:multiLevelType w:val="hybridMultilevel"/>%s</w:abstractNum>`, id, lvls.String())
 }
 
+// orderedAbstract is the numbered list's abstract numbering: a level for
+// each depth, each further in by half an inch and counting on its own
+// (ADR-0271). The first level is as a list of
+// one level was before.
+func orderedAbstract(id int) string {
+	var lvls strings.Builder
+	for l := range bulletLevels {
+		fmt.Fprintf(&lvls, `<w:lvl w:ilvl="%d"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%%%d."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="%d" w:hanging="360"/></w:pPr></w:lvl>`,
+			l, l+1, 720*(l+1))
+	}
+	return fmt.Sprintf(`<w:abstractNum w:abstractNumId="%d"><w:multiLevelType w:val="multilevel"/>%s</w:abstractNum>`, id, lvls.String())
+}
+
 // numberingDefs are the abstract numberings and the numberings of the
 // document's lists.
 func (b *docxBuilder) numberingDefs() (abs, nums []string) {
 	abs = []string{
 		bulletAbstract(b.absBase),
-		fmt.Sprintf(`<w:abstractNum w:abstractNumId="%d"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum>`, b.absBase+1),
+		orderedAbstract(b.absBase + 1),
 	}
 	nums = []string{fmt.Sprintf(`<w:num w:numId="%d"><w:abstractNumId w:val="%d"/></w:num>`, b.numBase, b.absBase)}
 	for i := 1; i <= b.ordered; i++ {
-		nums = append(nums, fmt.Sprintf(`<w:num w:numId="%d"><w:abstractNumId w:val="%d"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`, b.numBase+i, b.absBase+1))
+		level := 0
+		if i-1 < len(b.orderedLevels) {
+			level = b.orderedLevels[i-1]
+		}
+		nums = append(nums, fmt.Sprintf(`<w:num w:numId="%d"><w:abstractNumId w:val="%d"/><w:lvlOverride w:ilvl="%d"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`, b.numBase+i, b.absBase+1, level))
 	}
 	return abs, nums
 }

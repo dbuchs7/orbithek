@@ -97,7 +97,7 @@ const picturesOf = (lang) => manualParts(source(lang)).pictures.map((p) => p.ref
 
 test("every manual has the English one's anchors and pictures, and every picture is there", () => {
   const anchors = anchorsOf("en");
-  assert.ok(anchors.includes("shop") && anchors.includes("process-engines"), "the anchors the UI's help links name");
+  assert.ok(anchors.includes("roadmap") && anchors.includes("process-engines"), "the anchors the UI's help links name");
   assert.equal(new Set(anchors).size, anchors.length, "each anchor once");
   for (const lang of manualLanguages) {
     assert.deepEqual(anchorsOf(lang), anchors, `${lang}.md has other anchors than en.md`);

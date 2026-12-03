@@ -377,7 +377,11 @@ function textBlock(base, raw, ctx, prefix = "") {
 // (ADR-0032), so nested items follow their parent. Inside a quote, text
 // becomes quotes (or panels for an alert, as GitHub writes them) and list
 // items keep their marker as text.
-function emit(nodes, out, quote, ctx) {
+// depth is the level of the list being emitted: a list inside an item
+// stands one level below it (ADR-0271), as deep
+// as the model holds; deeper lists stay at the deepest level.
+const MAX_INDENT = 5;
+function emit(nodes, out, quote, ctx, depth = 0) {
   for (const n of nodes) {
     if (n.t === "para") out.push(textBlock(quote || { kind: "paragraph" }, n.text, ctx));
     else if (n.t === "heading") out.push(textBlock(quote || { kind: "heading", level: Math.min(n.level, 3) }, n.text, ctx));
@@ -409,9 +413,9 @@ function emit(nodes, out, quote, ctx) {
           if (quote) {
             const marker = kind === "task" ? (checked ? "☑ " : "☐ ") : kind === "ordered" ? `${item.number}. ` : "• ";
             out.push(textBlock(quote, text, ctx, marker));
-          } else out.push(textBlock(checked ? { kind, checked } : { kind }, text, ctx));
-          emit(rest, out, quote, ctx);
-        } else emit(item.children, out, quote, ctx);
+          } else out.push(textBlock({ kind, ...(checked ? { checked } : {}), ...(depth ? { indent: Math.min(depth, MAX_INDENT) } : {}) }, text, ctx));
+          emit(rest, out, quote, ctx, depth + 1);
+        } else emit(item.children, out, quote, ctx, depth + 1);
       });
     }
   }

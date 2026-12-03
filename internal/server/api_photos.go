@@ -34,30 +34,30 @@ import (
 func photoRoutes(h itemHandlers) []Route {
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/thumbnail", Summary: "A picture scaled to edge (400 or 1600) pixels on its longer edge and turned upright, with the access of the file; a picture that cannot be scaled is answered whole", Handler: http.HandlerFunc(h.thumbnail)},
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/photo", Summary: "What a picture tells about itself: capture time, place, camera and exposure; recorded says whether it was recorded when the file was stored, else it is read from the file now", Handler: http.HandlerFunc(h.photoData)},
-		{Method: http.MethodGet, Pattern: "/api/album/months", Summary: "The pictures of the album counted per month they were taken in, newest first, narrowed as the album is (space, folder, label, favourites, place)", Handler: http.HandlerFunc(h.albumMonths)},
-		{Method: http.MethodGet, Pattern: "/api/album/places", Summary: "The readable pictures that tell where they were taken, at most the budget AlbumPlaces, narrowed as the album is; tiles says whether the map has tiles", Handler: http.HandlerFunc(h.albumPlaces)},
-		{Method: http.MethodPut, Pattern: "/api/album/favourites", Summary: "Mark a picture as one's own favourite, or unmark it: item, file, favourite; a favourite stays through later versions of the file", Handler: http.HandlerFunc(h.setPictureFavourite)},
-		{Method: http.MethodPost, Pattern: "/api/album/zip", Summary: "A ZIP archive of chosen pictures (pictures: item and file each), each read with the caller's rights; at most the budgets AlbumZipPictures and AlbumZipBytes", Handler: http.HandlerFunc(h.albumZip)},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/photo", Summary: "What a picture tells about itself: capture time, place, camera and exposure; recorded says whether it was recorded when the file was stored, else it is read from the file now", Handler: http.HandlerFunc(h.photoData), Response: photoDataAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/months", Summary: "The pictures of the album counted per month they were taken in, newest first, narrowed as the album is (space, folder, label, favourites, place)", Handler: http.HandlerFunc(h.albumMonths), Response: albumMonthsAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/places", Summary: "The readable pictures that tell where they were taken, at most the budget AlbumPlaces, narrowed as the album is; tiles says whether the map has tiles", Handler: http.HandlerFunc(h.albumPlaces), Response: albumPlacesAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/album/favourites", Summary: "Mark a picture as one's own favourite, or unmark it: item, file, favourite; a favourite stays through later versions of the file", Handler: http.HandlerFunc(h.setPictureFavourite), Response: setPictureFavouriteAnswer{}, Request: setPictureFavouriteRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/album/zip", Summary: "A ZIP archive of chosen pictures (pictures: item and file each), each read with the caller's rights; at most the budgets AlbumZipPictures and AlbumZipBytes", Handler: http.HandlerFunc(h.albumZip), Request: albumZipRequest{}},
 		{Method: http.MethodGet, Pattern: "/api/map/tiles/{z}/{x}/{y}", Summary: "A tile of the album's map, fetched by the server from the tile service in OT_MAP_TILES and kept a while; nothing when none is named", Handler: http.HandlerFunc(h.mapTile)},
 		{Method: http.MethodGet, Pattern: "/api/settings/places", Summary: "Whether places set by hand are suggested from the place search: search (the administrators' setting), geocoder (the search the operator names in OT_GEOCODER, empty for none) and active (administrators)", Handler: http.HandlerFunc(h.placeSettings)},
-		{Method: http.MethodPut, Pattern: "/api/settings/places", Summary: "Turn the place search of places set by hand off or on: search (administrators)", Handler: http.HandlerFunc(h.setPlaceSettings)},
-		{Method: http.MethodGet, Pattern: "/api/places", Summary: "Places suggested for the first letters of a name (q, 2 to 100 characters; lang de, en, fr or it), from the place search in OT_GEOCODER: name, label, lat and lon", Handler: http.HandlerFunc(h.searchPlaces)},
-		{Method: http.MethodGet, Pattern: "/api/places/reverse", Summary: "The place at a point chosen on a map (lat, lon; lang), from the place search in OT_GEOCODER", Handler: http.HandlerFunc(h.reversePlace)},
-		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/geotag", Summary: "Set where a photo was taken by hand: lat, lon and name; who may edit its item may, unless its uploader keeps the place from them. Everyone but the uploader then gets the file without the file's own place", Handler: http.HandlerFunc(h.setGeotag)},
-		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/attachments/{id}/geotag", Summary: "Remove where a photo was taken by hand; everyone but the uploader then gets the file without the file's own place", Handler: http.HandlerFunc(h.removeGeotag)},
-		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/taken", Summary: "Set when a photo was taken by hand: taken (2006-01-02T15:04:05) and offset (+02:00, or empty when not known); who may edit its item may. Every file given out of a picture then carries that time in its EXIF; the stored file stays as it is", Handler: http.HandlerFunc(h.setTaken)},
-		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/attachments/{id}/taken", Summary: "Go back to the time the file itself tells a photo was taken", Handler: http.HandlerFunc(h.resetTaken)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/attachments/{id}/turn", Summary: "Turn a picture or drawing as it is shown by a quarter turn clockwise (by 1), counter-clockwise (by -1) or upside down (by 2); who may edit its item may. Its thumbnails, and every JPEG, PNG and WebP given out, show it turned, with the orientation written into its EXIF; the stored file stays as it is. Turned back to the orientation its file tells, it is no longer turned by hand", Handler: http.HandlerFunc(h.turnPicture)},
-		{Method: http.MethodGet, Pattern: "/api/album/imports", Summary: "Which imports the server offers: google (Google Photos through its picker; connected says whether one is signed in at Google now) and icloud (shared iCloud albums)", Handler: http.HandlerFunc(h.photoImports)},
+		{Method: http.MethodPut, Pattern: "/api/settings/places", Summary: "Turn the place search of places set by hand off or on: search (administrators)", Handler: http.HandlerFunc(h.setPlaceSettings), Response: setPlaceSettingsAnswer{}, Request: setPlaceSettingsRequest{}},
+		{Method: http.MethodGet, Pattern: "/api/places", Summary: "Places suggested for the first letters of a name (q, 2 to 100 characters; lang de, en, fr or it), from the place search in OT_GEOCODER: name, label, lat and lon", Handler: http.HandlerFunc(h.searchPlaces), Response: searchPlacesAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/places/reverse", Summary: "The place at a point chosen on a map (lat, lon; lang), from the place search in OT_GEOCODER", Handler: http.HandlerFunc(h.reversePlace), Response: reversePlaceAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/geotag", Summary: "Set where a photo was taken by hand: lat, lon and name; who may edit its item may, unless its uploader keeps the place from them. Everyone but the uploader then gets the file without the file's own place", Handler: http.HandlerFunc(h.setGeotag), Response: map[string]attachmentJSON{}, Request: setGeotagRequest{}},
+		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/attachments/{id}/geotag", Summary: "Remove where a photo was taken by hand; everyone but the uploader then gets the file without the file's own place", Handler: http.HandlerFunc(h.removeGeotag), Response: map[string]attachmentJSON{}},
+		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/taken", Summary: "Set when a photo was taken by hand: taken (2006-01-02T15:04:05) and offset (+02:00, or empty when not known); who may edit its item may. Every file given out of a picture then carries that time in its EXIF; the stored file stays as it is", Handler: http.HandlerFunc(h.setTaken), Response: map[string]attachmentJSON{}, Request: setTakenRequest{}},
+		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/attachments/{id}/taken", Summary: "Go back to the time the file itself tells a photo was taken", Handler: http.HandlerFunc(h.resetTaken), Response: map[string]attachmentJSON{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/attachments/{id}/turn", Summary: "Turn a picture or drawing as it is shown by a quarter turn clockwise (by 1), counter-clockwise (by -1) or upside down (by 2); who may edit its item may. Its thumbnails, and every JPEG, PNG and WebP given out, show it turned, with the orientation written into its EXIF; the stored file stays as it is. Turned back to the orientation its file tells, it is no longer turned by hand", Handler: http.HandlerFunc(h.turnPicture), Response: map[string]attachmentJSON{}, Request: turnPictureRequest{}},
+		{Method: http.MethodGet, Pattern: "/api/album/imports", Summary: "Which imports the server offers: google (Google Photos through its picker; connected says whether one is signed in at Google now) and icloud (shared iCloud albums)", Handler: http.HandlerFunc(h.photoImports), Response: photoImportsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/google/connect", Summary: "Sign in at Google to bring photos into the album; redirects to Google, which asks to let this server read the photos one chooses, and back to the folder (folder)", Handler: http.HandlerFunc(h.googleConnect)},
 		{Method: http.MethodGet, Pattern: GooglePhotosCallback, Summary: "Google's redirect back after one allowed or refused an import; bound to the browser that began it, it goes on to the album", Access: Public, Handler: http.HandlerFunc(h.googlePhotosCallback)},
-		{Method: http.MethodPost, Pattern: "/api/album/google/sessions", Summary: "Open a picker at Google: answers its id and the address where one chooses photos", Handler: http.HandlerFunc(h.googleSession)},
-		{Method: http.MethodGet, Pattern: "/api/album/google/sessions/{id}", Summary: "Whether the photos are chosen in a picker; once they are, the chosen media (id, name, type, taken, video)", Handler: http.HandlerFunc(h.googlePoll)},
-		{Method: http.MethodPost, Pattern: "/api/album/google/sessions/{id}/import", Summary: "Bring one chosen photo or video (media) into a folder (folder) as one's own upload, a video with the picture Google makes of it as its poster (ADR-0192); skipped when the folder holds the same file; place is private (kept to oneself) or strip (removed); poster says whether a video has one", Handler: http.HandlerFunc(h.googleImport)},
+		{Method: http.MethodPost, Pattern: "/api/album/google/sessions", Summary: "Open a picker at Google: answers its id and the address where one chooses photos", Handler: http.HandlerFunc(h.googleSession), Response: googleSessionAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/google/sessions/{id}", Summary: "Whether the photos are chosen in a picker; once they are, the chosen media (id, name, type, taken, video)", Handler: http.HandlerFunc(h.googlePoll), Response: googlePollAnswer{}},
+		{Method: http.MethodPost, Pattern: "/api/album/google/sessions/{id}/import", Summary: "Bring one chosen photo or video (media) into a folder (folder) as one's own upload, a video with the picture Google makes of it as its poster (ADR-0192); skipped when the folder holds the same file; place is private (kept to oneself) or strip (removed); poster says whether a video has one", Handler: http.HandlerFunc(h.googleImport), Response: googleImportAnswer{}, Request: googleImportRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/album/google/sessions/{id}", Summary: "Close a picker at Google", Handler: http.HandlerFunc(h.googleClose)},
-		{Method: http.MethodPost, Pattern: "/api/album/icloud/albums", Summary: "Read a shared iCloud album by its public address (url): its name and photos (guid, caption, created, video)", Handler: http.HandlerFunc(h.icloudAlbum)},
-		{Method: http.MethodPost, Pattern: "/api/album/icloud/import", Summary: "Bring one photo or video (photo, its guid) of a shared iCloud album read before (url) into a folder (folder) as one's own upload, a video with Apple's poster frame as its poster (ADR-0192); skipped when the folder holds the same file; place is private (kept to oneself) or strip (removed); poster says whether a video has one", Handler: http.HandlerFunc(h.icloudImport)},
+		{Method: http.MethodPost, Pattern: "/api/album/icloud/albums", Summary: "Read a shared iCloud album by its public address (url): its name and photos (guid, caption, created, video)", Handler: http.HandlerFunc(h.icloudAlbum), Response: icloudAlbumAnswer{}, Request: icloudAlbumRequest{}},
+		{Method: http.MethodPost, Pattern: "/api/album/icloud/import", Summary: "Bring one photo or video (photo, its guid) of a shared iCloud album read before (url) into a folder (folder) as one's own upload, a video with Apple's poster frame as its poster (ADR-0192); skipped when the folder holds the same file; place is private (kept to oneself) or strip (removed); poster says whether a video has one", Handler: http.HandlerFunc(h.icloudImport), Response: icloudImportAnswer{}, Request: icloudImportRequest{}},
 	}
 }
 
@@ -599,11 +599,7 @@ func (h itemHandlers) albumPlaces(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) setPictureFavourite(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Item      item.ID `json:"item"`
-		File      item.ID `json:"file"`
-		Favourite bool    `json:"favourite"`
-	}
+	var req setPictureFavouriteRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -634,12 +630,7 @@ func (h itemHandlers) setPictureFavourite(w http.ResponseWriter, r *http.Request
 // --- ZIP archives ---------------------------------------------------------
 
 func (h itemHandlers) albumZip(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Pictures []struct {
-			Item item.ID `json:"item"`
-			File item.ID `json:"file"`
-		} `json:"pictures"`
-	}
+	var req albumZipRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -1140,15 +1131,7 @@ func (h itemHandlers) googleImport(w http.ResponseWriter, r *http.Request) {
 	if g == nil {
 		return
 	}
-	var req struct {
-		Media  string `json:"media"`
-		Folder string `json:"folder"`
-		// Place keeps where the photo was taken (empty), keeps it to the
-		// caller (private, ADR-0178) or removes it (strip, ADR-0177);
-		// Strip is the older way of asking to remove it.
-		Place string `json:"place"`
-		Strip bool   `json:"strip"`
-	}
+	var req googleImportRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -1241,9 +1224,7 @@ func (h itemHandlers) icloudAlbum(w http.ResponseWriter, r *http.Request) {
 	if c == nil {
 		return
 	}
-	var req struct {
-		URL string `json:"url"`
-	}
+	var req icloudAlbumRequest
 	if !decode(w, r, &req) {
 		return
 	}
@@ -1271,16 +1252,7 @@ func (h itemHandlers) icloudImport(w http.ResponseWriter, r *http.Request) {
 	if c == nil {
 		return
 	}
-	var req struct {
-		URL    string `json:"url"`
-		Photo  string `json:"photo"`
-		Folder string `json:"folder"`
-		// Place keeps where the photo was taken (empty), keeps it to the
-		// caller (private, ADR-0178) or removes it (strip, ADR-0177);
-		// Strip is the older way of asking to remove it.
-		Place string `json:"place"`
-		Strip bool   `json:"strip"`
-	}
+	var req icloudImportRequest
 	if !decode(w, r, &req) {
 		return
 	}

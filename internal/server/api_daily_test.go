@@ -90,7 +90,7 @@ func TestADailyNoteThroughTheAPI(t *testing.T) {
 	b.expect("GET", "/api/daily?from=x", "", http.StatusBadRequest)
 
 	// A read token reads but does not write.
-	tok := b.expect("POST", "/api/tokens", `{"name":"reader","scope":"read","days":1}`, http.StatusCreated)
+	tok := b.expect("POST", "/api/tokens", `{"password":"bert's password","name":"reader","scope":"read","days":1}`, http.StatusCreated)
 	reader := &client{t: t, h: b.h, bearer: tok["secret"].(string)}
 	reader.expect("GET", "/api/daily/2026-11-12", "", http.StatusOK)
 	reader.expect("POST", "/api/daily/2026-11-14", "", http.StatusForbidden)

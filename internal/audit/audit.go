@@ -44,7 +44,10 @@ const (
 	PasswordChanged = "password.change"
 	PasswordFailed  = "password.change.failed"
 	TokenCreated    = "token.create"
-	TokenRevoked    = "token.revoke"
+	// TokenRefused is a token not made because the account's holder did
+	// not show again that the account is theirs (ADR-0229).
+	TokenRefused = "token.create-refused"
+	TokenRevoked = "token.revoke"
 	// CalendarFeedCreated and CalendarFeedRevoked record a calendar feed's
 	// secret made or ended for a saved view (ADR-0168).
 	CalendarFeedCreated = "calendar-feed.create"
@@ -105,11 +108,24 @@ const (
 	// fills a catalog and changes to its settings (ADR-0075, ADR-0077).
 	CatalogSynced      = "catalog.sync"
 	CatalogSyncChanged = "catalog.sync.change"
+	// ConnectorLookedAt is an address the server read for an
+	// administrator who sets a connector up: its host, and whether the
+	// connector's credential went with the request (ADR-0127).
+	ConnectorLookedAt = "connector.look"
+	// BackupDestinationChecked is a destination tried for an
+	// administrator, with the operator's credentials for it (ADR-0073).
+	BackupDestinationChecked = "backup.check"
 	// AlbumRetentionChanged and AlbumCleaned are changes to the album's
 	// default rule for older versions and the clean-ups that removed
 	// versions by it, automatic or started by an administrator (ADR-0104).
 	AlbumRetentionChanged = "album.retention.change"
 	AlbumCleaned          = "album.clean"
+	// TrashRetentionChanged and TrashEmptied are changes to how long the
+	// trash keeps items and the runs that removed overdue ones for good,
+	// automatic or started by an administrator
+	// (ADR-0270).
+	TrashRetentionChanged = "trash.retention.change"
+	TrashEmptied          = "trash.empty"
 	// DiskSpaceChanged is a change to the thresholds of free space
 	// (ADR-0150).
 	DiskSpaceChanged = "disk.thresholds.change"
@@ -122,6 +138,9 @@ const (
 	// sign-in through single sign-on creates an account (ADR-0229).
 	SignInChanged   = "signin.change"
 	ContactsChanged = "contacts.change"
+	// ContactsRefused is a change of one's mail address refused for the
+	// same reason (ADR-0229).
+	ContactsRefused = "contacts.change-refused"
 	// IdentityLinked records an account linked to an identity at a
 	// sign-in provider by its holder, IdentityLinkRefused a link refused,
 	// and IdentityUnlinked a link removed by the holder or an
@@ -133,6 +152,11 @@ const (
 	PasswordResetRequested = "password.reset.request"
 	PasswordReset          = "password.reset"
 	PasswordResetHanded    = "password.reset.link"
+	// Requests for a room (ADR-0286).
+	SpaceRequested = "space.request"
+	SpaceApproved  = "space.approve"
+	SpaceRejected  = "space.reject"
+	SpaceWithdrawn = "space.withdraw"
 	// Deleting spaces (ADR-0069).
 	SpaceTrashed  = "space.trash"
 	SpaceRestored = "space.restore"

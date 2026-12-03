@@ -21,10 +21,10 @@ import (
 func engineTaskRoutes(d Deps) []Route {
 	h := engineTaskHandlers{authHandlers: authHandlers{d: d}}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/engine-task", Summary: "The task of a linked item as one sees it at its engine, with one's own grant: who holds it, its form and the values the form opens with, and the item's states for a completed and a cancelled task; connected is false until one connects to the engine (ADR-0151)", Handler: http.HandlerFunc(h.get)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/engine-task/claim", Summary: "Take the task of a linked item on at its engine, as oneself (ADR-0151)", Handler: http.HandlerFunc(h.claim)},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/engine-task", Summary: "The task of a linked item as one sees it at its engine, with one's own grant: who holds it, its form and the values the form opens with, and the item's states for a completed and a cancelled task; connected is false until one connects to the engine (ADR-0151)", Handler: http.HandlerFunc(h.get), Response: engineTaskJSON{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/engine-task/claim", Summary: "Take the task of a linked item on at its engine, as oneself (ADR-0151)", Handler: http.HandlerFunc(h.claim), Response: claimAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/items/{ref}/engine-task/unclaim", Summary: "Give the task of a linked item back at its engine (ADR-0151)", Handler: http.HandlerFunc(h.unclaim)},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/engine-task/complete", Summary: "Complete the task of a linked item at its engine, as oneself, with the values of its form ({\"variables\": {…}}); once the engine accepts, the item moves to the state of a completed task (ADR-0151)", Handler: http.HandlerFunc(h.complete)},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/engine-task/complete", Summary: "Complete the task of a linked item at its engine, as oneself, with the values of its form ({\"variables\": {…}}); once the engine accepts, the item moves to the state of a completed task (ADR-0151)", Handler: http.HandlerFunc(h.complete), Response: completeAnswer{}, Request: completeRequest{}},
 	}
 }
 
@@ -223,9 +223,7 @@ func (h engineTaskHandlers) complete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var body struct {
-		Variables json.RawMessage `json:"variables"`
-	}
+	var body completeRequest
 	if err := readJSON(w, r, &body); err != nil {
 		badRequest(w, err)
 		return

@@ -26,6 +26,11 @@ const KeysFile = "keys.wal"
 type keyRecord struct {
 	Add      map[item.ID][]byte `json:"add,omitempty"`
 	Shredded []item.ID          `json:"shredded,omitempty"`
+	// Wrapped are keys added, each encrypted under the master key Master
+	// names (ADR-0272); a record
+	// holds keys in Add or in Wrapped, never both.
+	Wrapped map[item.ID][]byte `json:"wrapped,omitempty"`
+	Master  string             `json:"master,omitempty"`
 }
 
 // keyring is the item.Sealer of a data directory.
@@ -36,26 +41,71 @@ type keyring struct {
 	shredded map[item.ID]bool
 	pending  map[item.ID][]byte // created for the batch being sealed, not yet durable
 	unshred  []item.ID          // destroyed in memory, still to be removed from disk
+	// master are the master keys the file is and may be protected with
+	// (ADR-0272). stale counts the
+	// keys the file holds otherwise than under master.Current: in the
+	// clear, or under the previous master key.
+	master MasterKeys
+	stale  int
+	// rewrapped counts the keys written again while opening.
+	rewrapped int
 }
 
-func openKeyring(dir string) (*keyring, error) {
+// openKeyring opens the keys file. With a master key it reads the keys
+// protected with it; keys the file still holds in the clear, or under the
+// previous master key, are written again under the current one at once,
+// and without a current master key in the clear — which takes the
+// protection off, and happens only when the previous key is given.
+func openKeyring(dir string, master MasterKeys) (*keyring, error) {
 	l, sc, err := wal.OpenFile(dir, KeysFile)
 	if err != nil {
 		return nil, err
 	}
-	kr := &keyring{dir: dir, log: l, keys: map[item.ID][]byte{}, shredded: map[item.ID]bool{}, pending: map[item.ID][]byte{}}
+	kr := &keyring{dir: dir, log: l, keys: map[item.ID][]byte{}, shredded: map[item.ID]bool{}, pending: map[item.ID][]byte{}, master: master}
 	if err := kr.load(sc.Records); err != nil {
 		l.Close()
 		return nil, err
+	}
+	if kr.stale > 0 {
+		kr.rewrapped = kr.stale
+		if err := kr.rewrite(); err != nil {
+			kr.log.Close()
+			return nil, fmt.Errorf("storage: writing the keys file again: %w", err)
+		}
 	}
 	return kr, nil
 }
 
 func (kr *keyring) load(records [][]byte) error {
+	current, previous := masterID(kr.master.Current), masterID(kr.master.Previous)
 	for i, data := range records {
 		var r keyRecord
 		if err := json.Unmarshal(data, &r); err != nil {
 			return fmt.Errorf("storage: keys record %d: %w", i+1, err)
+		}
+		if len(r.Wrapped) > 0 {
+			var with []byte
+			switch {
+			case r.Master == current && current != "":
+				with = kr.master.Current
+			case r.Master == previous && previous != "":
+				with = kr.master.Previous
+				kr.stale += len(r.Wrapped)
+			case current == "" && previous == "":
+				return fmt.Errorf("storage: %w: the keys file is protected by a master key (%s); set %s or %s", ErrMasterKey, r.Master, MasterKeyVar, MasterKeyFileVar)
+			default:
+				return fmt.Errorf("storage: %w: the keys file is protected by another master key (%s) than the one given; to replace it, give the old one in %s", ErrMasterKey, r.Master, PreviousMasterKeyVar)
+			}
+			for id, ct := range r.Wrapped {
+				k, err := unwrap(with, id, ct)
+				if err != nil {
+					return fmt.Errorf("storage: keys record %d: %w", i+1, err)
+				}
+				kr.keys[id] = k
+			}
+		}
+		if len(r.Add) > 0 && current != "" {
+			kr.stale += len(r.Add)
 		}
 		for id, k := range r.Add {
 			if len(k) != 32 {
@@ -143,7 +193,11 @@ func (kr *keyring) persistPending() error {
 	if len(kr.pending) == 0 {
 		return nil
 	}
-	data, err := json.Marshal(keyRecord{Add: kr.pending})
+	rec, err := kr.record(kr.pending, nil)
+	var data []byte
+	if err == nil {
+		data, err = json.Marshal(rec)
+	}
 	if err == nil {
 		err = kr.log.Append(data)
 	}
@@ -189,8 +243,53 @@ func (kr *keyring) shred(ids ...item.ID) error {
 	if len(kr.unshred) == 0 {
 		return nil
 	}
-	shredded := slices.Sorted(maps.Keys(kr.shredded))
-	data, err := json.Marshal(keyRecord{Add: kr.keys, Shredded: shredded})
+	return kr.rewrite()
+}
+
+// record is a record of the keys file holding keys and the IDs of
+// destroyed ones: the keys under the current master key, or in the clear
+// without one.
+func (kr *keyring) record(keys map[item.ID][]byte, shredded []item.ID) (keyRecord, error) {
+	if kr.master.Current == nil {
+		return keyRecord{Add: keys, Shredded: shredded}, nil
+	}
+	rec := keyRecord{Shredded: shredded, Master: masterID(kr.master.Current)}
+	if len(keys) > 0 {
+		rec.Wrapped = make(map[item.ID][]byte, len(keys))
+	}
+	for id, k := range keys {
+		ct, err := wrap(kr.master.Current, id, k)
+		if err != nil {
+			return keyRecord{}, err
+		}
+		rec.Wrapped[id] = ct
+	}
+	return rec, nil
+}
+
+// plain is the keys file as it would read without a master key: one
+// record holding every key as it is and the IDs of the destroyed ones. A
+// backup takes it along in place of the file, inside its own encryption
+// (ADR-0274). Keys made for a batch
+// not yet durable are left out, as they are from the file.
+func (kr *keyring) plain() ([]byte, error) {
+	data, err := json.Marshal(keyRecord{Add: kr.keys, Shredded: slices.Sorted(maps.Keys(kr.shredded))})
+	if err != nil {
+		return nil, err
+	}
+	return wal.Bytes([][]byte{data})
+}
+
+// rewrite writes the keys file anew as one record: the keys it holds,
+// under the current master key or in the clear, and the IDs of the
+// destroyed ones. It is how a key leaves the file (ADR-0026) and how the
+// file comes under a master key, under another one, or out from under one.
+func (kr *keyring) rewrite() error {
+	rec, err := kr.record(kr.keys, slices.Sorted(maps.Keys(kr.shredded)))
+	if err != nil {
+		return err
+	}
+	data, err := json.Marshal(rec)
 	if err != nil {
 		return err
 	}
@@ -207,5 +306,6 @@ func (kr *keyring) shred(ids ...item.ID) error {
 		return rerr
 	}
 	kr.unshred = nil
+	kr.stale = 0
 	return nil
 }

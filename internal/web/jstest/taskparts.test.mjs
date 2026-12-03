@@ -8,7 +8,7 @@
 // The page itself is in e2e/smoke.cjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { linkTypes, finished, endStates, dateFields, listOf, ruleOf, nextRuleID, finishing, engineOnly } from "../static/assets/taskparts.js";
+import { linkTypes, finished, endStates, dateFields, userFields, listOf, ruleOf, nextRuleID, finishing, engineOnly } from "../static/assets/taskparts.js";
 
 const engineTask = {
   name: "engine-task",
@@ -55,6 +55,9 @@ test("a rule is read from its form, without a due field when none is chosen", ()
   assert.deepEqual(rule, { id: "holidays", processes: ["urlaub"], elements: [], groups: ["hr", "Team Lead"], space: "HR", type: "engine-task",
     labels: ["atlas", "{process}"], completed: "done", cancelled: "cancelled" });
   assert.equal(ruleOf({ dueField: "due" }).dueField, "due");
+  assert.equal(ruleOf({ holderField: " assignee " }).holderField, "assignee");
+  assert.deepEqual(userFields({ fields: [{ name: "due", kind: "date" }, { name: "assignee", kind: "user" }] }), ["assignee"]);
+  assert.deepEqual(userFields(undefined), []);
 });
 
 test("a new rule takes an ID no rule has", () => {
