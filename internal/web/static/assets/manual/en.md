@@ -440,10 +440,13 @@ The **Album** shows the pictures and drawings of every page and task you may rea
 - **Favourites**: the pictures you marked with the star;
 - **On this day**: pictures taken on this day in earlier years;
 - **Map**: the places where pictures were taken;
+- **Places**: the towns where pictures were taken, by country;
 - **Duplicates**: pictures that are the same file or look the same (see *Duplicates*);
 - **Hidden**: the pictures you hid (see below).
 
-A picture you hid stays out of your **Timeline**, **On this day**, the **Map** and **People**, but stays in its folder, in collections and among your favourites, and nobody else's album changes. Hide a picture with **Hide** in the viewer, or several at once under **Choose several**; **Show again** brings it back. A hidden picture shows the chip *Hidden* on its card.
+A picture you hid stays out of your **Timeline**, **On this day**, the **Map**, **Places** and **People**, but stays in its folder, in collections and among your favourites, and nobody else's album changes. Hide a picture with **Hide** in the viewer, or several at once under **Choose several**; **Show again** brings it back. A hidden picture shows the chip *Hidden* on its card.
+
+**Places** names the town each picture was taken in from its place, groups the towns by country and shows how many pictures each holds; click a town to see its pictures, and **All places** to go back. The names come from a list of the world's towns that Orbithek carries itself (GeoNames), so no place is sent anywhere to be named; a picture far from every town is counted but not named. A place its uploader keeps to themselves names no town for anyone else. The search also finds pictures by the name of their town or region, and the viewer names the town beside the place.
 
 Search by name, label, key or title, and narrow by kind, room and label. The search also takes a date and finds the pictures taken then, or added then when a picture tells no time: a year (*2026*), a month (*11.2026*, *2026-11*, *November 2026*), a day (*10.11.2026*, *2026-11-10*, *10 November 2026*), or a day or month without a year (*10.11.*, *November*), which finds it in every year.
 

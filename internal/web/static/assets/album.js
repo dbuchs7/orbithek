@@ -14,7 +14,9 @@
 // earlier years; pictures are chosen many at once, and photos come in from
 // files, ZIP archives, Google Photos and shared iCloud albums. One hides
 // pictures from one's own timeline, memories, map and people, and finds
-// them under Hidden (ADR-0292). A picture,
+// them under Hidden (ADR-0292). Places shows the towns
+// pictures were taken in, by country, as the server's gazetteer names
+// their places (ADR-draft-places-by-town). A picture,
 // or every chosen one, is moved by dragging it onto a folder (ADR-0184).
 // Shown in the order of slides, the pictures of a folder or collection
 // are dragged among each other to set that order by hand (ADR-0195).
@@ -23,7 +25,7 @@
 // a folder chosen each time, where a collection's labels are given to
 // them; pictures already in the album are copied into a folder or given a
 // collection's labels.
-import { h, shareHref, when } from "./dom.js";
+import { h, mount, shareHref, when } from "./dom.js";
 import { t } from "./i18n.js";
 import { get, post, put, del, upload } from "./api.js";
 import { DRAWING } from "./drawing.js";
@@ -44,12 +46,12 @@ import { hoverPreview } from "./hoverpreview.js";
 const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
 
 // VIEWS are the album's ways of showing pictures (ADR-0177).
-const VIEWS = ["folders", "timeline", "favourites", "memories", "map", "people", "duplicates", "hidden"];
+const VIEWS = ["folders", "timeline", "favourites", "memories", "map", "towns", "people", "duplicates", "hidden"];
 
 // HIDING are the views that leave out the pictures one hid; the view
 // hidden shows them alone (ADR-0292). Folders,
 // collections and favourites, where one looks on purpose, show them.
-const HIDING = new Set(["timeline", "memories", "map", "people"]);
+const HIDING = new Set(["timeline", "memories", "map", "towns", "people"]);
 
 // SORT keeps, in this browser, how a folder or collection is shown:
 // in the order of its slides ("slides", ADR-0195) or newest first ("").
@@ -229,6 +231,10 @@ export function albumBrowser({ pick, pickText } = {}) {
   // (ADR-0194).
   const peopleBox = h("div", { class: "album-people", id: "album-people" });
   let person = "";
+  // The towns pictures were taken in, and the pictures of the one chosen
+  // (ADR-draft-places-by-town).
+  const townsBox = h("div", { class: "album-towns", id: "album-towns" });
+  let town = null;
 
   // Labels are suggested from those of pictures and of items alike.
   const loadLabels = async () => {
@@ -1160,6 +1166,7 @@ export function albumBrowser({ pick, pickText } = {}) {
     if (HIDING.has(view)) q.set("hidden", "off");
     if (view === "hidden") q.set("hidden", "only");
     if (view === "people" && person) q.set("person", person);
+    if (view === "towns" && town) q.set("town", town.key);
     if (view === "memories") {
       const today = new Date();
       const pad = (n) => String(n).padStart(2, "0");
@@ -1207,6 +1214,14 @@ export function albumBrowser({ pick, pickText } = {}) {
       reset.hidden = !filteredNow();
       return;
     }
+    if (view === "towns") showTowns(mine);
+    if (view === "towns" && !town) {
+      count.textContent = "";
+      more.hidden = true;
+      present.hidden = true;
+      reset.hidden = !filteredNow();
+      return;
+    }
     if (view === "duplicates") return showDuplicates(mine);
     if (view === "map") {
       mapBox.replaceChildren(h("p", { class: "muted", text: t("photos.mapLoading") }));
@@ -1248,7 +1263,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       more.hidden = !page.next;
       // The album's filters work as every list's do (ADR-0098).
       const on = filteredNow();
-      const none = { hidden: t("photos.noHidden"), favourites: t("photos.noFavourites"), memories: t("photos.noMemories"), people: t("faces.noPictures") }[view] || t("album.none");
+      const none = { towns: t("photos.noTowns"), hidden: t("photos.noHidden"), favourites: t("photos.noFavourites"), memories: t("photos.noMemories"), people: t("faces.noPictures") }[view] || t("album.none");
       // An empty folder or collection invites pictures (ADR-0187).
       const invite = !pick && view === "folders" && Boolean(here()) && !page.total && !on;
       dropZone.hidden = !invite;
@@ -1329,6 +1344,52 @@ export function albumBrowser({ pick, pickText } = {}) {
           : h("p", { class: "muted", id: "album-people-none", text: t("faces.noPeople") }));
     } catch (err) { fail(err); }
   };
+  // townText names a town with its region, and countryText a country by
+  // its code in the reader's language.
+  const townText = (x) => [x.name, x.region].filter(Boolean).join(", ");
+  const countryText = (code) => {
+    try { return new Intl.DisplayNames([document.documentElement.lang || "en"], { type: "region" }).of(code) || code; } catch { return code; }
+  };
+  // showTowns lists the towns the pictures shown were taken in, under
+  // their countries, each with its newest picture, or the head of the
+  // chosen town's pictures (ADR-draft-places-by-town).
+  const showTowns = async (mine) => {
+    if (town) {
+      townsBox.replaceChildren(h("div", { class: "album-person-head" },
+        h("button", { type: "button", class: "link", id: "album-towns-back", text: t("photos.allTowns"), onclick: () => { town = null; open(); } }),
+        h("h2", { class: "album-person-name", id: "album-town-name", text: `${townText(town)} · ${countryText(town.country)}` })));
+      return;
+    }
+    townsBox.replaceChildren(h("p", { class: "muted", text: t("photos.townsLoading") }));
+    try {
+      const q = filters();
+      q.delete("order");
+      const { towns, unnamed, credit } = await get("/api/album/towns?" + q);
+      if (mine !== generation) return;
+      const byCountry = new Map();
+      for (const x of towns) {
+        if (!byCountry.has(x.country)) byCountry.set(x.country, { pictures: 0, towns: [] });
+        const c = byCountry.get(x.country);
+        c.pictures += x.pictures;
+        c.towns.push(x);
+      }
+      const countries = [...byCountry.entries()].sort((a, b) => b[1].pictures - a[1].pictures || countryText(a[0]).localeCompare(countryText(b[0])));
+      const cover = (x) => {
+        if (x.cover.video && !x.cover.poster) return h("span", { class: "album-town-cover album-video-symbol", "aria-hidden": "true" });
+        return h("img", { class: "album-town-cover", src: thumbURL(x.cover, 400), alt: "", loading: "lazy", draggable: "false" });
+      };
+      mount(townsBox,
+        ...(countries.length ? countries.flatMap(([code, c]) => [
+          h("h2", { class: "album-month album-country", "data-country": code, text: `${countryText(code)} (${c.pictures})` }),
+          h("ul", { class: "album-person-grid album-town-grid" }, ...c.towns.map((x) => h("li", {},
+            h("button", { type: "button", class: "album-person album-town", "data-town": x.key, onclick: () => { town = x; open(); } },
+              cover(x), h("span", { class: "album-person-label", text: x.name }), x.region ? h("span", { class: "muted", text: x.region }) : null,
+              h("span", { class: "muted", text: t("photos.townPictures", { n: x.pictures }) })))))])
+          : [h("p", { class: "muted", id: "album-towns-none", text: t("photos.noTowns") })]),
+        unnamed ? h("p", { class: "muted", id: "album-towns-unnamed", text: t("photos.townsUnnamed", { n: unnamed }) }) : null,
+        h("p", { class: "muted album-towns-credit", text: credit }));
+    } catch (err) { fail(err); }
+  };
   // scanShown looks for faces on every picture of the album, as far as
   // the filters show it, that one may edit and was never searched.
   const scanShown = async () => {
@@ -1366,10 +1427,12 @@ export function albumBrowser({ pick, pickText } = {}) {
     space.disabled = folders_ && inFolder();
     headRow.hidden = folders.hidden = tools.hidden = !folders_;
     grid.hidden = !folders_;
-    timeline.hidden = folders_ || view === "map" || (view === "people" && !person);
+    timeline.hidden = folders_ || view === "map" || (view === "people" && !person) || (view === "towns" && !town);
     mapBox.hidden = view !== "map";
     peopleBox.hidden = view !== "people";
     if (peopleBox.hidden) peopleBox.replaceChildren();
+    townsBox.hidden = view !== "towns";
+    if (townsBox.hidden) townsBox.replaceChildren();
     // A view not shown keeps no cards, so nothing counts or answers twice.
     if (timeline.hidden) timeline.replaceChildren();
     if (mapBox.hidden) mapBox.replaceChildren();
@@ -1386,11 +1449,12 @@ export function albumBrowser({ pick, pickText } = {}) {
   // The views (ADR-0177): folders, timeline, favourites, memories, map.
   const viewText = { folders: t("photos.viewFolders"), timeline: t("photos.viewTimeline"), favourites: t("photos.viewFavourites"),
     memories: t("photos.viewMemories"), map: t("photos.viewMap"), people: t("faces.viewPeople"), duplicates: t("duplicates.view"),
-    hidden: t("photos.viewHidden") };
+    hidden: t("photos.viewHidden"), towns: t("photos.viewTowns") };
   const viewBar = h("div", { class: "album-views segmented", role: "group", "aria-label": t("photos.views") },
     VIEWS.map((v) => h("button", { type: "button", class: "segment", "data-view": v, id: "album-view-" + v, text: viewText[v], onclick: () => {
       view = v;
       person = "";
+      town = null;
       chosen.clear();
       setChoosing(false);
       open();
@@ -1844,7 +1908,7 @@ export function albumBrowser({ pick, pickText } = {}) {
     // Right above the pictures: how many there are, their order, choosing
     // several of them and presenting them; the chosen ones' actions follow.
     h("div", { class: "album-count-row" }, count, sortSelect, pick ? null : chooseButton, present, orderReset, orderHint),
-    bulk, dropZone, grid, peopleBox, timeline, mapBox, more, files);
+    bulk, dropZone, grid, peopleBox, townsBox, timeline, mapBox, more, files);
   // Files dropped onto the album are added where one is (ADR-0177,
   // ADR-0187); a picture pasted is too.
   if (!pick) {

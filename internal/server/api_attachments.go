@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/dbuchs7/orbithek/internal/budget"
+	"github.com/dbuchs7/orbithek/internal/gazetteer"
 	"github.com/dbuchs7/orbithek/internal/item"
 	"github.com/dbuchs7/orbithek/internal/share"
 	"github.com/dbuchs7/orbithek/internal/storage"
@@ -32,7 +33,7 @@ func attachmentRoutes(h itemHandlers) []Route {
 		{Method: http.MethodPost, Pattern: "/api/items/{ref}/attachments/{id}/move", Summary: "Move a file with all its versions to another item (to), keeping its identity: its versions, labels, notes, place and favourites go with it, and copies find it there; who may edit both items may. A file the item's text shows, a protected file and a drawing that comments are on stay (ADR-0188)", Handler: http.HandlerFunc(h.moveFile), Response: map[string]attachmentJSON{}, Request: moveFileRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/poster", Summary: "Keep a picture taken from a video as its poster (JPEG, PNG or WebP, application/octet-stream), shown in the album in its place; who may add files to the item may (ADR-0189)", Handler: http.HandlerFunc(h.setPoster)},
 		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/notes", Summary: "Set a picture's speaker's notes (notes, plain text; empty clears them), kept on the file's first version so every version shows them (ADR-0176)", Handler: http.HandlerFunc(h.setPictureNotes), Response: itemAnswer{}, Request: setPictureNotesRequest{}},
-		{Method: http.MethodGet, Pattern: "/api/album", Summary: "The album: images, drawings and videos of every item one may read, newest first (order=taken: by when they were taken; order=slides: as the slides of a presentation, by the order of the folder or collection set by hand, saying with ordered whether a picture listed has a place in that order and with orderable whether one may change it, the rest by name), the versions of one file stacked under the newest (versions); space, folder (only its pictures), collection (the pictures of every room its rule gathers), q (name, label, key or title, or a day, month or year the picture was taken, e.g. 2026, 11.2026, 10.11.2026, 2026-11-10, November 2026, 10.11. for that day in every year), label, kind (image, drawing or video), offset and limit narrow it; person narrows to the pictures that show a person (ADR-0194); hidden=off leaves out the pictures one hid, hidden=only shows them alone", Handler: http.HandlerFunc(h.album), Response: albumAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album", Summary: "The album: images, drawings and videos of every item one may read, newest first (order=taken: by when they were taken; order=slides: as the slides of a presentation, by the order of the folder or collection set by hand, saying with ordered whether a picture listed has a place in that order and with orderable whether one may change it, the rest by name), the versions of one file stacked under the newest (versions); space, folder (only its pictures), collection (the pictures of every room its rule gathers), q (name, label, key or title, or a day, month or year the picture was taken, e.g. 2026, 11.2026, 10.11.2026, 2026-11-10, November 2026, 10.11. for that day in every year), label, kind (image, drawing or video), offset and limit narrow it; person narrows to the pictures that show a person (ADR-0194); town to those taken in a town, by its key from /api/album/towns; hidden=off leaves out the pictures one hid, hidden=only shows them alone", Handler: http.HandlerFunc(h.album), Response: albumAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/folders", Summary: "The album's folders one may read, by name, each saying whether one may add pictures to it (editable), then its collections (collections, each with its rule): in space (every space when empty), right below parent (the top when empty)", Handler: http.HandlerFunc(h.albumFolders), Response: albumFoldersAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/album/folders", Summary: "Make a folder of the album: name, and space or parent (a folder); who may create there may", Handler: http.HandlerFunc(h.createAlbumFolder), Response: map[string]itemJSON{}, Request: createAlbumFolderRequest{}},
 		{Method: http.MethodPost, Pattern: "/api/album/collections", Summary: "Make a collection of the album, which gathers the labelled pictures of every room: name, space or parent (a folder), labels, match (any or all) and items (the labels of a picture's item count too); who may create there may", Handler: http.HandlerFunc(h.createAlbumCollection), Response: map[string]itemJSON{}, Request: createAlbumCollectionRequest{}},
@@ -122,6 +123,9 @@ func (h itemHandlers) albumPage(x *item.Session, f *albumFilter, q url.Values, o
 		top.Taken = &taken
 		top.Favourite = f.favourites[st[0].First]
 		top.Hidden = f.hidden[st[0].First]
+		if t := townOf(st[0].Attachment.Photo); t.Key != "" {
+			top.Town = &t
+		}
 		if r := st[0].Retention; r != nil {
 			rule := ruleJSON(*r)
 			top.Retention = &rule
@@ -183,6 +187,9 @@ type albumPicture struct {
 	// people (ADR-0292).
 	Hidden bool       `json:"hidden,omitempty"`
 	Taken  *takenJSON `json:"taken,omitempty"`
+	// Town is the town it was taken in, as the gazetteer names its place
+	// (ADR-draft-places-by-town); absent without a place or a town near it.
+	Town *gazetteer.Town `json:"town,omitempty"`
 	// Versions are the older versions of the file, newest first
 	// (ADR-0103); absent for a file with one version.
 	Versions []albumPicture `json:"versions,omitempty"`

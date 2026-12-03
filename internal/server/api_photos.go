@@ -21,6 +21,7 @@ import (
 	"github.com/dbuchs7/orbithek/internal/audit"
 	"github.com/dbuchs7/orbithek/internal/auth"
 	"github.com/dbuchs7/orbithek/internal/budget"
+	"github.com/dbuchs7/orbithek/internal/gazetteer"
 	"github.com/dbuchs7/orbithek/internal/item"
 	"github.com/dbuchs7/orbithek/internal/photo"
 	"github.com/dbuchs7/orbithek/internal/photosource"
@@ -37,6 +38,7 @@ func photoRoutes(h itemHandlers) []Route {
 		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/photo", Summary: "What a picture tells about itself: capture time, place, camera and exposure; recorded says whether it was recorded when the file was stored, else it is read from the file now", Handler: http.HandlerFunc(h.photoData), Response: photoDataAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/months", Summary: "The pictures of the album counted per month they were taken in, newest first, narrowed as the album is (space, folder, label, favourites, place)", Handler: http.HandlerFunc(h.albumMonths), Response: albumMonthsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/places", Summary: "The readable pictures that tell where they were taken, at most the budget AlbumPlaces, narrowed as the album is; tiles says whether the map has tiles", Handler: http.HandlerFunc(h.albumPlaces), Response: albumPlacesAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/towns", Summary: "The towns the readable pictures were taken in, as the gazetteer embedded in the server names their places, narrowed as the album is: key, name, region, country (ISO 3166), pictures and the newest as cover, the towns with the most pictures first; unnamed counts the pictures with a place far from every town. The album's town narrows it to the pictures of one town", Handler: http.HandlerFunc(h.albumTowns), Response: albumTownsAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/album/favourites", Summary: "Mark a picture as one's own favourite, or unmark it: item, file, favourite; a favourite stays through later versions of the file", Handler: http.HandlerFunc(h.setPictureFavourite), Response: setPictureFavouriteAnswer{}, Request: setPictureFavouriteRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/album/hidden", Summary: "Hide a picture from one's own timeline, memories, map and people, or show it there again: item, file, hidden; it stays in its folder and collections, and nobody else's album changes", Handler: http.HandlerFunc(h.setPictureHidden), Response: setPictureHiddenAnswer{}, Request: setPictureHiddenRequest{}},
 		{Method: http.MethodPost, Pattern: "/api/album/zip", Summary: "A ZIP archive of chosen pictures (pictures: item and file each), each read with the caller's rights; at most the budgets AlbumZipPictures and AlbumZipBytes", Handler: http.HandlerFunc(h.albumZip), Request: albumZipRequest{}},
@@ -353,6 +355,9 @@ type albumFilter struct {
 	inRule func(item.Picture) bool
 	// person is a person the pictures show (ADR-0194), "" for any.
 	person string
+	// town is the key of the town the pictures were taken in, as the
+	// gazetteer names their place (ADR-draft-places-by-town), "" for any.
+	town string
 	// collection is the collection inRule is of, "" for none.
 	collection item.ID
 	// slides orders the stacks as the slides of a presentation (ADR-0176,
@@ -390,7 +395,7 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 	q := r.URL.Query()
 	f := albumFilter{space: q.Get("space"), kind: q.Get("kind"), text: strings.ToLower(strings.TrimSpace(q.Get("q"))), folder: item.ID(q.Get("folder")),
 		day: q.Get("day"), from: q.Get("from"), to: q.Get("to"), taken: q.Get("order") == "taken", slides: q.Get("order") == "slides", place: q.Get("place") == "on", only: q.Get("favourites") == "on",
-		hide: q.Get("hidden")}
+		hide: q.Get("hidden"), town: q.Get("town")}
 	f.label, _ = item.NormalLabel(q.Get("label"))
 	f.person, _ = item.NormalPerson(q.Get("person"))
 	switch {
@@ -398,6 +403,8 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 		return f, errors.New("kind is image or drawing")
 	case q.Get("order") != "" && q.Get("order") != "added" && q.Get("order") != "taken" && q.Get("order") != "slides":
 		return f, errors.New("order is added, taken or slides")
+	case len(f.town) > 400:
+		return f, errors.New("town is a key of at most 400 bytes")
 	case f.hide != "" && f.hide != "off" && f.hide != "only":
 		return f, errors.New("hidden is off or only")
 	case f.day != "" && !dayRE.MatchString(f.day):
@@ -442,7 +449,7 @@ func albumStacks(x *item.Session, f albumFilter) [][]item.Picture {
 	}
 	match := func(p item.Picture) bool {
 		return (f.inRule == nil || f.inRule(p)) && (f.folder == "" || p.Item.ID == f.folder) && (f.label == "" || slices.Contains(p.Attachment.Labels, f.label)) &&
-			(f.text == "" || strings.Contains(strings.ToLower(p.Attachment.Name+" "+strings.Join(p.Attachment.Labels, " ")+" "+p.Item.Key+" "+p.Item.Title+" "+cameraText(p.Attachment.Photo)+personText(p.Attachment.Faces)), f.text) ||
+			(f.text == "" || strings.Contains(strings.ToLower(p.Attachment.Name+" "+strings.Join(p.Attachment.Labels, " ")+" "+p.Item.Key+" "+p.Item.Title+" "+cameraText(p.Attachment.Photo)+personText(p.Attachment.Faces)+townText(p.Attachment.Photo)), f.text) ||
 				(f.onDay != nil && f.onDay(p.Attachment.Photo.Day(p.Attachment.Created))))
 	}
 	type stackKey struct{ item, first item.ID }
@@ -474,6 +481,7 @@ func albumStacks(x *item.Session, f albumFilter) [][]item.Picture {
 			f.hide == "off" && f.hidden[top.First],
 			f.hide == "only" && !f.hidden[top.First],
 			f.person != "" && !top.Attachment.Shows(f.person),
+			f.town != "" && townOf(top.Attachment.Photo).Key != f.town,
 			f.place && !top.Attachment.Photo.HasPlace(),
 			f.day != "" && day[5:] != f.day,
 			f.from != "" && day < f.from,
@@ -532,6 +540,28 @@ func placed(stacks [][]item.Picture, ranks item.SlideRanks) bool {
 		_, ok := ranks[st[0].First]
 		return ok
 	})
+}
+
+// townOf is the town a photo was taken in, as the gazetteer names its
+// place as the caller sees it: a place its uploader keeps to themselves
+// names no town for anyone else (ADR-0178, ADR-draft-places-by-town).
+// A photo without a place, or far from every town, has none.
+func townOf(p *item.Photo) gazetteer.Town {
+	if !p.HasPlace() {
+		return gazetteer.Town{}
+	}
+	t, _ := gazetteer.Nearest(*p.Lat, *p.Lon)
+	return t
+}
+
+// townText is the town and region of a photo, searched with the album's
+// words.
+func townText(p *item.Photo) string {
+	t := townOf(p)
+	if t.Key == "" {
+		return ""
+	}
+	return " " + t.Name + " " + t.Region
 }
 
 // cameraText is the camera of a photo, searched with the album's words.

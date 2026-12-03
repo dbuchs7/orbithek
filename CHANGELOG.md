@@ -32,6 +32,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - The requester of a room is told of the decision: an approval or a rejection appears among their notifications, linking the room or their requests, and reaches their channels through the digest; who decided is not named (ADR-0286, ADR-0289).
 - The administrators are told of a new request for a room: it appears among their notifications with the requester, the key and the name, linking the administration, and reaches their channels through the digest (ADR-0286, ADR-0290).
 - One hides pictures from one's own timeline, On this day, the map and People, in the viewer or for chosen pictures, and finds them under the album's view **Hidden**; they stay in their folders, collections and favourites, and nobody else's album changes. **API:** `PUT /api/album/hidden`; `GET /api/album`, `/api/album/months` and `/api/album/places` take `hidden=off` or `hidden=only`, and a picture listed carries `hidden`. **Operators:** `OT_BUDGET_PICTURES_HIDDEN` (50000) bounds the pictures one person hides (ADR-0292).
+- The album's view **Places** groups the pictures by the town they were taken in, under their countries, with how many each holds; the search finds pictures by their town and region, and the viewer names the town. The names come from a list of the world's towns the server carries (GeoNames, CC BY 4.0), so no photo's place is sent anywhere. **API:** `GET /api/album/towns`; `GET /api/album` takes `town`, and a picture listed carries `town` (ADR-draft-places-by-town).
 
 ### Changed
 
