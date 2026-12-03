@@ -64,6 +64,13 @@ type Attachment struct {
 	// of an entry of a file share as a copy's content (ADR-0197), so the
 	// copy's content differs from its source's. It is never persisted.
 	FromPreview bool `json:"-"`
+	// Edited tells AddAttachment that the file is a picture of its item
+	// edited in the browser (cut, turned, mirrored or its colours
+	// changed) and uploaded as a new version of the version Source names
+	// (ADR-draft-pictures-edited-as-new-versions): it takes that
+	// version's photo data as the editor sees it, since the browser
+	// writes none into the file. It is never persisted.
+	Edited bool `json:"-"`
 	// Move is set on the events of a move only (ADR-0188), never kept
 	// on the file.
 	Move *Move `json:",omitempty"`
@@ -360,6 +367,19 @@ func (x *Session) AddAttachment(id ID, a Attachment) (Attachment, error) {
 		// the content as given, which the server made (ADR-0178, ADR-0198).
 		if a.Source.Item != id && from.SHA256 != a.SHA256 && !(a.AsGiven && fileAsGiven(x.who, *from)) && !a.FromPreview {
 			return Attachment{}, invalid("a copy of %s must have its content", a.Source.Attachment)
+		}
+		// An edited picture is a new version that takes the photo data
+		// of the version it was edited from, as the editor sees it
+		// (ADR-draft-pictures-edited-as-new-versions).
+		if a.Edited {
+			if a.Source.Item != id {
+				return Attachment{}, invalid("an edited picture is a new version of a picture of the same item")
+			}
+			a.Photo = editedPhoto(seenBy(x.who, *from).Photo, a.Photo)
+			if err := x.copiesProtection(src, a.Source.Attachment, id); err != nil {
+				return Attachment{}, err
+			}
+			return x.s.AddAttachment(x.who, id, a)
 		}
 		// A copy takes over a place set by hand on its original, as far as
 		// the copier may know it (ADR-0181).

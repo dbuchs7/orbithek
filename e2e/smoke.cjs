@@ -2728,6 +2728,43 @@ function webSource() {
     await page.goto(base + "/#/album");
     await page.waitForSelector("#album .album-folder");
 
+    step("album edit: a picture is cut square, mirrored and brightened in the viewer and saved as a new version that keeps its place in the stack (ADR-draft-pictures-edited-as-new-versions)");
+    const editPng = await page.evaluate(async () => {
+      const c = document.createElement("canvas");
+      c.width = 160; c.height = 90;
+      const g = c.getContext("2d");
+      g.fillStyle = "#c63"; g.fillRect(0, 0, 80, 90);
+      g.fillStyle = "#36c"; g.fillRect(80, 0, 80, 90);
+      const b = await new Promise((done) => c.toBlob(done, "image/png"));
+      return Array.from(new Uint8Array(await b.arrayBuffer()));
+    });
+    await page.click("#album-new-folder");
+    await page.selectOption("#album-folder-space", "PLAT");
+    await page.fill("#album-folder-name", "Edits");
+    await page.click("#album .album-new-folder button[type=submit]");
+    await page.click("#album .album-folder:has-text('Edits')");
+    await page.waitForSelector("#album-add-existing");
+    await page.setInputFiles("#album-files", { name: "sunset.png", mimeType: "image/png", buffer: Buffer.from(editPng) });
+    const sunset = "#album .album-card:has(.album-name:text-is('sunset'))";
+    await page.click(sunset + " .album-open");
+    await page.waitForSelector("dialog.photo-viewer[open] #photo-edit");
+    await page.click("#photo-edit");
+    await page.waitForSelector("dialog.photo-edit-dialog[open] #photo-edit-canvas");
+    check(await page.isDisabled("#photo-edit-save"), "an edit that changes nothing is not saved");
+    await page.selectOption("#photo-edit-aspect", "1");
+    await page.click("#photo-edit-mirror-across");
+    await page.$eval("#photo-edit-brightness", (el) => { el.value = "120"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    check((await page.textContent("label[for=photo-edit-brightness] output")) === "120 %", "the brightness chosen is shown");
+    await page.waitForFunction(() => !document.querySelector("#photo-edit-save").disabled);
+    await page.click("#photo-edit-save");
+    await page.waitForSelector("dialog.photo-edit-dialog", { state: "detached" });
+    await page.waitForSelector("dialog.photo-viewer", { state: "detached" });
+    await page.waitForSelector("#album li.album-stack:has(.album-name:text-is('sunset')) .album-stack-count:text-is('2')");
+    const edited = (await (await page.request.get(base + "/api/album?q=sunset")).json()).pictures[0];
+    check(edited.attachment.photo?.width === 90 && edited.attachment.photo?.height === 90 && edited.versions.length === 1, "the new version is the square cut, the picture as it was its older version");
+    await page.click("#album .album-trail button:has-text('All pictures')");
+    await page.waitForSelector("#album .album-folder:has-text('Edits')");
+
     step("album presentation: a folder's pictures are slides by name, with speaker's notes, a presentation window, laser pointer, zoom and stepping (ADR-0176)");
     // A picture of 160 by 90 pixels, so the slides have a size to fit.
     const slidePng = await page.evaluate(async () => {
