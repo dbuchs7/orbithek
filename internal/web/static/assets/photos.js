@@ -46,7 +46,7 @@ export async function setFavourite(p, on) {
 }
 
 // setHidden hides a picture from one's own timeline, memories, map and
-// people, or shows it there again (ADR-draft-hidden-pictures).
+// people, or shows it there again (ADR-0292).
 export async function setHidden(p, on) {
   await put("/api/album/hidden", { item: p.item.id, file: p.attachment.id, hidden: on });
   p.hidden = on;
@@ -144,7 +144,7 @@ export function openViewer(list, index, changed = () => {}) {
       } catch (err) { info.append(h("p", { class: "error", role: "alert", text: err.message })); }
     });
     // Hiding is one's own and needs no right to edit
-    // (ADR-draft-hidden-pictures); a picture of the map has no stack to
+    // (ADR-0292); a picture of the map has no stack to
     // name and is not hidden from here.
     const hide = p.first ? h("button", { type: "button", class: "secondary photo-hide", id: "photo-hide", "aria-pressed": String(!!p.hidden),
       text: p.hidden ? t("photos.unhide") : t("photos.hide"), title: p.hidden ? t("photos.unhideTitle") : t("photos.hideTitle") }) : null;

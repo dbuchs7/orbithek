@@ -180,7 +180,7 @@ type albumPicture struct {
 	Source    item.ID `json:"source,omitempty"`
 	Favourite bool    `json:"favourite"`
 	// Hidden: the caller hid it from the timeline, memories, map and
-	// people (ADR-draft-hidden-pictures).
+	// people (ADR-0292).
 	Hidden bool       `json:"hidden,omitempty"`
 	Taken  *takenJSON `json:"taken,omitempty"`
 	// Versions are the older versions of the file, newest first

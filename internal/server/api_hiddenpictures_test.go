@@ -10,7 +10,7 @@ import (
 // its months and its places, hidden=only shows it alone, and without the
 // parameter, as in a folder, it is listed and marked hidden. Nobody
 // else's album changes, a new version stays hidden, and only a picture
-// one may read is hidden (ADR-draft-hidden-pictures).
+// one may read is hidden (ADR-0292).
 func TestHiddenPicturesAreLeftOutWhereAskedAndForTheirHiderAlone(t *testing.T) {
 	w := newPhotoWorld(t)
 	a := w.put(t, "lake.jpg", exifJPEG(t, "2024:05:01 13:22:10", 46.5584, 7.8352, 64))

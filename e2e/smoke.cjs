@@ -2545,7 +2545,7 @@ function webSource() {
     await page.waitForSelector("dialog.photo-viewer", { state: "detached" });
     // A picture hidden in the viewer leaves the timeline, is found under
     // Hidden and is shown again with the chosen pictures
-    // (ADR-draft-hidden-pictures).
+    // (ADR-0292).
     await page.click("#album .album-timeline .album-card:has(.album-name:text-is('holiday')) .album-open");
     await page.waitForSelector("dialog.photo-viewer[open] #photo-hide");
     await page.click("#photo-hide");

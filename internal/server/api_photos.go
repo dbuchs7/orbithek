@@ -341,7 +341,7 @@ type albumFilter struct {
 	favourites map[item.ID]bool
 	only       bool
 	// hidden are the pictures the caller hid, by the first version of the
-	// file, as favourites are (ADR-draft-hidden-pictures). hide is "off"
+	// file, as favourites are (ADR-0292). hide is "off"
 	// to leave them out, "only" to show them alone, "" to show them with
 	// the others.
 	hidden map[item.ID]bool
@@ -644,7 +644,7 @@ func (h itemHandlers) setPictureFavourite(w http.ResponseWriter, r *http.Request
 }
 
 // setPictureHidden hides a picture from the caller's timeline, memories,
-// map and people, or shows it there again (ADR-draft-hidden-pictures).
+// map and people, or shows it there again (ADR-0292).
 // Whoever reads a picture may hide it for themselves; it is named by the
 // first version of its file, so it stays hidden through later versions.
 func (h itemHandlers) setPictureHidden(w http.ResponseWriter, r *http.Request) {

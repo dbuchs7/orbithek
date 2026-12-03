@@ -10,7 +10,7 @@ import (
 // TestHiddenPicturesAreKeptPerUserAndSurviveReload: a picture is hidden
 // and shown again with one record each, only for its user, apart from
 // the favourites, and a reload of the journal gives the marks back
-// (ADR-draft-hidden-pictures).
+// (ADR-0292).
 func TestHiddenPicturesAreKeptPerUserAndSurviveReload(t *testing.T) {
 	a, j, _ := newAccounts(t)
 	anna, err := a.CreateUser("anna", "anna's password")

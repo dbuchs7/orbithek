@@ -1,4 +1,4 @@
-# ADR-DRAFT: A person hides pictures from their own timeline
+# ADR-0292: A person hides pictures from their own timeline
 
 - **Status:** Proposed
 - **Implementation:** Partial

@@ -14,7 +14,7 @@
 // earlier years; pictures are chosen many at once, and photos come in from
 // files, ZIP archives, Google Photos and shared iCloud albums. One hides
 // pictures from one's own timeline, memories, map and people, and finds
-// them under Hidden (ADR-draft-hidden-pictures). A picture,
+// them under Hidden (ADR-0292). A picture,
 // or every chosen one, is moved by dragging it onto a folder (ADR-0184).
 // Shown in the order of slides, the pictures of a folder or collection
 // are dragged among each other to set that order by hand (ADR-0195).
@@ -47,7 +47,7 @@ const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
 const VIEWS = ["folders", "timeline", "favourites", "memories", "map", "people", "duplicates", "hidden"];
 
 // HIDING are the views that leave out the pictures one hid; the view
-// hidden shows them alone (ADR-draft-hidden-pictures). Folders,
+// hidden shows them alone (ADR-0292). Folders,
 // collections and favourites, where one looks on purpose, show them.
 const HIDING = new Set(["timeline", "memories", "map", "people"]);
 
@@ -601,7 +601,7 @@ export function albumBrowser({ pick, pickText } = {}) {
 
   // refreshHidden shows whether a picture is hidden on its cards, and
   // shows the album again where the view no longer shows it
-  // (ADR-draft-hidden-pictures).
+  // (ADR-0292).
   const refreshHidden = (p) => {
     if (view === "hidden" ? !p.hidden : p.hidden && HIDING.has(view)) return refresh();
     for (const li of root.querySelectorAll(`li.album-card[data-attachment="${p.attachment.id}"]`)) {
@@ -1477,7 +1477,7 @@ export function albumBrowser({ pick, pickText } = {}) {
         await together("photos.favourited", async (p) => { if (p.favourite) return false; await setFavourite(p, true); refreshFavourite(p); return true; });
       } }),
       // Hidden from one's own timeline, memories, map and people, or shown
-      // there again (ADR-draft-hidden-pictures).
+      // there again (ADR-0292).
       h("button", { type: "button", class: "secondary", id: "album-bulk-hide", disabled: !any, text: t("photos.hide"), title: t("photos.hideTitle"), onclick: async () => {
         const n = await together("photos.hiddenMany", async (p) => { if (p.hidden) return false; await setHidden(p, true); return true; });
         if (n) markHidden();

@@ -140,7 +140,7 @@ type Budgets struct {
 	// in the album (ADR-0177).
 	PictureFavourites int
 	// PicturesHidden bounds the pictures one person hides from the
-	// album's timeline, memories, map and people (ADR-draft-hidden-pictures).
+	// album's timeline, memories, map and people (ADR-0292).
 	PicturesHidden int
 	// ThumbnailPixels bounds the pixels of a picture the server decodes to
 	// make a thumbnail (ADR-0177); a larger one is shown whole.

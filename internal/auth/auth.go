@@ -163,7 +163,7 @@ type user struct {
 	// favourites (ADR-0177).
 	pictures map[PictureRef]bool
 	// hidden are the pictures the user hid from the album's timeline,
-	// memories, map and people (ADR-draft-hidden-pictures).
+	// memories, map and people (ADR-0292).
 	hidden map[PictureRef]bool
 	// dailyRoom is the key of the space the user's daily notes go to, or
 	// empty (ADR-0205).
@@ -265,7 +265,7 @@ type event struct {
 	Views []viewRecord `json:"views,omitempty"`
 	// Picture and On are a picture of a PictureFavouriteSet and whether it
 	// is now a favourite (ADR-0177), or of a PictureHiddenSet and whether
-	// it is now hidden (ADR-draft-hidden-pictures).
+	// it is now hidden (ADR-0292).
 	Picture *PictureRef `json:"picture,omitempty"`
 	On      bool        `json:"on,omitempty"`
 	// Room is the space of a DailyRoomSet, empty to clear it (ADR-0205).
@@ -318,7 +318,7 @@ const (
 	pictureFavouriteSet = "PictureFavouriteSet"
 	// pictureHiddenSet hides one picture of the album from a user's
 	// timeline, memories, map and people, or shows it there again
-	// (ADR-draft-hidden-pictures).
+	// (ADR-0292).
 	pictureHiddenSet = "PictureHiddenSet"
 	// dailyRoomSet records the space a user's daily notes go to
 	// (ADR-0205).

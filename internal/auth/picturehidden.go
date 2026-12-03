@@ -7,7 +7,7 @@ import (
 )
 
 // PicturesHidden returns the pictures a user hid from the album's
-// timeline, memories, map and people (ADR-draft-hidden-pictures).
+// timeline, memories, map and people (ADR-0292).
 // Whether the user may still read each is the caller's concern.
 func (a *Accounts) PicturesHidden(id UserID) map[PictureRef]bool {
 	a.mu.Lock()
