@@ -1,0 +1,109 @@
+name: Gazetteer
+
+# ADR-0293, ADR-0296: renews the
+# list of places the binary embeds, internal/gazetteer/places.gz, from
+# GeoNames. Every release checks how old the list is and stops when it is
+# older than a year; this workflow is how it is renewed. Run it from the
+# Actions tab ("Run workflow"), on a branch made from main for the purpose
+# under "Use workflow from":
+#
+# - It fetches cities1000.zip and admin1CodesASCII.txt from
+#   download.geonames.org (CC BY 4.0), converts them with
+#   internal/gazetteer/gen, dated the day of the run, and refuses a list much
+#   smaller than the one it replaces, as from files cut short.
+# - It writes the same date into THIRD_PARTY_NOTICES.md, which a test holds
+#   to the list, and runs the gazetteer's tests.
+# - The new list is always kept as an artifact of the run.
+# - On a branch other than the default one, and unless "commit" is turned
+#   off, the list is committed to the branch; open the pull request from it.
+#   The list ships, so the pull request needs a line in CHANGELOG.md or a
+#   line "Changelog: not needed — <reason>" in its description (ADR-0275).
+#
+# A push made with the default token starts no workflow (GitHub's rule), so
+# the pull request's checks would not run on the new commit.
+# GAZETTEER_PUSH_TOKEN, a fine-grained token limited to this repository
+# with "Contents: read and write", pushes so that they do; without it the
+# job pushes with the default token and warns that the next push of the
+# branch runs the checks.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit the renewed list to the branch (never to the default branch)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gazetteer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  renew:
+    name: renew the list of places
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GAZETTEER_PUSH_TOKEN || github.token }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # GeoNames' files go into a directory of their own, outside the
+      # checkout, and are read as data only.
+      - name: Fetch GeoNames' files
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/geonames"
+          mkdir -p "$dir"
+          for f in cities1000.zip admin1CodesASCII.txt; do
+            curl -fsSL --retry 3 --retry-delay 10 --max-time 600 -o "$dir/$f" "https://download.geonames.org/export/dump/$f"
+          done
+          unzip -o -q "$dir/cities1000.zip" cities1000.txt -d "$dir"
+          ls -la "$dir"
+
+      - name: Convert them
+        run: |
+          set -euo pipefail
+          day="$(date -u +%Y-%m-%d)"
+          go run ./internal/gazetteer/gen -cities "$RUNNER_TEMP/geonames/cities1000.txt" \
+            -admin1 "$RUNNER_TEMP/geonames/admin1CodesASCII.txt" -out internal/gazetteer/places.gz -date "$day"
+          sed -E -i "s/(\`admin1CodesASCII\.txt\` of )[0-9]{4}-[0-9]{2}-[0-9]{2},/\1${day},/" THIRD_PARTY_NOTICES.md
+          go test ./internal/gazetteer/...
+          go run ./internal/gazetteer/gen -check internal/gazetteer/places.gz
+
+      - name: Keep the list
+        uses: actions/upload-artifact@v4
+        with:
+          name: gazetteer
+          path: |
+            internal/gazetteer/places.gz
+            THIRD_PARTY_NOTICES.md
+          retention-days: 14
+
+      # Bots never sign off (ADR-0018); the commit names the run that made
+      # it, so a reviewer can see where the list comes from.
+      - name: Commit the renewed list
+        if: inputs.commit && github.ref_name != github.event.repository.default_branch
+        env:
+          HAS_PUSH_TOKEN: ${{ secrets.GAZETTEER_PUSH_TOKEN != '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          git add internal/gazetteer/places.gz THIRD_PARTY_NOTICES.md
+          if git diff --cached --quiet; then
+            echo "The list is as it was; nothing to commit."
+            exit 0
+          fi
+          git diff --cached --stat
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Renew the list of places from GeoNames" -m "Fetched and converted by $RUN_URL (ADR-0293)."
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          if [ "$HAS_PUSH_TOKEN" != "true" ]; then
+            echo "::warning title=Checks not started::The list was pushed with the default token, which starts no workflow. The pull request's checks run with the next push of the branch; set GAZETTEER_PUSH_TOKEN to start them at once."
+          fi

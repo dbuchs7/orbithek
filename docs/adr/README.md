@@ -308,3 +308,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0293](0293-places-by-town.md) | The album groups pictures by the town they were taken in | Proposed | Partial |
 | [0294](0294-pictures-edited-as-new-versions.md) | Pictures are edited in the browser and saved as new versions | Proposed | Partial |
 | [0295](0295-public-links-to-an-album-folder.md) | A link shows an album folder or collection to people without an account | Proposed | Not started |
+| [0296](0296-the-gazetteer-is-checked-at-every-release.md) | Every release checks the list of places, and a workflow renews it | Proposed | Partial |

@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -63,9 +64,12 @@ type Entry struct {
 	Population uint32
 }
 
-// List is the gazetteer: its places and the names of their regions,
-// "CH.BE" → "Bern".
+// List is the gazetteer: its places, the names of their regions,
+// "CH.BE" → "Bern", and the day GeoNames' files were fetched,
+// "2026-12-03", by which a release tells how old it is
+// (ADR-0296).
 type List struct {
+	Date    string
 	Entries []Entry
 	Regions map[string]string
 }
@@ -96,12 +100,15 @@ func Nearest(lat, lon float64) (Town, bool) {
 }
 
 // magic heads the compact form, before it is compressed.
-const magic = "orbithek-gazetteer-2\n"
+const magic = "orbithek-gazetteer-3\n"
 
-// Write writes a list in its compact form, compressed: the regions, then
-// the places ordered by latitude, each latitude as the difference to the
-// one before.
+// Write writes a list in its compact form, compressed: its date, the
+// regions, then the places ordered by latitude, each latitude as the
+// difference to the one before.
 func Write(w io.Writer, l List) error {
+	if !dateRE.MatchString(l.Date) {
+		return fmt.Errorf("the list's date %q is no day, YYYY-MM-DD", l.Date)
+	}
 	z, err := gzip.NewWriterLevel(w, gzip.BestCompression)
 	if err != nil {
 		return err
@@ -120,6 +127,7 @@ func Write(w io.Writer, l List) error {
 		b.WriteString(s)
 	}
 	b.WriteString(magic)
+	b.WriteString(l.Date)
 	codes := make([]string, 0, len(l.Regions))
 	for c := range l.Regions {
 		codes = append(codes, c)
@@ -156,6 +164,9 @@ func Write(w io.Writer, l List) error {
 	}
 	return z.Close()
 }
+
+// dateRE is the form of a list's date.
+var dateRE = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
 // errForm refuses what is not the compact form.
 var errForm = errors.New("gazetteer: not a list of places")
@@ -201,7 +212,11 @@ func Read(r io.Reader) (List, error) {
 		}
 		return string(buf)
 	}
-	l := List{Regions: map[string]string{}}
+	date := make([]byte, len("2006-01-02"))
+	if _, err := io.ReadFull(b, date); err != nil || !dateRE.MatchString(string(date)) {
+		return List{}, errForm
+	}
+	l := List{Date: string(date), Regions: map[string]string{}}
 	for n := get(); n > 0 && failed == nil; n-- {
 		code := getText(64)
 		l.Regions[code] = getText(256)

@@ -432,6 +432,8 @@ CI builds every release platform on every push (`cross-build`);
 the list must equal the matrix in [`.github/workflows/release.yml`](.github/workflows/release.yml), which `internal/repoconfig` checks.
 A release is cut by a `v*` tag — pushed, or created on GitHub's release page, after which the workflow attaches the archives to that release — and that is the maintainer's decision, never an agent's.
 A release whose archives are missing is completed by running the `Release` workflow by hand with its tag.
+Every release first checks how old the list of places the binary embeds is (`internal/gazetteer/places.gz`, ADR-0293): it names the list's date, warns when it is older than 90 days and stops the release when it is older than 365 (job *check the list of places*).
+The list is renewed by the workflow *Gazetteer* on GitHub, run on a branch made from `main`: it fetches GeoNames' files, converts them, writes their date into `THIRD_PARTY_NOTICES.md` and commits both to the branch, from which a pull request is opened; the release itself never renews it, so a release holds exactly what its tag holds (ADR-0296).
 
 On pull requests CI also runs the DCO check over the proposed commits, and the manual check over what they change (ADR-0185).
 Run them locally before asking for review:
@@ -445,6 +447,13 @@ A decision record is written as a draft without a number and numbered by the pul
 
 ```bash
 go run ./docs/adr/cmd/adrnum   # numbers every docs/adr/draft-<slug>.md, rewrites its citations, appends its index row
+```
+
+How old the list of places is, as every release checks it, and how it is converted from GeoNames' files (the workflow *Gazetteer* fetches them):
+
+```bash
+go run ./internal/gazetteer/gen -check internal/gazetteer/places.gz   # names its date; warns past -warn days (90), fails past -fail days (365)
+go run ./internal/gazetteer/gen -cities cities1000.txt -admin1 admin1CodesASCII.txt -out internal/gazetteer/places.gz   # dated today (-date); refuses a list much smaller than the one it replaces
 ```
 
 CI also compares the numbers of the decision records a pull request adds with those on `main` and in every other open pull request, and warns on the record when one is taken, naming which pull request was opened first and the next free number.
