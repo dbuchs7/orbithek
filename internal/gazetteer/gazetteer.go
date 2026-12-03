@@ -1,6 +1,6 @@
 // Package gazetteer names the town, region and country nearest to a point
 // on the earth, from a list of the world's towns and cities embedded in
-// the binary (ADR-draft-places-by-town). It asks no service: a photo's
+// the binary (ADR-0293). It asks no service: a photo's
 // place never leaves the server to be named.
 //
 // The list is drawn from the GeoNames gazetteer (https://www.geonames.org,

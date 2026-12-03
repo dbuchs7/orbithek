@@ -1,4 +1,4 @@
-# ADR-DRAFT: The album groups pictures by the town they were taken in
+# ADR-0293: The album groups pictures by the town they were taken in
 
 - **Status:** Proposed
 - **Implementation:** Partial

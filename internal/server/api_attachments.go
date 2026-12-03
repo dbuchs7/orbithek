@@ -188,7 +188,7 @@ type albumPicture struct {
 	Hidden bool       `json:"hidden,omitempty"`
 	Taken  *takenJSON `json:"taken,omitempty"`
 	// Town is the town it was taken in, as the gazetteer names its place
-	// (ADR-draft-places-by-town); absent without a place or a town near it.
+	// (ADR-0293); absent without a place or a town near it.
 	Town *gazetteer.Town `json:"town,omitempty"`
 	// Versions are the older versions of the file, newest first
 	// (ADR-0103); absent for a file with one version.

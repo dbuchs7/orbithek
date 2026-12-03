@@ -16,7 +16,7 @@
 // pictures from one's own timeline, memories, map and people, and finds
 // them under Hidden (ADR-0292). Places shows the towns
 // pictures were taken in, by country, as the server's gazetteer names
-// their places (ADR-draft-places-by-town). A picture,
+// their places (ADR-0293). A picture,
 // or every chosen one, is moved by dragging it onto a folder (ADR-0184).
 // Shown in the order of slides, the pictures of a folder or collection
 // are dragged among each other to set that order by hand (ADR-0195).
@@ -232,7 +232,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   const peopleBox = h("div", { class: "album-people", id: "album-people" });
   let person = "";
   // The towns pictures were taken in, and the pictures of the one chosen
-  // (ADR-draft-places-by-town).
+  // (ADR-0293).
   const townsBox = h("div", { class: "album-towns", id: "album-towns" });
   let town = null;
 
@@ -1352,7 +1352,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   };
   // showTowns lists the towns the pictures shown were taken in, under
   // their countries, each with its newest picture, or the head of the
-  // chosen town's pictures (ADR-draft-places-by-town).
+  // chosen town's pictures (ADR-0293).
   const showTowns = async (mine) => {
     if (town) {
       townsBox.replaceChildren(h("div", { class: "album-person-head" },

@@ -2563,7 +2563,7 @@ function webSource() {
     await page.click("#album-view-timeline");
     await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))");
     // A place in Bern names the town: Places lists it under its country,
-    // and the town shows its pictures (ADR-draft-places-by-town).
+    // and the town shows its pictures (ADR-0293).
     const holidayPic = (await (await page.request.get(base + "/api/album?q=holiday&order=taken")).json()).pictures.find((p) => p.attachment.name.startsWith("holiday."));
     const geotag = `${base}/api/items/${holidayPic.item.id}/attachments/${holidayPic.attachment.id}/geotag`;
     check((await page.request.put(geotag, { data: { lat: 46.948, lon: 7.4474, name: "" } })).status() === 200, "a place is set on the picture");

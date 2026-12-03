@@ -25,7 +25,7 @@ func list() List {
 // named by the town with the most people whose spread reaches it, even
 // where a smaller place lies nearer; a point outside every spread by the
 // nearest place within reach; a point beyond reach, or no point, by none
-// (ADR-draft-places-by-town).
+// (ADR-0293).
 func TestATownIsNamedByTheTownItLiesIn(t *testing.T) {
 	x := newIndex(list())
 	for _, c := range []struct {

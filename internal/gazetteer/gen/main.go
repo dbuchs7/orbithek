@@ -1,5 +1,5 @@
 // Gen converts the list of places GeoNames publishes into the compact
-// form the gazetteer embeds (ADR-draft-places-by-town). Fetch
+// form the gazetteer embeds (ADR-0293). Fetch
 // cities1000.zip, unpacked, and admin1CodesASCII.txt from
 // https://download.geonames.org/export/dump/, then:
 //

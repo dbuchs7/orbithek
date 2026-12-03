@@ -356,7 +356,7 @@ type albumFilter struct {
 	// person is a person the pictures show (ADR-0194), "" for any.
 	person string
 	// town is the key of the town the pictures were taken in, as the
-	// gazetteer names their place (ADR-draft-places-by-town), "" for any.
+	// gazetteer names their place (ADR-0293), "" for any.
 	town string
 	// collection is the collection inRule is of, "" for none.
 	collection item.ID
@@ -544,7 +544,7 @@ func placed(stacks [][]item.Picture, ranks item.SlideRanks) bool {
 
 // townOf is the town a photo was taken in, as the gazetteer names its
 // place as the caller sees it: a place its uploader keeps to themselves
-// names no town for anyone else (ADR-0178, ADR-draft-places-by-town).
+// names no town for anyone else (ADR-0178, ADR-0293).
 // A photo without a place, or far from every town, has none.
 func townOf(p *item.Photo) gazetteer.Town {
 	if !p.HasPlace() {

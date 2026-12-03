@@ -10,7 +10,7 @@ import (
 // carries, count them and take the newest as cover; the album narrows to
 // a town by its key and finds pictures by the town's name. A place its
 // uploader keeps to themselves names no town for anyone else
-// (ADR-0178, ADR-draft-places-by-town).
+// (ADR-0178, ADR-0293).
 func TestPicturesAreGroupedByTheTownTheyWereTakenIn(t *testing.T) {
 	w := newPhotoWorld(t)
 	w.put(t, "harder.jpg", exifJPEG(t, "2024:05:01 13:22:10", 46.6863, 7.8632, 64))

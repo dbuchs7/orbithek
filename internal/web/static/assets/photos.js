@@ -46,7 +46,7 @@ export async function setFavourite(p, on) {
 }
 
 // placeTitle names a photo's place: by the name set by hand, else by the
-// town the server's gazetteer names it in (ADR-draft-places-by-town).
+// town the server's gazetteer names it in (ADR-0293).
 const placeTitle = (photo, town) => photo?.placeName || (town ? [town.name, town.region].filter(Boolean).join(", ") : "");
 
 // setHidden hides a picture from one's own timeline, memories, map and

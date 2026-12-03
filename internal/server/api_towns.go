@@ -9,7 +9,7 @@ import (
 	"github.com/dbuchs7/orbithek/internal/item"
 )
 
-// townJSON is a town of the album's places (ADR-draft-places-by-town):
+// townJSON is a town of the album's places (ADR-0293):
 // the town the gazetteer names, how many pictures were taken there, and
 // the newest of them as its cover.
 type townJSON struct {
