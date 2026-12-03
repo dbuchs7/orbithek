@@ -1,9 +1,9 @@
 # ADR-0294: Pictures are edited in the browser and saved as new versions
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-03
-- **Deciders:** Requested on 2026-12-03 by a contributor who asked that pictures can be cut, turned, mirrored and their colours changed in the album; drafted for the maintainer's decision.
+- **Deciders:** Requested on 2026-12-03 by a contributor who asked that pictures can be cut, turned, mirrored and their colours changed in the album; accepted on 2026-12-03 at their request, as recorded; it landed with dbuchs7/orbithek#500. The open questions below were not settled with the acceptance.
 - **Open question:** whether the editor should also straighten a picture by a few degrees, apply filters of a look, or draw on it; whether an edit should be offered for several chosen pictures at once; whether faces should be moved with a cut instead of being searched again; whether a picture larger than 16 megapixels should be saved whole where the browser can draw it.
 - **Question checked:** 2026-12
 

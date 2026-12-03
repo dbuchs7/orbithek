@@ -1,9 +1,9 @@
 # ADR-0292: A person hides pictures from their own timeline
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-03
-- **Deciders:** Requested on 2026-12-03 by a contributor who asked that pictures one does not want to see in the timeline can be put aside without deleting them; drafted for the maintainer's decision.
+- **Deciders:** Requested on 2026-12-03 by a contributor who asked that pictures one does not want to see in the timeline can be put aside without deleting them; accepted on 2026-12-03 at their request, as recorded; it landed with dbuchs7/orbithek#498. The open questions below were not settled with the acceptance.
 - **Open question:** whether the album's search across all views should leave hidden pictures out too; whether a person should also hide whole folders or rooms from the timeline at once; whether hidden pictures should be left out of the duplicates view.
 - **Question checked:** 2026-12
 
