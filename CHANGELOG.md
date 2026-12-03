@@ -40,6 +40,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 - Closing a dialog returns the focus to where it was, in every dialog of the app (ADR-0281).
 - The server starts faster with a long history: the log is decoded on every core — in a measurement with 100,000 events about a third less on four cores (ADR-0283).
 - On a phone and a tablet, what is pressed is at least 44 pixels high, a field no longer makes the browser zoom in, the form above a kanban and the album's export menu stay on the screen, and dialogs fit between the browser's bars (ADR-0284).
+- A word of a username finds the items that person created or changed, not only those they created, in the search, among the suggested people and on the starmap, whose panel also names who changed an item; choosing a suggested person opens `contributor = "…"`. **API:** `GET /api/people` counts the items a person made or changed; a starmap node carries `contributors` (ADR-0291).
 
 ### Fixed
 
