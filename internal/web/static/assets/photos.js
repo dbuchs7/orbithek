@@ -267,7 +267,7 @@ export function openViewer(list, index, changed = () => {}) {
       turnButton(-1, "photo-turn-left", t("photos.turnLeft"), t("photos.turnLeftTitle"), "↺"),
       turnButton(1, "photo-turn-right", t("photos.turnRight"), t("photos.turnRightTitle"), "↻")) : null;
     // Who may change a picture edits it into a new version
-    // (ADR-draft-pictures-edited-as-new-versions).
+    // (ADR-0294).
     const edit = editable(p) && !missing ? h("button", { type: "button", class: "secondary", id: "photo-edit", text: t("photos.edit"), title: t("photos.editButtonTitle"), onclick: async () => {
       try {
         const got = await editPicture(p);

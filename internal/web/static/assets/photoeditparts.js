@@ -1,5 +1,5 @@
 // The parts of editing a picture in the browser that need no browser
-// (ADR-draft-pictures-edited-as-new-versions): which pictures are edited,
+// (ADR-0294): which pictures are edited,
 // how a turn and a mirror place the picture, how the cut follows the
 // pointer and keeps its proportions, how colours change, and what the
 // edited picture is saved as. They are tested with node --test.

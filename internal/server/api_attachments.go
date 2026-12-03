@@ -728,7 +728,7 @@ func (h itemHandlers) uploadAttachment(w http.ResponseWriter, r *http.Request) {
 	}
 	// A picture edited in the browser is a new version that takes the
 	// photo data of the version it was edited from
-	// (ADR-draft-pictures-edited-as-new-versions).
+	// (ADR-0294).
 	if r.URL.Query().Get("edit") == "1" {
 		if msg := h.checkEdit(r, id, a); msg != "" {
 			h.d.DB.DiscardAttachment(id, a.ID)
@@ -767,7 +767,7 @@ func (h itemHandlers) uploadAttachment(w http.ResponseWriter, r *http.Request) {
 }
 
 // editableTypes are the formats a picture is edited in, and saved in, by
-// the browser (ADR-draft-pictures-edited-as-new-versions): GIF may move,
+// the browser (ADR-0294): GIF may move,
 // and the browser draws only its first frame.
 var editableTypes = map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}
 

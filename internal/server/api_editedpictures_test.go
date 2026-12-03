@@ -29,7 +29,7 @@ func plainPNG(t *testing.T, w, h int) []byte {
 // hand since its file tells none, with the size of the new file and no
 // turn; a picture that is no JPEG, PNG or WebP of the item, a drawing,
 // a copy into another item and a reader are refused
-// (ADR-draft-pictures-edited-as-new-versions).
+// (ADR-0294).
 func TestAnEditedPictureIsANewVersionThatKeepsItsPhotoData(t *testing.T) {
 	w := newPhotoWorld(t)
 	lake := w.put(t, "lake.jpg", exifJPEG(t, "2024:05:01 13:22:10", 46.6863, 7.8632, 64))

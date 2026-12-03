@@ -1,5 +1,5 @@
 // Unit tests of editing a picture in the browser that need no browser
-// (photoeditparts.js, ADR-draft-pictures-edited-as-new-versions): which
+// (photoeditparts.js, ADR-0294): which
 // pictures are edited, turns and mirrors, the cut and its proportions,
 // colours and what an edited picture is saved as. They run in Node.js
 // without a browser and without dependencies:

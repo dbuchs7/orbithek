@@ -1,4 +1,4 @@
-# ADR-DRAFT: Pictures are edited in the browser and saved as new versions
+# ADR-0294: Pictures are edited in the browser and saved as new versions
 
 - **Status:** Proposed
 - **Implementation:** Partial

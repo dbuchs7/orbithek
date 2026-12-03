@@ -200,7 +200,7 @@ func fileAsGiven(who string, a Attachment) bool {
 }
 
 // editedPhoto is the photo data of a picture edited in the browser
-// (ADR-draft-pictures-edited-as-new-versions): that of the version it
+// (ADR-0294): that of the version it
 // was edited from (from, as the editor sees it), with the size of the new
 // file (read, what the new file tells) and no turn, since the browser
 // drew it upright. The browser writes no time or place into the file, so

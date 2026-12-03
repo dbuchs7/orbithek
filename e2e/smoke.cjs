@@ -2728,7 +2728,7 @@ function webSource() {
     await page.goto(base + "/#/album");
     await page.waitForSelector("#album .album-folder");
 
-    step("album edit: a picture is cut square, mirrored and brightened in the viewer and saved as a new version that keeps its place in the stack (ADR-draft-pictures-edited-as-new-versions)");
+    step("album edit: a picture is cut square, mirrored and brightened in the viewer and saved as a new version that keeps its place in the stack (ADR-0294)");
     const editPng = await page.evaluate(async () => {
       const c = document.createElement("canvas");
       c.width = 160; c.height = 90;

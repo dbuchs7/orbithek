@@ -18,7 +18,7 @@
 // pictures were taken in, by country, as the server's gazetteer names
 // their places (ADR-0293). Who may change a picture edits it in
 // the viewer into a new version of its stack
-// (ADR-draft-pictures-edited-as-new-versions). A picture,
+// (ADR-0294). A picture,
 // or every chosen one, is moved by dragging it onto a folder (ADR-0184).
 // Shown in the order of slides, the pictures of a folder or collection
 // are dragged among each other to set that order by hand (ADR-0195).

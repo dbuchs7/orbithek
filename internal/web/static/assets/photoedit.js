@@ -1,4 +1,4 @@
-// Editing a picture in the browser (ADR-draft-pictures-edited-as-new-versions):
+// Editing a picture in the browser (ADR-0294):
 // cut it, freely or in proportions, turn and mirror it, and change its
 // brightness, contrast and saturation, then save it as a new version of
 // its stack, the picture edited staying as the older version. The browser

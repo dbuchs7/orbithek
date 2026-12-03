@@ -67,7 +67,7 @@ type Attachment struct {
 	// Edited tells AddAttachment that the file is a picture of its item
 	// edited in the browser (cut, turned, mirrored or its colours
 	// changed) and uploaded as a new version of the version Source names
-	// (ADR-draft-pictures-edited-as-new-versions): it takes that
+	// (ADR-0294): it takes that
 	// version's photo data as the editor sees it, since the browser
 	// writes none into the file. It is never persisted.
 	Edited bool `json:"-"`
@@ -370,7 +370,7 @@ func (x *Session) AddAttachment(id ID, a Attachment) (Attachment, error) {
 		}
 		// An edited picture is a new version that takes the photo data
 		// of the version it was edited from, as the editor sees it
-		// (ADR-draft-pictures-edited-as-new-versions).
+		// (ADR-0294).
 		if a.Edited {
 			if a.Source.Item != id {
 				return Attachment{}, invalid("an edited picture is a new version of a picture of the same item")

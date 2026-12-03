@@ -306,3 +306,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0291](0291-search-and-starmap-find-items-by-their-contributors.md) | Search and starmap find items by everyone who made or changed them | Proposed | Partial |
 | [0292](0292-hidden-pictures.md) | A person hides pictures from their own timeline | Proposed | Partial |
 | [0293](0293-places-by-town.md) | The album groups pictures by the town they were taken in | Proposed | Partial |
+| [0294](0294-pictures-edited-as-new-versions.md) | Pictures are edited in the browser and saved as new versions | Proposed | Partial |
