@@ -446,6 +446,13 @@ type setPictureFavouriteRequest struct {
 	Favourite bool    `json:"favourite"`
 }
 
+// setPictureHiddenRequest is what PUT /api/album/hidden takes.
+type setPictureHiddenRequest struct {
+	Item   item.ID `json:"item"`
+	File   item.ID `json:"file"`
+	Hidden bool    `json:"hidden"`
+}
+
 // setPictureLabelsRequest is what PUT /api/items/{ref}/attachments/{id}/labels takes.
 type setPictureLabelsRequest struct {
 	Labels []string `json:"labels"`

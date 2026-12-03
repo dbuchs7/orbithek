@@ -162,6 +162,9 @@ type user struct {
 	// pictures are the pictures of the album the user marked as
 	// favourites (ADR-0177).
 	pictures map[PictureRef]bool
+	// hidden are the pictures the user hid from the album's timeline,
+	// memories, map and people (ADR-0292).
+	hidden map[PictureRef]bool
 	// dailyRoom is the key of the space the user's daily notes go to, or
 	// empty (ADR-0205).
 	dailyRoom string
@@ -261,7 +264,8 @@ type event struct {
 	// whole list with their feeds' hashes (ADR-0168).
 	Views []viewRecord `json:"views,omitempty"`
 	// Picture and On are a picture of a PictureFavouriteSet and whether it
-	// is now a favourite (ADR-0177).
+	// is now a favourite (ADR-0177), or of a PictureHiddenSet and whether
+	// it is now hidden (ADR-0292).
 	Picture *PictureRef `json:"picture,omitempty"`
 	On      bool        `json:"on,omitempty"`
 	// Room is the space of a DailyRoomSet, empty to clear it (ADR-0205).
@@ -312,6 +316,10 @@ const (
 	// pictureFavouriteSet marks one picture of the album as a favourite of
 	// a user, or unmarks it (ADR-0177).
 	pictureFavouriteSet = "PictureFavouriteSet"
+	// pictureHiddenSet hides one picture of the album from a user's
+	// timeline, memories, map and people, or shows it there again
+	// (ADR-0292).
+	pictureHiddenSet = "PictureHiddenSet"
 	// dailyRoomSet records the space a user's daily notes go to
 	// (ADR-0205).
 	dailyRoomSet = "DailyRoomSet"
@@ -401,6 +409,8 @@ func (a *Accounts) apply(e event) error {
 		u.displayName, u.displayNameChosen = e.DisplayName, true
 	case pictureFavouriteSet:
 		return a.applyPictureFavourite(e)
+	case pictureHiddenSet:
+		return a.applyPictureHidden(e)
 	case accountSuspended, accountReactivated, accountDeleted:
 		return a.applyLifecycle(e)
 	case digestSent:

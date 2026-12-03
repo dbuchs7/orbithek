@@ -2543,6 +2543,25 @@ function webSource() {
     check(!/[?&]o=/.test(await viewerSrc()), "turned back, the picture is shown as its file stands");
     await page.click("#photo-viewer-close");
     await page.waitForSelector("dialog.photo-viewer", { state: "detached" });
+    // A picture hidden in the viewer leaves the timeline, is found under
+    // Hidden and is shown again with the chosen pictures
+    // (ADR-0292).
+    await page.click("#album .album-timeline .album-card:has(.album-name:text-is('holiday')) .album-open");
+    await page.waitForSelector("dialog.photo-viewer[open] #photo-hide");
+    await page.click("#photo-hide");
+    await page.waitForSelector("dialog.photo-viewer #photo-hide[aria-pressed=true]");
+    await page.click("#photo-viewer-close");
+    await page.waitForSelector("dialog.photo-viewer", { state: "detached" });
+    await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))", { state: "detached" });
+    await page.click("#album-view-hidden");
+    await page.waitForFunction(() => { const c = document.querySelectorAll("#album .album-timeline .album-card"); return c.length === 1 && c[0].textContent.includes("holiday"); });
+    await page.click("#album-choose");
+    await page.click("#album-choose-all");
+    await page.click("#album-bulk-unhide");
+    await page.waitForFunction(() => /1 picture shown again\./.test(document.querySelector("#album")?.textContent || ""));
+    await page.waitForSelector("#album .album-timeline .album-card", { state: "detached" });
+    await page.click("#album-view-timeline");
+    await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))");
     await page.click("#album-choose");
     await page.click("#album-choose-all");
     check(/^[1-9]\d* pictures? chosen$/.test(await page.textContent("#album-chosen-count")), "all shown pictures are chosen");

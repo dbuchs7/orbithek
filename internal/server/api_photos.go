@@ -30,7 +30,7 @@ import (
 // photoRoutes are the routes of the album's photo management (ADR-0177).
 // None is an MCP tool: thumbnails, tiles and archives are for browsers,
 // imports act with a person's sign-in at another service, and favourites
-// are a person's own.
+// and hidden pictures are a person's own.
 func photoRoutes(h itemHandlers) []Route {
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/thumbnail", Summary: "A picture scaled to edge (400 or 1600) pixels on its longer edge and turned upright, with the access of the file; a picture that cannot be scaled is answered whole", Handler: http.HandlerFunc(h.thumbnail)},
@@ -38,6 +38,7 @@ func photoRoutes(h itemHandlers) []Route {
 		{Method: http.MethodGet, Pattern: "/api/album/months", Summary: "The pictures of the album counted per month they were taken in, newest first, narrowed as the album is (space, folder, label, favourites, place)", Handler: http.HandlerFunc(h.albumMonths), Response: albumMonthsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/places", Summary: "The readable pictures that tell where they were taken, at most the budget AlbumPlaces, narrowed as the album is; tiles says whether the map has tiles", Handler: http.HandlerFunc(h.albumPlaces), Response: albumPlacesAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/album/favourites", Summary: "Mark a picture as one's own favourite, or unmark it: item, file, favourite; a favourite stays through later versions of the file", Handler: http.HandlerFunc(h.setPictureFavourite), Response: setPictureFavouriteAnswer{}, Request: setPictureFavouriteRequest{}},
+		{Method: http.MethodPut, Pattern: "/api/album/hidden", Summary: "Hide a picture from one's own timeline, memories, map and people, or show it there again: item, file, hidden; it stays in its folder and collections, and nobody else's album changes", Handler: http.HandlerFunc(h.setPictureHidden), Response: setPictureHiddenAnswer{}, Request: setPictureHiddenRequest{}},
 		{Method: http.MethodPost, Pattern: "/api/album/zip", Summary: "A ZIP archive of chosen pictures (pictures: item and file each), each read with the caller's rights; at most the budgets AlbumZipPictures and AlbumZipBytes", Handler: http.HandlerFunc(h.albumZip), Request: albumZipRequest{}},
 		{Method: http.MethodGet, Pattern: "/api/map/tiles/{z}/{x}/{y}", Summary: "A tile of the album's map, fetched by the server from the tile service in OT_MAP_TILES and kept a while; nothing when none is named", Handler: http.HandlerFunc(h.mapTile)},
 		{Method: http.MethodGet, Pattern: "/api/settings/places", Summary: "Whether places set by hand are suggested from the place search: search (the administrators' setting), geocoder (the search the operator names in OT_GEOCODER, empty for none) and active (administrators)", Handler: http.HandlerFunc(h.placeSettings)},
@@ -339,6 +340,12 @@ type albumFilter struct {
 	// (ADR-0188). only is whether the album shows them alone.
 	favourites map[item.ID]bool
 	only       bool
+	// hidden are the pictures the caller hid, by the first version of the
+	// file, as favourites are (ADR-0292). hide is "off"
+	// to leave them out, "only" to show them alone, "" to show them with
+	// the others.
+	hidden map[item.ID]bool
+	hide   string
 	// onDay tests the day a picture was taken, when the search is a date;
 	// nil when it is not.
 	onDay func(day string) bool
@@ -382,7 +389,8 @@ var (
 func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 	q := r.URL.Query()
 	f := albumFilter{space: q.Get("space"), kind: q.Get("kind"), text: strings.ToLower(strings.TrimSpace(q.Get("q"))), folder: item.ID(q.Get("folder")),
-		day: q.Get("day"), from: q.Get("from"), to: q.Get("to"), taken: q.Get("order") == "taken", slides: q.Get("order") == "slides", place: q.Get("place") == "on", only: q.Get("favourites") == "on"}
+		day: q.Get("day"), from: q.Get("from"), to: q.Get("to"), taken: q.Get("order") == "taken", slides: q.Get("order") == "slides", place: q.Get("place") == "on", only: q.Get("favourites") == "on",
+		hide: q.Get("hidden")}
 	f.label, _ = item.NormalLabel(q.Get("label"))
 	f.person, _ = item.NormalPerson(q.Get("person"))
 	switch {
@@ -390,6 +398,8 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 		return f, errors.New("kind is image or drawing")
 	case q.Get("order") != "" && q.Get("order") != "added" && q.Get("order") != "taken" && q.Get("order") != "slides":
 		return f, errors.New("order is added, taken or slides")
+	case f.hide != "" && f.hide != "off" && f.hide != "only":
+		return f, errors.New("hidden is off or only")
 	case f.day != "" && !dayRE.MatchString(f.day):
 		return f, errors.New("day is a month and day, MM-DD")
 	case f.from != "" && !dateRE.MatchString(f.from), f.to != "" && !dateRE.MatchString(f.to):
@@ -399,6 +409,10 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 	f.favourites = map[item.ID]bool{}
 	for p := range h.d.DB.Accounts.PictureFavourites(auth.UserID(who(r))) {
 		f.favourites[item.ID(p.File)] = true
+	}
+	f.hidden = map[item.ID]bool{}
+	for p := range h.d.DB.Accounts.PicturesHidden(auth.UserID(who(r))) {
+		f.hidden[item.ID(p.File)] = true
 	}
 	return f, nil
 }
@@ -418,7 +432,7 @@ func albumKind(a item.Attachment) string {
 // albumStacks lists the stacks of versions the filter keeps (ADR-0103):
 // the versions of one file, newest on top. A stack shows when any of its
 // versions matches the words, labels and folder, and when its top matches
-// the time, place and favourites. Stacks come newest first: by the time
+// the time, place, favourites and what the caller hid. Stacks come newest first: by the time
 // their top was taken, or by when it was added.
 func albumStacks(x *item.Session, f albumFilter) [][]item.Picture {
 	keep := func(a item.Attachment) bool {
@@ -457,6 +471,8 @@ func albumStacks(x *item.Session, f albumFilter) [][]item.Picture {
 		switch {
 		case !matched[i],
 			f.only && !f.favourites[top.First],
+			f.hide == "off" && f.hidden[top.First],
+			f.hide == "only" && !f.hidden[top.First],
 			f.person != "" && !top.Attachment.Shows(f.person),
 			f.place && !top.Attachment.Photo.HasPlace(),
 			f.day != "" && day[5:] != f.day,
@@ -625,6 +641,39 @@ func (h itemHandlers) setPictureFavourite(w http.ResponseWriter, r *http.Request
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"item": req.Item, "first": first, "favourite": req.Favourite})
+}
+
+// setPictureHidden hides a picture from the caller's timeline, memories,
+// map and people, or shows it there again (ADR-0292).
+// Whoever reads a picture may hide it for themselves; it is named by the
+// first version of its file, so it stays hidden through later versions.
+func (h itemHandlers) setPictureHidden(w http.ResponseWriter, r *http.Request) {
+	var req setPictureHiddenRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	var first item.ID
+	var err error
+	h.d.DB.Read(func(s *item.Store) {
+		var d item.Drawing
+		if d, err = s.As(who(r)).Drawing(req.Item, req.File); err == nil {
+			first = d.First
+		}
+	})
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	if err := h.d.DB.Accounts.SetPictureHidden(auth.UserID(who(r)), auth.PictureRef{Item: string(req.Item), File: string(first)}, req.Hidden); err != nil {
+		if errors.Is(err, auth.ErrInvalid) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		h.log.Warn("hidden picture not kept", "err", err)
+		writeError(w, http.StatusInternalServerError, "the picture was not hidden")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"item": req.Item, "first": first, "hidden": req.Hidden})
 }
 
 // --- ZIP archives ---------------------------------------------------------

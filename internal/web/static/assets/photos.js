@@ -45,6 +45,13 @@ export async function setFavourite(p, on) {
   p.favourite = on;
 }
 
+// setHidden hides a picture from one's own timeline, memories, map and
+// people, or shows it there again (ADR-0292).
+export async function setHidden(p, on) {
+  await put("/api/album/hidden", { item: p.item.id, file: p.attachment.id, hidden: on });
+  p.hidden = on;
+}
+
 // wallClock writes a photo's time of capture as the camera told it, in
 // the reader's language, without moving it into the reader's zone.
 export function wallClock(taken) {
@@ -132,6 +139,18 @@ export function openViewer(list, index, changed = () => {}) {
     fav.addEventListener("click", async () => {
       try {
         await setFavourite(p, !p.favourite);
+        changed(p);
+        show();
+      } catch (err) { info.append(h("p", { class: "error", role: "alert", text: err.message })); }
+    });
+    // Hiding is one's own and needs no right to edit
+    // (ADR-0292); a picture of the map has no stack to
+    // name and is not hidden from here.
+    const hide = p.first ? h("button", { type: "button", class: "secondary photo-hide", id: "photo-hide", "aria-pressed": String(!!p.hidden),
+      text: p.hidden ? t("photos.unhide") : t("photos.hide"), title: p.hidden ? t("photos.unhideTitle") : t("photos.hideTitle") }) : null;
+    hide?.addEventListener("click", async () => {
+      try {
+        await setHidden(p, !p.hidden);
         changed(p);
         show();
       } catch (err) { info.append(h("p", { class: "error", role: "alert", text: err.message })); }
@@ -243,7 +262,7 @@ export function openViewer(list, index, changed = () => {}) {
       turnButton(1, "photo-turn-right", t("photos.turnRight"), t("photos.turnRightTitle"), "↻")) : null;
     faces?.stop();
     faces = playing ? null : facesPanel({ p, image: img, layer, still: () => list[i] === p && dialog.open, changed });
-    info.replaceChildren(facts(), turnRow || "", faces ? faces.element : "", placeRow, placeEdit, timeEdit, h("div", { class: "actions-row" }, fav,
+    info.replaceChildren(facts(), turnRow || "", faces ? faces.element : "", placeRow, placeEdit, timeEdit, h("div", { class: "actions-row" }, fav, hide || "",
       h("a", { class: "button secondary", id: "photo-download", href: fileURL(p), download: p.attachment.name, text: t("photos.original"),
         // A file whose time was set by hand, or which was turned by hand,
         // is fetched anew, not from the browser's cache (ADR-0198,
