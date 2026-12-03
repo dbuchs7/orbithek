@@ -474,6 +474,9 @@ The album, its thumbnails and presentations then show the picture turned, the fa
 Turned back to how its file stands, the picture is no longer turned by hand.
 The drawing editor shows a drawing as it was drawn, and a new version saved from it stands as drawn.
 
+Whoever may edit a JPEG, PNG or WebP picture edits it in the viewer with **Edit…**: drag the frame or its corners to cut the picture, freely or in the **Proportions** chosen (**Original**, 1:1, 4:3, 3:2, 16:9), turn it with **Turn left** and **Turn right**, mirror it with **Mirror across** and **Mirror up and down**, and change its **Brightness**, **Contrast** and **Saturation**; **Reset** undoes it all. With the keyboard, the arrow keys move the frame and Shift with an arrow key changes its size.
+**Save as new version** saves the picture as edited as a new version of the picture: the picture as it was stays as the older version, and the new one keeps its time taken, place and camera, as set by hand, since the browser writes none into the file. Faces are not taken over, as a cut moves them; look for them again. A place its uploader keeps to themselves stays private only when the uploader edits the picture; anyone else saves the new version without it. A picture larger than 16 megapixels is saved at that size, the most the browsers of phones draw. Drawings are edited in the drawing editor; videos, GIFs and pictures of a file share are not edited here.
+
 ### Videos
 
 Videos come into the album the same ways as pictures: uploaded, dropped, pasted, in a ZIP archive or from Google Photos and shared iCloud albums, as MP4, WebM or MOV (iPhone), each up to 2 GB unless an administrator set another limit. The album then handles them like pictures: in folders and collections, on the timeline and the map, as favourites and memories, with labels, renaming, moving, deleting and the ZIP download.

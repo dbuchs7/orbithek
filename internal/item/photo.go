@@ -199,6 +199,37 @@ func fileAsGiven(who string, a Attachment) bool {
 	return fileWithoutPlace(who, a) || timeWritten(a) || orientationWritten(a)
 }
 
+// editedPhoto is the photo data of a picture edited in the browser
+// (ADR-0294): that of the version it
+// was edited from (from, as the editor sees it), with the size of the new
+// file (read, what the new file tells) and no turn, since the browser
+// drew it upright. The browser writes no time or place into the file, so
+// a time or place the version had is kept as one set by hand: every file
+// given out carries the time (ADR-0198), and the file's own place, which
+// it has none of, is not given out (ADR-0181). Faces are not taken over:
+// a cut moves them.
+func editedPhoto(from, read *Photo) *Photo {
+	if from == nil {
+		return read
+	}
+	p := *from
+	p.Width, p.Height = 0, 0
+	if read != nil {
+		p.Width, p.Height = read.Width, read.Height
+	}
+	p.Orientation, p.OrientationManual, p.Duration = 0, false, 0
+	if p.Taken != "" {
+		p.TakenManual = true
+	}
+	if p.HasPlace() {
+		p.PlaceManual = true
+	}
+	if p == (Photo{}) {
+		return nil
+	}
+	return &p
+}
+
 // seenBy is a file as who may know it: without a place its uploader keeps
 // to themselves, and without saying that there is one.
 func seenBy(who string, a Attachment) Attachment {

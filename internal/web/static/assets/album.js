@@ -16,7 +16,9 @@
 // pictures from one's own timeline, memories, map and people, and finds
 // them under Hidden (ADR-0292). Places shows the towns
 // pictures were taken in, by country, as the server's gazetteer names
-// their places (ADR-0293). A picture,
+// their places (ADR-0293). Who may change a picture edits it in
+// the viewer into a new version of its stack
+// (ADR-0294). A picture,
 // or every chosen one, is moved by dragging it onto a folder (ADR-0184).
 // Shown in the order of slides, the pictures of a folder or collection
 // are dragged among each other to set that order by hand (ADR-0195).
@@ -506,7 +508,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       thumb.setAttribute("role", "button");
       thumb.setAttribute("tabindex", "0");
       thumb.setAttribute("aria-label", t("photos.openOf", { name }));
-      const act = (e) => (choosing ? choose(p, e.shiftKey) : openViewer(shown, Math.max(0, shown.indexOf(p)), (q) => { refreshFavourite(q || p); refreshThumb(q || p); refreshHidden(q || p); }));
+      const act = (e) => (choosing ? choose(p, e.shiftKey) : openViewer(shown, Math.max(0, shown.indexOf(p)), (q) => { if ((q || p).edited) return refresh(); refreshFavourite(q || p); refreshThumb(q || p); refreshHidden(q || p); }));
       thumb.addEventListener("click", act);
       thumb.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(e); } });
     }

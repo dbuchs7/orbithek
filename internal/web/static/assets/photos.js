@@ -7,6 +7,8 @@
 // server, which asks Google or Apple for them.
 import { facesPanel, scanFile } from "./faces.js";
 import { h, shareHref, when } from "./dom.js";
+import { editPicture } from "./photoedit.js";
+import { editable } from "./photoeditparts.js";
 import { showDialog } from "./dialogs.js";
 import { t } from "./i18n.js";
 import { askDuplicates, findDuplicates } from "./duplicates.js";
@@ -264,9 +266,20 @@ export function openViewer(list, index, changed = () => {}) {
     const turnRow = turnable(p) && !missing ? h("div", { class: "actions-row photo-turn-row" },
       turnButton(-1, "photo-turn-left", t("photos.turnLeft"), t("photos.turnLeftTitle"), "↺"),
       turnButton(1, "photo-turn-right", t("photos.turnRight"), t("photos.turnRightTitle"), "↻")) : null;
+    // Who may change a picture edits it into a new version
+    // (ADR-0294).
+    const edit = editable(p) && !missing ? h("button", { type: "button", class: "secondary", id: "photo-edit", text: t("photos.edit"), title: t("photos.editButtonTitle"), onclick: async () => {
+      try {
+        const got = await editPicture(p);
+        if (!got) return;
+        p.edited = true;
+        changed(p);
+        dialog.close();
+      } catch (err) { info.append(h("p", { class: "error", role: "alert", text: t("photos.editFailed", { reason: err.message }) })); }
+    } }) : null;
     faces?.stop();
     faces = playing ? null : facesPanel({ p, image: img, layer, still: () => list[i] === p && dialog.open, changed });
-    info.replaceChildren(facts(), turnRow || "", faces ? faces.element : "", placeRow, placeEdit, timeEdit, h("div", { class: "actions-row" }, fav, hide || "",
+    info.replaceChildren(facts(), turnRow || "", faces ? faces.element : "", placeRow, placeEdit, timeEdit, h("div", { class: "actions-row" }, fav, hide || "", edit || "",
       h("a", { class: "button secondary", id: "photo-download", href: fileURL(p), download: p.attachment.name, text: t("photos.original"),
         // A file whose time was set by hand, or which was turned by hand,
         // is fetched anew, not from the browser's cache (ADR-0198,

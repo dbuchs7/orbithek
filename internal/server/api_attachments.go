@@ -24,7 +24,7 @@ import (
 func attachmentRoutes(h itemHandlers) []Route {
 	return []Route{
 		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments", Summary: "List the item's files", Handler: http.HandlerFunc(h.listAttachments), Response: listAttachmentsAnswer{}},
-		{Method: http.MethodPost, Pattern: "/api/items/{ref}/attachments", Summary: "Upload a file: the body is the content (application/octet-stream), name the file name; sourceItem and sourceAttachment name the file it is a copy or a new version of; place=strip removes where a photo was taken, from the file and its data; place=private keeps it to the uploader; video=1 takes a video of up to VideoBytes, given more time (ADR-0189)", Handler: http.HandlerFunc(h.uploadAttachment), Response: map[string]attachmentJSON{}},
+		{Method: http.MethodPost, Pattern: "/api/items/{ref}/attachments", Summary: "Upload a file: the body is the content (application/octet-stream), name the file name; sourceItem and sourceAttachment name the file it is a copy or a new version of; edit=1 marks a JPEG, PNG or WebP picture of the item edited in the browser, a new version that takes the photo data of the version it was edited from, without its turn; place=strip removes where a photo was taken, from the file and its data; place=private keeps it to the uploader; video=1 takes a video of up to VideoBytes, given more time (ADR-0189)", Handler: http.HandlerFunc(h.uploadAttachment), Response: map[string]attachmentJSON{}},
 		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}", Summary: "Download a file; images show inline, everything else downloads", Handler: http.HandlerFunc(h.downloadAttachment)},
 		{Method: http.MethodDelete, Pattern: "/api/items/{ref}/attachments/{id}", Summary: "Delete a file; its content is destroyed", Handler: http.HandlerFunc(h.deleteAttachment), Response: itemAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/place", Summary: "Keep where a photo was taken to oneself, the one who added it (private), or show it to every reader again; others then read the photo data and get the file without it", Handler: http.HandlerFunc(h.setPlacePrivate), Response: map[string]attachmentJSON{}, Request: setPlacePrivateRequest{}},
@@ -726,6 +726,17 @@ func (h itemHandlers) uploadAttachment(w http.ResponseWriter, r *http.Request) {
 	if q := r.URL.Query(); q.Get("sourceItem") != "" || q.Get("sourceAttachment") != "" {
 		a.Source = &item.Source{Item: item.ID(q.Get("sourceItem")), Attachment: item.ID(q.Get("sourceAttachment"))}
 	}
+	// A picture edited in the browser is a new version that takes the
+	// photo data of the version it was edited from
+	// (ADR-0294).
+	if r.URL.Query().Get("edit") == "1" {
+		if msg := h.checkEdit(r, id, a); msg != "" {
+			h.d.DB.DiscardAttachment(id, a.ID)
+			writeError(w, http.StatusBadRequest, msg)
+			return
+		}
+		a.Edited = true
+	}
 	// A copy of a photo given to the caller other than as stored is the
 	// source as given (ADR-0178, ADR-0198).
 	h.markCopyAsGiven(r, id, &a)
@@ -753,6 +764,36 @@ func (h itemHandlers) uploadAttachment(w http.ResponseWriter, r *http.Request) {
 		}
 		return map[string]attachmentJSON{"attachment": withOrigin(x, id, toAttachmentJSON(got))}, nil
 	})
+}
+
+// editableTypes are the formats a picture is edited in, and saved in, by
+// the browser (ADR-0294): GIF may move,
+// and the browser draws only its first frame.
+var editableTypes = map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}
+
+// checkEdit says why a file uploaded as an edited picture is refused, or
+// nothing when it may be one: it is a picture of a format the browser
+// edits, and a new version of such a picture of the same item, which is
+// neither a drawing, edited in the drawing editor, nor an entry of a file
+// share, whose master is the share. Whether the caller may change the
+// item is AddAttachment's to say.
+func (h itemHandlers) checkEdit(r *http.Request, id item.ID, a item.Attachment) string {
+	if a.Source == nil || a.Source.Item != id {
+		return "an edited picture is a new version of a picture of the same item: sourceItem is the item"
+	}
+	if !editableTypes[a.Type] {
+		return "an edited picture is a JPEG, PNG or WebP"
+	}
+	var from item.Attachment
+	var err error
+	h.d.DB.Read(func(s *item.Store) { from, err = s.As(who(r)).Attachment(id, a.Source.Attachment) })
+	switch {
+	case err != nil:
+		return "the picture edited is not a file of this item"
+	case !editableTypes[from.Type], strings.HasSuffix(from.Name, DrawingSuffix), from.Linked():
+		return "only a JPEG, PNG or WebP picture of the item itself is edited here; a drawing is edited in the drawing editor"
+	}
+	return ""
 }
 
 // downloadAttachment sends a file. Only images of a safe format show
