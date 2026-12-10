@@ -200,6 +200,20 @@ func StoreFiles(ctx context.Context, db FileStore, snap Snapshot, m Mapping, fet
 // redirect to where the content lies; the client follows it without the
 // credential, as net/http does for another host.
 func CloudFetcher(site, email, token string, client *http.Client) (Fetcher, error) {
+	return siteFetcher(site, func(req *http.Request) { req.SetBasicAuth(email, token) }, client)
+}
+
+// DataCenterFetcher reads attachments from a Confluence Data Center or
+// Server site with a personal access token, as CloudFetcher does from a
+// Cloud site. The readers give the address of a file as a path on the
+// site's host, its context path included.
+func DataCenterFetcher(site, token string, client *http.Client) (Fetcher, error) {
+	return siteFetcher(site, func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+token) }, client)
+}
+
+// siteFetcher reads attachments from addresses on a site's scheme and host
+// only, putting the credential on each request with authorize.
+func siteFetcher(site string, authorize func(*http.Request), client *http.Client) (Fetcher, error) {
 	base, err := siteURL("import", site)
 	if err != nil {
 		return nil, err
@@ -220,7 +234,7 @@ func CloudFetcher(site, email, token string, client *http.Client) (Fetcher, erro
 		if err != nil {
 			return nil, err
 		}
-		req.SetBasicAuth(email, token)
+		authorize(req)
 		res, err := client.Do(req)
 		if err != nil {
 			return nil, err

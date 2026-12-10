@@ -170,3 +170,79 @@ func TestImportRefusesUnsafeOrIncompleteInput(t *testing.T) {
 		}
 	}
 }
+
+// A Confluence Data Center site is read below its context path with a
+// personal access token alone, its accounts named by username (ADR-0023).
+func TestImportFromConfluenceDataCenter(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer pat" {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		answer := func(v any) { _ = json.NewEncoder(w).Encode(v) }
+		none := map[string]any{"results": []any{}}
+		switch p := r.URL.Path; {
+		case p == "/confluence/rest/api/space/ENG":
+			answer(map[string]any{"key": "ENG", "name": "Engineering"})
+		case p == "/confluence/rest/api/content":
+			answer(map[string]any{"results": []any{
+				map[string]any{"id": "1", "title": "Home", "version": map[string]any{"number": 1}, "body": map[string]any{"storage": map[string]any{"value": "<p>Home</p>"}}},
+				map[string]any{"id": "2", "title": "Private", "version": map[string]any{"number": 1}, "ancestors": []any{map[string]any{"id": "1", "type": "page"}},
+					"body": map[string]any{"storage": map[string]any{"value": "<p>Private</p>"}}},
+			}})
+		case p == "/confluence/rest/api/content/2/restriction/byOperation/read":
+			answer(map[string]any{"restrictions": map[string]any{"user": map[string]any{"results": []any{map[string]any{"username": "j.doe", "displayName": "Jane"}}},
+				"group": none}})
+		case strings.HasSuffix(p, "/restriction/byOperation/read") || strings.HasSuffix(p, "/restriction/byOperation/update"):
+			answer(map[string]any{"restrictions": map[string]any{"user": none, "group": none}})
+		case strings.HasPrefix(p, "/confluence/rest/api/content/"):
+			answer(none)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	dir := t.TempDir()
+	db, _, err := storage.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	anna, err := db.Accounts.CreateUser("Anna", "a long enough password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	users := filepath.Join(t.TempDir(), "users")
+	if err := os.WriteFile(users, []byte("j.doe anna\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("OT_IMPORT_EMAIL", "")
+	t.Setenv("OT_IMPORT_TOKEN", "pat")
+	args := []string{"import", "-from", "atlassian-datacenter", "-site", srv.URL + "/confluence", "-spaces", "ENG", "-data-dir", dir, "-users", users}
+	if code, _, errOut := runCmd(t, context.Background(), append(args, "-projects", "PLAT")...); code != 2 || !strings.Contains(errOut, "not read from a Data Center site") {
+		t.Fatalf("projects: exit %d, %q", code, errOut)
+	}
+	code, out, errOut := runCmd(t, context.Background(), args...)
+	if code != 0 || !strings.Contains(out, "imported: 2 pages and issues created") {
+		t.Fatalf("import: exit %d, %q, %q", code, out, errOut)
+	}
+	db, _, err = storage.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var items []item.Item
+	db.Read(func(s *item.Store) { items = s.Find(item.Query{Space: "ENG"}) })
+	if len(items) != 2 {
+		t.Fatalf("%d items", len(items))
+	}
+	for _, it := range items {
+		if it.Title == "Private" && !slices.Equal(it.Restriction.Read, []string{string(anna.ID)}) {
+			t.Errorf("the restriction names %v", it.Restriction.Read)
+		}
+	}
+	t.Setenv("OT_IMPORT_TOKEN", "")
+	if code, _, errOut := runCmd(t, context.Background(), args...); code != 2 || !strings.Contains(errOut, "personal access token") {
+		t.Errorf("no token: exit %d, %q", code, errOut)
+	}
+}

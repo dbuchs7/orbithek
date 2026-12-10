@@ -761,6 +761,7 @@ Die Administration findet unter **Administration**:
   Unter **Fileshares** wird ein Album-Ordner an ein vom Betrieb freigegebenes Verzeichnis oder an einen S3-Bucket gebunden und sofort (**Jetzt lesen**, **Probelauf**) oder nach Zeitplan gelesen.
   Wer den Ordner lesen darf, sieht jedes Bild, das der Server auf dem Share lesen kann; ein Lauf, der mehr als die Hälfte der Bilder eines Shares zurückziehen würde, zieht keines zurück bis **Rückzug bestätigen**.
   **Originale über signierte Links öffnen** lässt die Leserinnen und Leser des Ordners eines S3-Shares dessen Originale über Links öffnen, die der Server für 15 Minuten signiert;
+  Unter **Konnektoren** liest ein Atlassian-Import eine Cloud-Site oder, mit **Ausgabe** auf **Data Center oder Server (nur Bereiche)**, die Bereiche einer Site, die die Organisation selbst betreibt, angemeldet mit einem persönlichen Zugriffstoken; das Formular nennt die Variablen der Umgebung des Servers, die die Zugangsdaten enthalten;
 - **Erscheinungsbild (Corporate Design)**: Logo, Farben, Hintergrund, Schriften und ein fertiges Theme, darunter *Capacity*, ein ruhiges Erscheinungsbild für Notizen in Hell und Dunkel;
 - **Word-Vorlagen**, **Datenschutz-Regelwerke**, **Import** und das **Audit-Protokoll**.
 

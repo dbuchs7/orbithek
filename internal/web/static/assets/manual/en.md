@@ -761,6 +761,7 @@ Administrators find under **Administration**:
   Under **File shares** an album folder is bound to a directory the operator allows or to an S3 bucket, read now (**Read now**, **Dry run**) or on its schedule.
   Whoever may read the folder sees every picture the server can read on the share; a run that would withdraw more than half of a share's pictures withdraws none until **Confirm withdrawals**.
   **Open the originals through signed links** lets the readers of an S3 share's folder open its originals through links the server signs for 15 minutes;
+  Under **Connectors** an Atlassian import reads a Cloud site, or with **Edition** set to **Data Center or Server (spaces only)** the spaces of a site run by the organisation itself, signed in with a personal access token; the form names the variables of the server's environment that hold the credential;
 - **Appearance (corporate design)**: logo, colours, background, fonts, and a ready-made theme, among them *Capacity*, a quiet look for notes in light and dark;
 - **Word templates**, **Data protection regulations**, **Import** and the **Audit trail**.
 
