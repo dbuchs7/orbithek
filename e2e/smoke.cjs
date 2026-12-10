@@ -6239,6 +6239,28 @@ function webSource() {
     await page.goto(base + "/#/item/" + handbook.key);
     await page.waitForSelector("#edit");
 
+    step("connectors: an old link of the switched-off site leads to its imported page, through signing in when followed signed out (ADR-0310)");
+    const oldSite = `127.0.0.1:${atlassian.address().port}`;
+    const wikiSystem = "confluence"; // the system the import names a wiki page's origin by (ADR-0023)
+    await page.goto(base + `/go/${wikiSystem}/${oldSite}/1`);
+    await page.waitForSelector("h1.item-title:text-is('Handbook')");
+    check(page.url().endsWith("#/item/" + handbook.key), "the old link reaches the page: " + page.url());
+    expectedConsole = /status of 404/; // the lookup of a page nobody imported is refused
+    await page.goto(base + `/go/${wikiSystem}/${oldSite}/999`);
+    await page.waitForSelector("text=This link leads to nothing here");
+    check(await page.isVisible("a:text-is('Search instead')"), "a link that leads nowhere offers the search");
+    expectedConsole = null;
+    const oldLinkCtx = await browser.newContext();
+    const oldLink = await oldLinkCtx.newPage();
+    await oldLink.goto(base + `/go/${wikiSystem}/${oldSite}/1`);
+    await oldLink.waitForSelector("#login [name=username]");
+    await oldLink.fill("#login [name=username]", "admin");
+    await oldLink.fill("#login [name=password]", adminPassword);
+    await oldLink.click("#login button[type=submit]");
+    await oldLink.waitForSelector("h1.item-title:text-is('Handbook')");
+    check(oldLink.url().endsWith("#/item/" + handbook.key), "the old link reaches the page after signing in: " + oldLink.url());
+    await oldLinkCtx.close();
+
     step("connectors: a folder of a Git repository becomes a tree of pages, its index file the folder's text, links between its files mentions (ADR-0138)");
     await page.goto(base + "/#/admin");
     await page.click("#connector-new-git");
