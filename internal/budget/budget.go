@@ -145,6 +145,10 @@ type Budgets struct {
 	// FoldersHidden bounds the album folders one person hides
 	// (ADR-0297).
 	FoldersHidden int
+	// AlbumLinks bounds the links to album folders one person keeps, and
+	// AlbumLinksTotal those of the installation (ADR-0295).
+	AlbumLinks      int
+	AlbumLinksTotal int
 	// ThumbnailPixels bounds the pixels of a picture the server decodes to
 	// make a thumbnail (ADR-0177); a larger one is shown whole.
 	// ThumbnailWorkers bounds how many thumbnails are made at once, and
@@ -260,6 +264,8 @@ func Default() Budgets {
 		PictureFavourites:       10_000,
 		PicturesHidden:          50_000,
 		FoldersHidden:           1_000,
+		AlbumLinks:              50,
+		AlbumLinksTotal:         2_000,
 		ThumbnailPixels:         60_000_000,
 		ThumbnailWorkers:        2,
 		ThumbnailCacheBytes:     64 << 20,

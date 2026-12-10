@@ -203,3 +203,116 @@ func stripWebP(data []byte) []byte {
 	}
 	return out
 }
+
+// StripMetadata removes from a picture everything it tells about itself
+// beside the picture (ADR-0295): in a JPEG the Exif and XMP segments
+// (APP1), the IPTC segment (APP13) and comments; in a PNG the eXIf, text
+// and time chunks; in a WebP the EXIF and XMP chunks with their flags.
+// Colour profiles and what a decoder needs stay. It works on the whole
+// file in memory and answers the file without them; data is not changed.
+// A format it does not know, or a file it cannot walk, is answered as it
+// is: the caller checks with Read that nothing is left.
+func StripMetadata(data []byte, mediaType string) []byte {
+	switch normType(mediaType) {
+	case "image/jpeg":
+		return bareJPEG(data)
+	case "image/png":
+		return barePNG(data)
+	case "image/webp":
+		return bareWebP(data)
+	}
+	return data
+}
+
+// bareJPEG drops the APP1 and APP13 segments and the comments, up to the
+// start of the image data.
+func bareJPEG(data []byte) []byte {
+	if len(data) < 4 || data[0] != 0xFF || data[1] != 0xD8 {
+		return data
+	}
+	out := bytes.Clone(data[:2])
+	at := 2
+	for range maxSegments {
+		if at+4 > len(data) || data[at] != 0xFF {
+			break
+		}
+		code := data[at+1]
+		if code == 0xDA || code == 0xD9 || code == 0x01 || (code >= 0xD0 && code <= 0xD7) || code == 0xFF {
+			break
+		}
+		end := at + 2 + int(binary.BigEndian.Uint16(data[at+2:]))
+		if end > len(data) || end < at+4 {
+			break
+		}
+		if code != 0xE1 && code != 0xED && code != 0xFE {
+			out = append(out, data[at:end]...)
+		}
+		at = end
+	}
+	return append(out, data[at:]...)
+}
+
+// barePNG drops the eXIf, text and time chunks.
+func barePNG(data []byte) []byte {
+	const sig = "\x89PNG\r\n\x1a\n"
+	if !bytes.HasPrefix(data, []byte(sig)) {
+		return data
+	}
+	out := bytes.Clone(data[:8])
+	at := 8
+	for range maxPNGChunks {
+		if at+12 > len(data) {
+			break
+		}
+		n := int(binary.BigEndian.Uint32(data[at:]))
+		end := at + 12 + n
+		if n < 0 || end > len(data) || end < at {
+			break
+		}
+		kind := string(data[at+4 : at+8])
+		switch kind {
+		case "eXIf", "tEXt", "zTXt", "iTXt", "tIME":
+			// dropped
+		default:
+			out = append(out, data[at:end]...)
+		}
+		at = end
+		if kind == "IEND" {
+			break
+		}
+	}
+	return append(out, data[at:]...)
+}
+
+// bareWebP drops the EXIF and XMP chunks, their flags in VP8X and the
+// length of the container told again.
+func bareWebP(data []byte) []byte {
+	if len(data) < 12 || string(data[:4]) != "RIFF" || string(data[8:12]) != "WEBP" {
+		return data
+	}
+	out := bytes.Clone(data[:12])
+	at := 12
+	for range maxWebPChunks {
+		if at+8 > len(data) {
+			break
+		}
+		size := int(binary.LittleEndian.Uint32(data[at+4:]))
+		end := at + 8 + size + size&1
+		if size < 0 || end > len(data) || end < at {
+			break
+		}
+		switch string(data[at : at+4]) {
+		case "EXIF", "XMP ":
+			// dropped
+		default:
+			out = append(out, data[at:end]...)
+		}
+		at = end
+	}
+	out = append(out, data[at:]...)
+	binary.LittleEndian.PutUint32(out[4:], uint32(len(out)-8))
+	if len(out) >= 21 && string(out[12:16]) == "VP8X" {
+		out[20] &^= 0x0C // the flags that say EXIF and XMP follow
+	}
+	return out
+}

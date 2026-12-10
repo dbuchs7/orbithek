@@ -738,6 +738,29 @@ func TestCalendarFeedsConfiguration(t *testing.T) {
 	}
 }
 
+func TestAlbumLinksConfiguration(t *testing.T) {
+	t.Setenv("OT_ADMIN_PASSWORD", "a given password!")
+	t.Setenv("OT_ALBUM_LINKS", "maybe")
+	code, _, errOut := runCmd(t, context.Background(), "serve", "-addr", freeAddr(t), "-data-dir", t.TempDir())
+	if code != 1 || !strings.Contains(errOut, "OT_ALBUM_LINKS is unusable") {
+		t.Errorf("unknown value: exit %d, stderr %q", code, errOut)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	for _, v := range []string{"", "off"} {
+		t.Setenv("OT_ALBUM_LINKS", v)
+		code, _, errOut = runCmd(t, ctx, "serve", "-addr", freeAddr(t), "-data-dir", t.TempDir())
+		if code != 0 || strings.Contains(errOut, "album links are on") {
+			t.Errorf("%q: exit %d, stderr %q", v, code, errOut)
+		}
+	}
+	t.Setenv("OT_ALBUM_LINKS", "on")
+	code, _, errOut = runCmd(t, ctx, "serve", "-addr", freeAddr(t), "-data-dir", t.TempDir())
+	if code != 0 || !strings.Contains(errOut, "album links are on") {
+		t.Errorf("on: exit %d, stderr %q", code, errOut)
+	}
+}
+
 func TestAuditExpiryRunsOnEveryTick(t *testing.T) {
 	db, _, err := storage.Open(t.TempDir())
 	if err != nil {
