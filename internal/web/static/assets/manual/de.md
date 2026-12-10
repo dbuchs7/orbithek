@@ -87,6 +87,10 @@ Jede Kachel trägt das Symbol ihres Moduls, dasselbe wie hinter den neun Punkten
 
 **Benachrichtigungen**: was sich an Beobachtetem geändert hat.
 
+![](img/icons/conversations.png "5 left")
+
+**Unterhaltungen**: Ihre Direktnachrichten.
+
 ![](img/icons/album.png "5 left")
 
 **Album**: Bilder, Zeichnungen und Videos.
@@ -306,6 +310,20 @@ Beim Lesen markiert man eine Stelle und wählt **Notiz**, um eine Notiz dazu anz
 Eine Tagesnotiz ist eine eigene Seite für einen Tag: Nur man selbst liest und bearbeitet sie. **Heute** in der oberen Leiste, **Mein Journal** auf der Startseite und im Modulwechsler, Alt+Shift+D oder die Befehlspalette öffnet die Notiz von heute; sie wird beim ersten Öffnen erstellt, im **Raum für Tagesnotizen**, den man einmal wählt, unter den Räumen, in denen man Seiten erstellen darf. Solange kein Raum gewählt ist, steht die Auswahl an der Stelle der Notiz; später ändert man den Raum in der Spalte an der Seite, die sich mit ihrem Pfeil ein- und ausklappen lässt. Bestehende Notizen bleiben, wo sie sind.
 
 Der Text der Notiz wird an Ort und Stelle bearbeitet. **Vorheriger Tag** und **Nächster Tag** wechseln den Tag, und der Monat daneben markiert die Tage mit Notiz; ein Tag ohne Notiz bietet **Notiz für diesen Tag beginnen** an. Neben der Notiz zeigt **Benachrichtigungen** die neuesten Benachrichtigungen, die ungelesenen hervorgehoben, ohne sie als gelesen zu markieren, und führt zu allen; **Im Kalender an diesem Tag** zeigt die Einträge, deren Daten auf diesen Tag fallen, und **An diesem Tag erstellt oder geändert** die lesbaren Einträge, die an diesem Tag erstellt oder zuletzt geändert wurden. **Als Seite öffnen** zeigt die Notiz als Eintrag, mit Kommentaren, Verlauf und Feldern. Tagesnotizen tragen das Label `daily-note`; eine Abfrage nach diesem Label listet sie alle.
+
+### Direktnachrichten {#conversations}
+
+**Unterhaltungen** im Modulwechsler und auf der Startseite listet Ihre Unterhaltungen mit anderen Personen, ausserhalb aller Räume, die zuletzt aktive zuerst; nur die Beteiligten lesen eine Unterhaltung; Administratoren lesen sie nicht.
+**Neue Unterhaltung** findet Personen nach einem Teil ihres Benutzernamens; **Unterhaltung öffnen** öffnet die Unterhaltung mit genau diesen Personen oder die, die Sie mit ihnen schon haben.
+Eine Unterhaltung zeigt einen Tag auf einmal, zuerst den neuesten; die Liste über den Nachrichten wählt einen anderen Tag.
+Schreiben Sie im Feld unten und drücken Sie Enter oder **Senden**; Umschalt+Enter beginnt eine neue Zeile.
+Ihre eigenen Nachrichten bieten **Bearbeiten** und **Löschen**; eine gelöschte Nachricht bleibt ohne Text an ihrer Stelle.
+Das + unter einer Nachricht fügt eine Reaktion hinzu; eine gegebene Reaktion nehmen Sie zurück, indem Sie sie nochmals wählen.
+Solange die Seite offen ist, erscheinen neue Nachrichten von selbst, und eine anderswo geänderte Unterhaltung wird in der Liste markiert.
+
+Inhaber der Systemrolle **Einsicht** finden **Einsicht** im Modulwechsler.
+Dort lesen sie eine Unterhaltung, an der sie nicht beteiligt sind, nur mit Begründung, die bei jeder Suche und jeder Einsicht im Ereignisprotokoll und im Audit-Trail festgehalten wird; die Beteiligten werden nicht benachrichtigt.
+Sie finden die Unterhaltungen einer Person; **Einsehen** zeigt eine an, **Sperren** nimmt sie von den Aufbewahrungsregeln aus, **Freigeben** hebt die Sperre auf.
 
 ### Gleichzeitig bearbeiten
 
@@ -757,6 +775,7 @@ Die Administration findet unter **Administration**:
 - **Typen**: Typen in einem Formular anlegen und ändern — Name, Text, Felder mit ihrer Art und ihren Optionen, Workflow mit Status und Übergängen (oder einfach *offen → erledigt*), Starttext und **Überschriften neuer Einträge nummerieren** — für die ganze Installation oder für einen Raum; der Typ als JSON bleibt unter **Erweitert**. Typen entstehen auch aus den Vorlagen;
 - **Backup** (auch zeitgesteuert in ein Verzeichnis, per WebDAV, S3, FTPS oder SFTP) und **Speicher**;
 - **Papierkorb: Aufbewahrungsfrist**: Ohne Einstellung bewahrt der Papierkorb alles auf. Mit einer Frist von mindestens sieben Tagen und eingeschaltetem **Überfällige Einträge jeden Tag um 04:00 Uhr (Serverzeit) endgültig entfernen** entfernt der Server jede Nacht, was länger im Papierkorb eines Raums liegt, mit allem, was mitverschoben wurde; das lässt sich nicht rückgängig machen. Die Karte zeigt, wie viele Einträge der Papierkorb enthält und wie viele jetzt entfernt würden, und **Überfällige Einträge jetzt entfernen** startet einen Lauf sofort. Räume im Papierkorb werden nicht berührt, und ein Raum, dessen Administratoren eine eigene Frist oder keine festgelegt haben, hält sich an diese;
+- **Direktnachrichten**: wie viele Tage Unterhaltungen ihre Nachrichten behalten und wie lange eine Unterhaltung erhalten bleibt, wenn keiner ihrer Beteiligten mehr ein Konto hat; 0 behält sie. Jede Nacht um 05:00 (Serverzeit) entfernt der Server endgültig, was älter ist, ausser durch eine Einsicht gesperrte Unterhaltungen; der Abschnitt nennt, was die gespeicherten Regeln jetzt entfernen würden, und **Jetzt entfernen** entfernt es. Die Systemrolle **Einsicht** wird unter **Benutzer und Systemrollen** neben den anderen vergeben;
 - **Kalender anderer Dienste**, **Album: ältere Versionen**, **Fileshares**, **Konnektoren** und **Prozess-Engines**.
   Unter **Fileshares** wird ein Album-Ordner an ein vom Betrieb freigegebenes Verzeichnis oder an einen S3-Bucket gebunden und sofort (**Jetzt lesen**, **Probelauf**) oder nach Zeitplan gelesen.
   Wer den Ordner lesen darf, sieht jedes Bild, das der Server auf dem Share lesen kann; ein Lauf, der mehr als die Hälfte der Bilder eines Shares zurückziehen würde, zieht keines zurück bis **Rückzug bestätigen**.

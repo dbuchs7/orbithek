@@ -26,7 +26,7 @@ func (s *Store) guard(actor string, batch []Event) []Event {
 	var out []Event
 	done := map[ID]bool{}
 	for _, e := range batch {
-		if !e.HasContent() || e.Item == "" || done[e.Item] {
+		if !e.HasContent() || e.Item == "" || done[e.Item] || s.inConversationRoom(e.Item) {
 			continue
 		}
 		old := map[string]bool{}

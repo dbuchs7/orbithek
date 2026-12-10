@@ -227,6 +227,7 @@ func serve(ctx context.Context, args []string, stderr io.Writer) int {
 	go expireAudit(ctx, db, log, ticker.C)
 	go cleanAlbum(ctx, db, log, dailyAt(ctx, albumCleanHour, time.Now))
 	go emptyTrash(ctx, db, log, dailyAt(ctx, trashEmptyHour, time.Now))
+	go expireConversations(ctx, db, log, dailyAt(ctx, conversationExpireHour, time.Now))
 
 	proxies, err := server.ParseTrustedProxies(os.Getenv("OT_TRUSTED_PROXIES"))
 	if err != nil {
@@ -689,6 +690,31 @@ func emptyTrash(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-ch
 				log.Error("overdue items of the trash not removed", "err", err)
 			case entries > 0:
 				log.Info("removed overdue items of the trash", "entries", entries, "items", items)
+			}
+		}
+	}
+}
+
+// conversationExpireHour is the hour of the server's local time at which
+// direct messages past their retention are removed, an hour after the
+// trash is emptied.
+const conversationExpireHour = trashEmptyHour + 1
+
+// expireConversations removes for good, once a day at
+// conversationExpireHour, what the retention rule of direct messages
+// removes (ADR-0302).
+func expireConversations(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-chan time.Time) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-tick:
+			days, convs, err := server.ExpireConversations(db, item.ConversationActor, now)
+			switch {
+			case err != nil:
+				log.Error("direct messages past their retention not removed", "err", err)
+			case days+convs > 0:
+				log.Info("removed direct messages past their retention", "days", days, "conversations", convs)
 			}
 		}
 	}

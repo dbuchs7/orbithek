@@ -157,6 +157,16 @@ const (
 	PasswordResetRequested = "password.reset.request"
 	PasswordReset          = "password.reset"
 	PasswordResetHanded    = "password.reset.link"
+	// Direct messages (ADR-0302): an inspection of a
+	// conversation or a search for a person's conversations, by a holder
+	// of the system role inspection, with its reason; holding and
+	// releasing a conversation; the retention rule and its runs.
+	ConversationInspected       = "conversation.inspect"
+	ConversationsSearched       = "conversation.search"
+	ConversationHeld            = "conversation.hold"
+	ConversationReleased        = "conversation.release"
+	ConversationRetentionChange = "conversation.retention.change"
+	ConversationsExpired        = "conversation.expire"
 	// Requests for a room (ADR-0286).
 	SpaceRequested = "space.request"
 	SpaceApproved  = "space.approve"

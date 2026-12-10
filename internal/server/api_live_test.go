@@ -25,7 +25,13 @@ type sse struct {
 
 func openStream(t *testing.T, srv *httptest.Server, c *client, ref string) *stream {
 	t.Helper()
-	req, _ := http.NewRequest("GET", srv.URL+"/api/items/"+ref+"/live", nil)
+	return openStreamAt(t, srv, c, "/api/items/"+ref+"/live")
+}
+
+func openStreamAt(t *testing.T, srv *httptest.Server, c *client, path string) *stream {
+	t.Helper()
+	ref := path
+	req, _ := http.NewRequest("GET", srv.URL+path, nil)
 	req.AddCookie(c.cookie)
 	res, err := srv.Client().Do(req)
 	if err != nil {

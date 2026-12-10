@@ -57,6 +57,8 @@ import { fieldInput, fieldView, isRich } from "./fields.js";
 import { typeEditor, roomTypesCard } from "./typeeditor.js";
 import { usableIn, valueText } from "./typeparts.js";
 import { dailyView, installDailyKeys } from "./daily.js";
+import { conversationsView } from "./conversations.js";
+import { conversationRetentionCard, inspectionView } from "./conversationadmin.js";
 import { installPalette, rememberItem } from "./palette.js";
 import { besidePane, installBeside, openBeside } from "./beside.js";
 import { contextSection } from "./context.js";
@@ -1228,6 +1230,9 @@ const modules = [
   // Today's daily note (ADR-0205), named "My journal" here; on a phone,
   // where the top bar has no room for its button, it is reached here.
   { id: "daily", name: "nav.daily", href: "#/journal", match: ["journal"], icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" },
+  // Direct messages (ADR-0302): one's conversations,
+  // outside every room.
+  { id: "conversations", name: "nav.conversations", href: "#/conversations", match: ["conversations"], icon: "M8 10h8M8 14h5M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z" },
   { id: "comments", name: "nav.comments", href: "#/comments", match: ["comments"], icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
   { id: "album", name: "nav.album", href: "#/album", match: ["album"], icon: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 8h.01" },
   { id: "whiteboards", name: "nav.whiteboards", href: "#/whiteboards", match: ["whiteboards", "whiteboard"], icon: "M3 4h18v12H3zM8 20l4-4 4 4M7 8h6M7 12h10" },
@@ -1235,6 +1240,9 @@ const modules = [
   { id: "mcp", name: "nav.mcp", href: "#/mcp", match: ["mcp"], icon: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z" },
   { id: "governance", name: "nav.governance", href: "#/governance", match: ["governance"], icon: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" },
   { id: "account", name: "nav.account", href: "#/account", match: ["account"], icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
+  // The inspection of direct messages, for holders of the system role
+  // inspection only (ADR-0302).
+  { id: "inspection", name: "nav.inspection", href: "#/inspection", match: ["inspection"], inspection: true, icon: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5M8 11h6" },
   { id: "admin", name: "nav.admin", href: "#/admin", match: ["admin"], admin: true, icon: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4" },
 ];
 
@@ -1308,7 +1316,7 @@ document.addEventListener("keydown", (ev) => {
 function renderModules(section) {
   switcher.hidden = !me;
   updateHistoryNav();
-  mount(document.getElementById("drawer-apps"), ...modules.filter((m) => !m.admin || me?.admin).map((m) =>
+  mount(document.getElementById("drawer-apps"), ...modules.filter((m) => (!m.admin || me?.admin) && (!m.inspection || me?.inspection)).map((m) =>
     h("a", { href: m.href, "data-module": m.id, class: m.match.includes(section) ? "active" : "", "aria-current": m.match.includes(section) ? "page" : "false" },
       lineIcon(m.icon), h("span", { text: t(m.name) }))));
   // "New" is offered to whoever may create somewhere, as in the header.
@@ -1339,6 +1347,10 @@ const moduleGlyphs = {
   conversations: [
     ["path", { d: "M5 5.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7.5l-4 3.5v-3.5H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z", fill: "#fff" }],
     ["circle", { cx: "8", cy: "11", r: "1.4", class: "module-ink" }], ["circle", { cx: "12", cy: "11", r: "1.4", class: "module-ink" }], ["circle", { cx: "16", cy: "11", r: "1.4", class: "module-ink" }]],
+  // Direct messages: two speech bubbles, one behind the other.
+  chat: [
+    ["path", { d: "M3.5 5h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h-2A1.5 1.5 0 0 1 2 12.5v-6A1.5 1.5 0 0 1 3.5 5z", fill: "#fff" }],
+    ["path", { d: "M17.5 9h3A1.5 1.5 0 0 1 22 10.5v6a1.5 1.5 0 0 1-1.5 1.5h-1v3l-3.5-3h-4a1.5 1.5 0 0 1-1.5-1.5V15.5", fill: "none", stroke: "#fff", "stroke-width": "1.6", "stroke-linejoin": "round" }]],
   page: [
     ["rect", { x: "6", y: "3.5", width: "12", height: "17", rx: "2", fill: "#fff" }],
     ["rect", { x: "8.5", y: "7", width: "6", height: "2", rx: "1", class: "module-ink" }],
@@ -1829,7 +1841,7 @@ function accountMenu() {
   // administrator show as a dot (ADR-0061, ADR-0286).
   showRequests(button);
   const item = (href, text) => h("a", { href, role: "menuitem", text, tabindex: "-1" });
-  const roles = [me.admin ? t("admin.roleAdmin") : null, me.erasure ? t("admin.roleErasure") : null].filter(Boolean);
+  const roles = [me.admin ? t("admin.roleAdmin") : null, me.erasure ? t("admin.roleErasure") : null, me.inspection ? t("admin.roleInspection") : null].filter(Boolean);
   const menu = h("div", { id: "account-menu", class: "menu", role: "menu", hidden: true, "aria-label": t("nav.account") },
     h("div", { class: "menu-head" }, avatar(me.user.id, me.user.username, me.avatar, 40),
       h("div", {}, h("strong", { text: me.user.username }), roles.length ? h("div", { class: "muted", text: roles.join(", ") }) : null)),
@@ -2099,6 +2111,8 @@ async function draw() {
       case "calendar": return await calendarScreen(params);
       case "view": return await viewRoute(params);
       case "journal": return await dailyScreen(arg, params);
+      case "conversations": return await conversationsView(screen(), arg || "", params, { me: me.user.id, onLeave });
+      case "inspection": return await inspectionView(screen(), { inspection: Boolean(me.inspection) });
       case "spaces": return await spacesView();
       case "space": return await spaceView(arg);
       case "board": return await boardView(arg, arg2);
@@ -2640,12 +2654,13 @@ const mayEdit = (role) => role === "editor" || role === "space-admin";
 async function homeView() {
   const show = screen();
   if (me.admin) await loadTypeTemplates();
-  const [{ spaces }, { types }, notes, brand, { requests }, mine, storage, boards] = await Promise.all([get("/api/spaces"), get("/api/types"),
+  const [{ spaces }, { types }, notes, brand, { requests }, mine, storage, boards, talks] = await Promise.all([get("/api/spaces"), get("/api/types"),
     get("/api/notifications?limit=1").catch(() => ({ unread: 0 })), get("/branding.json").catch(() => ({})),
     me.admin ? get("/api/account-requests").catch(() => ({ requests: [] })) : { requests: [] },
     get("/api/notes").catch(() => ({ notes: [] })),
     me.admin ? get("/api/storage").catch(() => null) : null,
-    get("/api/whiteboards").catch(() => ({ whiteboards: [] }))]);
+    get("/api/whiteboards").catch(() => ({ whiteboards: [] })),
+    get("/api/conversations").catch(() => ({ conversations: [] }))]);
   if (me.admin) setRequests(requests.length);
   const anyEditable = spaces.some((s) => mayEdit(s.role));
   // A greeting by the time of day, the reader's own clock.
@@ -2716,6 +2731,10 @@ async function homeView() {
         requests.length ? h("span", { class: "chip", text: t("nav.requestsWaiting", { n: requests.length }) }) : null, "tasks"),
       quick("#/notifications", t("nav.notifications"), notes.unread ? t("home.notesUnread", { n: notes.unread }) : t("home.notesNone"), t("home.tip.notifications"), "home-notes",
         findings ? h("span", { class: "chip", text: t("nav.findingsOpen", { n: findings }) }) : null, "conversations"),
+      // Direct messages (ADR-0302), and how many
+      // conversations one has.
+      quick("#/conversations", t("nav.conversations"), talks.conversations.length ? t("home.conversationsText", { n: talks.conversations.length }) : t("home.conversationsNone"),
+        t("home.tip.conversations"), "home-conversations", null, "chat"),
       quick("#/album", t("nav.album"), t("home.albumText"), t("home.tip.album"), "home-album", null, "pictures"),
       // The whiteboards, and how many are in use now (ADR-0169).
       quick("#/whiteboards", t("nav.whiteboards"), boards.whiteboards.length ? t("home.whiteboardsLive", { n: boards.whiteboards.length }) : t("home.whiteboardsText"),
@@ -4754,7 +4773,7 @@ async function paletteCommands() {
     { id: "today", name: t("palette.today"), hint: "Alt+Shift+D", run: go("#/journal") },
     { id: "query", name: t("palette.query"), run: go("#/query") },
     { id: "calendar", name: t("palette.calendar"), run: go("#/calendar") },
-    ...modules.filter((m) => m.id !== "new" && m.id !== "daily" && (!m.admin || me.admin)).map((m) => ({ id: "module-" + m.id, name: t("palette.goTo", { name: t(m.name) }), run: go(m.href) })),
+    ...modules.filter((m) => m.id !== "new" && m.id !== "daily" && (!m.admin || me.admin) && (!m.inspection || me.inspection)).map((m) => ({ id: "module-" + m.id, name: t("palette.goTo", { name: t(m.name) }), run: go(m.href) })),
     { id: "look", name: t("palette.look"), run: () => document.getElementById("theme-toggle")?.click() },
     { id: "reading", name: t("palette.reading"), hint: "Ctrl+Shift+F", run: () => readingMode.set(true) },
     { id: "manual", name: t("palette.manual"), run: go("#/manual") },
@@ -6979,6 +6998,8 @@ async function adminView(params) {
   const userOptions = () => users.map((u) => h("option", { value: u.id, text: u.username }));
   const rolesOf = (id) => holders.find((x) => x.principal === id)?.roles || [];
   const ghostHolders = holders.filter((x) => x.unknown);
+  // roleLabel names a system role in the UI language.
+  const roleLabel = (role) => ({ admin: t("admin.roleAdmin"), erasure: t("admin.roleErasure"), inspection: t("admin.roleInspection") })[role] || role;
 
   // The table of contents scrolls to a section; the hash stays the route.
   const sections = [];
@@ -7180,13 +7201,14 @@ async function adminView(params) {
     h("p", { class: "muted", text: t("admin.usersHelp") }),
     h("p", { class: "muted", id: "users-lifecycle-help", text: t("admin.usersLifecycleHelp") }),
     filtered(h("table", { id: "users" }, users.map((u) => h("tr", { "data-filter-text": `${u.username} ${u.email || ""}`, class: u.suspended ? "suspended" : null,
-      "data-f-role": [rolesOf(u.id).includes("admin") ? t("admin.roleAdmin") : "", rolesOf(u.id).includes("erasure") ? t("admin.roleErasure") : ""].filter(Boolean).join("|"),
+      "data-f-role": rolesOf(u.id).map(roleLabel).join("|"),
       "data-f-status": u.suspended ? t("admin.suspended") : t("admin.active") },
       h("td", {}, h("span", { text: u.username }), u.suspended ? [" ", h("span", { class: "badge danger", text: t("admin.suspended") })] : null),
       emailCell(u),
       identitiesCell(u),
       h("td", {}, sysToggle(u, "admin", t("admin.roleAdmin"))),
       h("td", {}, sysToggle(u, "erasure", t("admin.roleErasure"))),
+      h("td", {}, sysToggle(u, "inspection", t("admin.roleInspection"))),
       resetCell(u),
       lifecycleCell(u)))), { id: "admin-users", label: t("admin.users"), choices: [{ key: "role", label: t("admin.role") }, { key: "status", label: t("admin.status") }] }),
     // Holders without an account, stored before ADR-0256, are listed
@@ -7198,8 +7220,8 @@ async function adminView(params) {
       h("table", {}, ghostHolders.map((x) => h("tr", { "data-principal": x.principal },
         h("td", {}, h("span", { text: x.principal }), " ", h("span", { class: "badge danger", text: t("admin.noAccount") })),
         h("td", {}, x.roles.map((role) => h("button", { type: "button", class: "link danger",
-          text: t("admin.revokeSystemRole", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure") }),
-          onclick: async () => (await askConfirm(t("admin.revokeSystemRoleConfirm", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure"), name: x.principal }), { ok: t("admin.revokeSystemRole", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure") }), danger: true }))
+          text: t("admin.revokeSystemRole", { role: roleLabel(role) }),
+          onclick: async () => (await askConfirm(t("admin.revokeSystemRoleConfirm", { role: roleLabel(role), name: x.principal }), { ok: t("admin.revokeSystemRole", { role: roleLabel(role) }), danger: true }))
             && action(() => del(`/api/system-roles/${encodeURIComponent(role)}/${encodeURIComponent(x.principal)}`), status) }))))))) : null,
     form({ id: "new-user" }, [
       h("h3", { text: t("admin.newUser") }),
@@ -7261,6 +7283,8 @@ async function adminView(params) {
 
   const storageSection = section("storage", t("storage.title"), await storageCard());
   const trashSection = section("trash", t("trashkeep.title"), await trashRetentionCard());
+  // How long direct messages are kept (ADR-0302).
+  const conversationsSection = section("conversations", t("convkeep.title"), await conversationRetentionCard());
   const calendarsSection = section("calendars", t("extcal.adminTitle"), await calendarsCard());
   const albumSection = section("album", t("retention.title"), await retentionCard(), await placesCard(), await facesCard(), await sharesCard(), await linksCard());
   const catalogSection = section("connectors", t("connector.title"), connectorsCard(spaces, users));
@@ -7352,7 +7376,7 @@ async function adminView(params) {
     h("div", { class: "admin-layout" },
       h("nav", { class: "admin-toc", "aria-label": t("admin.contents") }, ...tocLinks),
       h("div", { class: "admin-sections" },
-        spacesSection, typesSection, usersSection, requestsSection, groupsSection, grantSection, storageSection, trashSection, calendarsSection, backupSection, albumSection, catalogSection, enginesSection, designSection, wordTemplatesSection, regulationsSection, importSection, auditSection)),
+        spacesSection, typesSection, usersSection, requestsSection, groupsSection, grantSection, storageSection, trashSection, conversationsSection, calendarsSection, backupSection, albumSection, catalogSection, enginesSection, designSection, wordTemplatesSection, regulationsSection, importSection, auditSection)),
   );
   // A link may lead straight to one section.
   const wanted = params?.get("section");

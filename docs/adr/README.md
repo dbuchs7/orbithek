@@ -314,3 +314,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0299](0299-the-editor-straightens-and-keeps-faces.md) | The picture editor straightens, offers looks, keeps faces and saves large pictures whole | Proposed | Partial |
 | [0300](0300-places-in-the-readers-language.md) | Places in the reader's language, by region, in collections, with the list's date | Proposed | Partial |
 | [0301](0301-album-sidebar.md) | The album shows its views and a tree of folders in a column, and what is done in one place each | Accepted | Landed |
+| [0302](0302-direct-messages.md) | Direct messages between people, read by their participants alone | Proposed | Not started |

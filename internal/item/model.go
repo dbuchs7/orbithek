@@ -705,6 +705,19 @@ const (
 	SpaceRequestApproved  EventKind = "SpaceRequestApproved"
 	SpaceRequestRejected  EventKind = "SpaceRequestRejected"
 	SpaceRequestWithdrawn EventKind = "SpaceRequestWithdrawn"
+	// Direct messages (ADR-0302). ConversationInspected
+	// records that a holder of the system role inspection read a
+	// conversation, Item, for the reason in Reason; it changes no state.
+	// ConversationHeld keeps a conversation from the retention rules for
+	// the reason in Reason; ConversationReleased lifts that.
+	ConversationInspected EventKind = "ConversationInspected"
+	ConversationHeld      EventKind = "ConversationHeld"
+	ConversationReleased  EventKind = "ConversationReleased"
+	// MessageReactionAdded and MessageReactionRemoved give and take back
+	// the actor's reaction Reaction, one of Reactions, to the message
+	// Comment on the item of a day Item.
+	MessageReactionAdded   EventKind = "MessageReactionAdded"
+	MessageReactionRemoved EventKind = "MessageReactionRemoved"
 )
 
 // TemplateRef names a version of a Word template (ADR-0167).
@@ -738,6 +751,8 @@ type Event struct {
 	TypeDef     *TypeDef // TypeDefined
 	Space       string   // SpaceCreated, ItemCreated, ItemMoved, SpaceTrashed, SpaceRestored, SpacePurged, SpaceRequested, SpaceRequestApproved
 	SpaceName   string   // SpaceCreated, SpaceRenamed, SpaceRequested, SpaceRequestApproved
+	Reaction    string   // MessageReactionAdded, MessageReactionRemoved: one of Reactions (ADR-0302)
+	Purpose     string   // SpaceCreated: what a room is for; SpaceForConversations, or empty for an ordinary room (ADR-0302)
 	TypeName    string   // ItemCreated, TypeRemoved, ItemRetyped
 	TypeVersion int      // ItemCreated, ItemRetyped
 	FromType    string   // ItemRetyped: the type the item was of

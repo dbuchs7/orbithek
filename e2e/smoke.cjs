@@ -890,11 +890,11 @@ function webSource() {
     await page.waitForSelector("#welcome h1:has-text('admin')");
     await page.waitForSelector("#welcome img.welcome-art");
     await page.waitForSelector("#welcome #home-version:has-text('Version')");
-    check(await page.locator(".home-tiles a").count() === 9, "nine quick accesses, the rooms, one's day, one's notes, the starmap and the whiteboards among them");
+    check(await page.locator(".home-tiles a").count() === 10, "ten quick accesses, the rooms, one's day, one's notes, the conversations, the starmap and the whiteboards among them");
     check(await page.getAttribute("#home-whiteboards", "href") === "#/whiteboards", "a quick access leads to the whiteboards (ADR-0169)");
-    check(await page.locator(".home-tiles a .module-icon svg").count() === 9, "each quick access wears the symbol of its module on the station");
+    check(await page.locator(".home-tiles a .module-icon svg").count() === 10, "each quick access wears the symbol of its module on the station");
     const tileTips = await page.locator(".home-tiles a").evaluateAll((tiles) => tiles.map((a) => a.title));
-    check(tileTips.length === 9 && tileTips.every((tip) => tip.length > 40 && !tip.startsWith("home.")) && new Set(tileTips).size === 9,
+    check(tileTips.length === 10 && tileTips.every((tip) => tip.length > 40 && !tip.startsWith("home.")) && new Set(tileTips).size === 10,
       "each quick access says on hover what it offers, in a text of its own");
     // The starmap comes first, the rooms follow it.
     check(await page.getAttribute(".home-tiles a:first-child", "id") === "home-starmap" && await page.getAttribute("#home-starmap", "href") === "#/starmap"
@@ -1021,6 +1021,27 @@ function webSource() {
     await page.waitForTimeout(500);
     check((await page.locator("#reset-handed code").textContent().catch(() => "") || "").includes("/#/reset/"),
       "a reset link handed out stays on the page");
+
+    step("direct messages: a conversation with bert is opened, a message written, changed and reacted to, and its retention is set in the administration (ADR-0302)");
+    await page.goto(base + "/#/conversations");
+    await page.click("#conv-new");
+    await page.fill("#conv-person", "ber");
+    await page.click("#conv-found button:has-text('bert')");
+    await page.click("#conv-open");
+    await page.fill("#conv-composer", "Hello bert");
+    await page.press("#conv-composer", "Enter");
+    await page.waitForSelector(".conv-message.own .conv-text:has-text('Hello bert')");
+    await page.hover(".conv-message.own");
+    await page.click(".conv-message.own .conv-edit-button");
+    await page.fill(".conv-edit", "Hello again, bert");
+    await page.press(".conv-edit", "Enter");
+    await page.waitForSelector(".conv-message.own .conv-edited");
+    await page.click(".conv-message.own .conv-add-reaction");
+    await page.click(".conv-message.own .conv-palette button >> nth=0");
+    await page.waitForSelector(".conv-message.own .conv-reaction.mine");
+    check(await page.locator("#conv-list .conv-row:has-text('bert')").count() === 1, "the conversation with bert is listed");
+    await page.goto(base + "/#/admin?section=conversations");
+    await page.waitForSelector("#conv-retention-preview:has-text('kept for good')");
 
     step("administration: the storage shows how full it is and what takes the space; its thresholds warn on the start page (ADR-0150)");
     await page.waitForSelector("#storage-level");
@@ -1466,7 +1487,7 @@ function webSource() {
     await page.click("#app-switcher");
     await page.waitForSelector("#drawer:not([hidden])");
     const modules = (await page.locator("#drawer-apps a").allTextContents()).join(",");
-    check(modules === "Rooms,Create,Planning,My journal,Comments,Album,Whiteboards,Starmap,AI access,Governance,Account,Administration", "the modules of an administrator: " + modules);
+    check(modules === "Rooms,Create,Planning,My journal,Conversations,Comments,Album,Whiteboards,Starmap,AI access,Governance,Account,Administration", "the modules of an administrator: " + modules);
     await page.keyboard.press("Escape");
     await page.waitForSelector("#drawer", { state: "hidden" });
     // On a low window the list scrolls, so the last module is still reached.

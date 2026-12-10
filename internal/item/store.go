@@ -93,6 +93,14 @@ type Store struct {
 	// their IDs in the order they were made (ADR-0286).
 	spaceRequests     map[ID]*SpaceRequest
 	spaceRequestOrder []ID
+
+	// conversationHolds are the conversations kept from the retention
+	// rules, with the reason (ADR-0302).
+	conversationHolds map[ID]string
+	// messageReactions are the reactions to direct messages: by the item
+	// of a day, the message, the reaction, the people who gave it in the
+	// order given (ADR-0302).
+	messageReactions map[ID]map[ID]map[string][]string
 }
 
 // Journal makes batches of events durable. Append returns only after the
@@ -108,6 +116,9 @@ type space struct {
 	// state is empty for a live space, else spaceTrashed or spacePurged
 	// (ADR-0069).
 	state string
+	// purpose is SpaceForConversations for the room of direct messages,
+	// empty for an ordinary room (ADR-0302).
+	purpose string
 }
 
 // Option configures a Store.
@@ -956,7 +967,7 @@ func (s *Store) apply(e Event) {
 		}
 		s.removed[e.TypeName] = true
 	case SpaceCreated:
-		s.spaces[e.Space] = &space{name: e.SpaceName}
+		s.spaces[e.Space] = &space{name: e.SpaceName, purpose: e.Purpose}
 	case ItemCreated:
 		it := &Item{
 			ID: e.Item, Type: e.TypeName, TypeVersion: e.TypeVersion, Space: e.Space,
@@ -1087,6 +1098,8 @@ func (s *Store) apply(e Event) {
 		s.applySpace(e, touch)
 	case SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn:
 		s.applySpaceRequest(e)
+	case ConversationInspected, ConversationHeld, ConversationReleased, MessageReactionAdded, MessageReactionRemoved:
+		s.applyConversation(e)
 	case SecretSet, SecretRemoved, SecretRequested, SecretGranted, SecretDeclined, SecretErased:
 		s.applySecret(e)
 		touch(e.Item)
@@ -1108,6 +1121,9 @@ func (s *Store) purgeItems(ids ...ID) []ID {
 	touched := slices.Clone(ids)
 	for _, id := range ids {
 		purged[id] = true
+		// Reactions to a day's messages go with the day
+		// (ADR-0302).
+		delete(s.messageReactions, id)
 		// The content leaves the history too, not only the item: what is
 		// purged must not be readable through History (ADR-0026).
 		for _, i := range s.touching[id] {
