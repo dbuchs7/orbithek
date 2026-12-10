@@ -6,7 +6,7 @@
 //   node --test "internal/web/jstest/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byActivity, continues, conversationHref, conversationName, countText, lastDay, mine, notificationConversation, others, sendsOnKey, unreadOf } from "../static/assets/conversationparts.js";
+import { byActivity, continues, conversationHref, conversationName, countText, lastDay, mine, notificationConversation, reactionName, others, sendsOnKey, unreadOf } from "../static/assets/conversationparts.js";
 
 const anna = { id: "u-anna", username: "anna" };
 const ben = { id: "u-ben", username: "ben" };
@@ -41,6 +41,17 @@ test("a reaction is one's own when one is among its people", () => {
   assert.equal(mine(m, "👍", "u-anna"), true);
   assert.equal(mine(m, "🎉", "u-anna"), false);
   assert.equal(mine({}, "👍", "u-anna"), false);
+});
+
+test("a reaction travels in the URL by its ASCII name", () => {
+  const reactions = ["👍", "\u2764\uFE0F", "✅"];
+  const names = ["thumbsup", "heart", "check"];
+  assert.equal(reactionName(reactions, names, "👍"), "thumbsup");
+  assert.equal(reactionName(reactions, names, "\u2764\uFE0F"), "heart");
+  assert.equal(reactionName(reactions, names, "\u2764"), "heart");
+  assert.equal(reactionName(reactions, names, "\u2705\uFE0F"), "check");
+  assert.equal(reactionName(reactions, [], "👍"), "👍");
+  assert.equal(reactionName(reactions, names, "🙈"), "🙈");
 });
 
 test("a message by the same author within five minutes continues the one before", () => {

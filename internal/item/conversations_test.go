@@ -3,7 +3,9 @@ package item
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -384,6 +386,50 @@ func TestAReactionIsTakenWithOrWithoutItsVariationSelector(t *testing.T) {
 	}
 	if _, err := ben.React(c.ID, m.ID, "\ufe0f", true); !errors.Is(err, ErrValidation) {
 		t.Errorf("a variation selector alone: %v", err)
+	}
+}
+
+// Every reaction is taken by its name as well as by its emoji, and by an
+// emoji that a proxy encoded twice or read as Latin-1 on the way; each is
+// recorded in the set's own form.
+func TestEveryReactionIsTakenByItsNameAndByAMangledEmoji(t *testing.T) {
+	s := setup(t)
+	anna := s.As("anna")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	m, err := anna.Say(c.ID, "Danke")
+	noErr(t, err)
+	if len(ReactionNames) != len(Reactions) {
+		t.Fatalf("%d names for %d reactions", len(ReactionNames), len(Reactions))
+	}
+	latin1 := func(s string) string {
+		var b strings.Builder
+		for _, c := range []byte(s) {
+			b.WriteRune(rune(c))
+		}
+		return b.String()
+	}
+	for i, r := range Reactions {
+		name := ReactionNames[i]
+		for _, given := range []string{name, strings.ToUpper(name), r, url.PathEscape(r), latin1(r)} {
+			got, err := anna.React(c.ID, m.ID, given, true)
+			if err != nil {
+				t.Fatalf("%q for %s: %v", given, r, err)
+			}
+			if len(got.Reactions) != 1 || got.Reactions[0].Reaction != r {
+				t.Fatalf("%q for %s: %+v", given, r, got.Reactions)
+			}
+			got, err = anna.React(c.ID, m.ID, given, false)
+			noErr(t, err)
+			if len(got.Reactions) != 0 {
+				t.Fatalf("%q for %s not taken back: %+v", given, r, got.Reactions)
+			}
+		}
+	}
+	for _, bad := range []string{"", "🙈", "heart2", "%", "%F0%9F", "0"} {
+		if _, err := anna.React(c.ID, m.ID, bad, true); !errors.Is(err, ErrValidation) {
+			t.Errorf("%q: %v", bad, err)
+		}
 	}
 }
 

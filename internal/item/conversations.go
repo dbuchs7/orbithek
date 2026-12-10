@@ -2,6 +2,7 @@ package item
 
 import (
 	"cmp"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -103,11 +104,44 @@ type Reaction struct {
 // reaction carries no content of its own and stays plaintext in the log.
 var Reactions = []string{"👍", "❤️", "😂", "😮", "😢", "🎉", "✅", "👀"}
 
+// ReactionNames are the names of Reactions, in the same order: plain
+// ASCII, so a reaction travels in a URL unchanged whatever a keyboard, a
+// browser or a proxy does to an emoji on the way.
+var ReactionNames = []string{"thumbsup", "heart", "laughing", "surprised", "sad", "party", "check", "eyes"}
+
 // knownReaction answers the reaction of the set that r stands for, in
-// the set's own form. Variation selectors (U+FE0E, U+FE0F) do not count:
-// whether an emoji carries one depends on the keyboard, the browser or a
-// proxy on the way, and "\u2764" is the heart "\u2764\ufe0f" all the same.
+// the set's own form. r is a reaction's name (case ignored) or its emoji.
+// Variation selectors (U+FE0E, U+FE0F) do not count: whether an emoji
+// carries one depends on the keyboard, the browser or a proxy on the way,
+// and "\u2764" is the heart "\u2764\ufe0f" all the same. An emoji that
+// arrives percent-encoded once more, or whose UTF-8 bytes were read as
+// Latin-1, is taken as well; each step only ever yields a reaction of
+// the set, so nothing else gets in.
 func knownReaction(r string) (string, bool) {
+	for i, name := range ReactionNames {
+		if strings.EqualFold(r, name) {
+			return Reactions[i], true
+		}
+	}
+	if known, ok := knownEmoji(r); ok {
+		return known, true
+	}
+	if strings.Contains(r, "%") {
+		if u, err := url.PathUnescape(r); err == nil {
+			if known, ok := knownEmoji(u); ok {
+				return known, true
+			}
+		}
+	}
+	if b, ok := latin1Bytes(r); ok && utf8.Valid(b) {
+		return knownEmoji(string(b))
+	}
+	return "", false
+}
+
+// knownEmoji answers the reaction of the set whose emoji r is, variation
+// selectors aside.
+func knownEmoji(r string) (string, bool) {
 	bare := func(s string) string {
 		return strings.Map(func(c rune) rune {
 			if c == '\ufe0e' || c == '\ufe0f' {
@@ -126,6 +160,19 @@ func knownReaction(r string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// latin1Bytes answers the bytes s stands for when each of its runes is a
+// byte read as Latin-1; ok is false when a rune lies beyond that range.
+func latin1Bytes(s string) ([]byte, bool) {
+	b := make([]byte, 0, len(s))
+	for _, c := range s {
+		if c > 0xff {
+			return nil, false
+		}
+		b = append(b, byte(c))
+	}
+	return b, true
 }
 
 // ConversationDay is the messages of one day of a conversation.

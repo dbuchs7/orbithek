@@ -56,6 +56,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ### Fixed
 
+- Every reaction to a direct message is taken, whatever a keyboard, a browser or a proxy does to its emoji: the page sends a reaction by its ASCII name, and the server also takes an emoji that arrives encoded twice or read as Latin-1. **API:** `PUT` and `DELETE /api/conversations/{id}/messages/{message}/reactions/{reaction}` take a name such as `heart`; `GET /api/conversations/reactions` lists the names as `names` (ADR-0302).
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
 - A reaction to a direct message is taken with or without the emoji's variation selector, so the heart is no longer refused when a browser, keyboard or proxy drops it; it is kept in the form `GET /api/conversations/reactions` lists (ADR-0302).
 - A view opened by a link starts at the top of the page; before, an item opened from a scrolled start page or list started as far down, without its title and buttons. Back and Forward return to where one was, and editing, the item beside and changes on a page leave it where it is (ADR-0288).

@@ -151,6 +151,17 @@ func TestMessagesAreEditedReactedToAndDeliveredLive(t *testing.T) {
 		t.Fatalf("reactions %v", got)
 	}
 	w.carla.expect("DELETE", base+"/reactions/"+url.PathEscape("👍"), "", http.StatusOK)
+	names := w.bert.expect("GET", "/api/conversations/reactions", "", http.StatusOK)["names"].([]any)
+	if len(names) != len(item.Reactions) {
+		t.Fatalf("names %v", names)
+	}
+	for i, n := range names {
+		reacted := w.carla.expect("PUT", base+"/reactions/"+n.(string), "", http.StatusOK)
+		if got := fmt.Sprint(field(reacted, "message", "reactions")); !strings.Contains(got, item.Reactions[i]) {
+			t.Fatalf("%s gave %v, want %s", n, got, item.Reactions[i])
+		}
+		w.carla.expect("DELETE", base+"/reactions/"+n.(string), "", http.StatusOK)
+	}
 	for _, r := range item.Reactions {
 		w.carla.expect("PUT", base+"/reactions/"+url.PathEscape(r), "", http.StatusOK)
 		w.carla.expect("DELETE", base+"/reactions/"+url.PathEscape(r), "", http.StatusOK)

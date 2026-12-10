@@ -20,7 +20,7 @@ import { get, post, put, del } from "./api.js";
 import { h, mount, when, day as dayText } from "./dom.js";
 import { t } from "./i18n.js";
 import { askConfirm } from "./dialogs.js";
-import { byActivity, continues, conversationHref, conversationName, countText, lastDay, mine, sendsOnKey, unreadOf } from "./conversationparts.js";
+import { byActivity, continues, conversationHref, conversationName, countText, lastDay, mine, reactionName, sendsOnKey, unreadOf } from "./conversationparts.js";
 
 // maxMessage is the longest message the server takes, in characters
 // (item.MaxMessageRunes).
@@ -33,7 +33,7 @@ const maxMessage = 4000;
 export async function conversationsView(show, arg, params, tools) {
   const me = tools.me;
   const openID = arg ? decodeURIComponent(arg) : "";
-  const [{ conversations }, { reactions }] = await Promise.all([
+  const [{ conversations }, { reactions, names: reactionNames = [] }] = await Promise.all([
     get("/api/conversations"),
     get("/api/conversations/reactions"),
   ]);
@@ -95,7 +95,7 @@ export async function conversationsView(show, arg, params, tools) {
   const main = h("section", { class: "conv-main", id: "conv-main" });
   let current = null;
   if (openID) {
-    current = await openConversation(main, openID, params.get("day") || "", { me, reactions, names, changed,
+    current = await openConversation(main, openID, params.get("day") || "", { me, reactions, reactionNames, names, changed,
       markUnread: async () => {
         await mark(openID, true);
         location.hash = "#/conversations";
@@ -193,7 +193,7 @@ function newConversationForm(me) {
 
 // openConversation draws one conversation into box and returns
 // { refresh }, which reads the day shown again when it is the newest.
-async function openConversation(box, id, wanted, { me, reactions, names, changed, markUnread }) {
+async function openConversation(box, id, wanted, { me, reactions, reactionNames = [], names, changed, markUnread }) {
   let conversation;
   try {
     conversation = (await get("/api/conversations/" + encodeURIComponent(id))).conversation;
@@ -283,7 +283,7 @@ async function openConversation(box, id, wanted, { me, reactions, names, changed
   };
 
   const react = async (m, reaction) => {
-    const path = `/api/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(m.id)}/reactions/${encodeURIComponent(reaction)}`;
+    const path = `/api/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(m.id)}/reactions/${encodeURIComponent(reactionName(reactions, reactionNames, reaction))}`;
     try {
       const res = mine(m, reaction, me) ? (await del(path), null) : await put(path);
       if (res?.message) Object.assign(m, res.message);
