@@ -182,6 +182,9 @@ type user struct {
 	// set, cleared included, so a provider's name is taken only as the
 	// first (ADR-0248).
 	displayNameChosen bool
+	// conversationsRead are the item events up to which the user has read
+	// each of their conversations of direct messages (ADR-0303).
+	conversationsRead map[string]int
 }
 
 type token struct {
@@ -287,6 +290,9 @@ type event struct {
 	// DisplayName is the name of a DisplayNameSet, empty to clear it
 	// (ADR-0246).
 	DisplayName string `json:"displayName,omitempty"`
+	// Conversation is the conversation of a ConversationRead, Seen the
+	// item event up to which it is read (ADR-0303).
+	Conversation string `json:"conversation,omitempty"`
 }
 
 const (
@@ -350,6 +356,9 @@ const (
 	// displayNameSet records the name a user chose to be called by
 	// (ADR-0246).
 	displayNameSet = "DisplayNameSet"
+	// conversationRead records up to which item event a user has read one
+	// of their conversations of direct messages (ADR-0303).
+	conversationRead = "ConversationRead"
 )
 
 // apply is the only code that changes accounts; it runs live and on load.
@@ -437,6 +446,8 @@ func (a *Accounts) apply(e event) error {
 		return a.applyPictureHidden(e)
 	case folderHiddenSet:
 		return a.applyFolderHidden(e)
+	case conversationRead:
+		return a.applyConversationRead(e)
 	case albumLinkCreated, albumLinkRevoked, albumLinkOpened:
 		return a.applyAlbumLink(e)
 	case accountSuspended, accountReactivated, accountDeleted:

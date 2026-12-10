@@ -64,6 +64,29 @@ export function sendsOnKey(ev) {
   return ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && !ev.ctrlKey && !ev.altKey && !ev.metaKey;
 }
 
+// unreadOf counts the messages of a conversation I have not read, as the
+// server tells it (ADR-0303); 0 when it tells none.
+export function unreadOf(conversation) {
+  const n = Number(conversation?.unread);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+// countText writes a count for a badge: past 99 it says "99+".
+export function countText(n) {
+  return n > 99 ? "99+" : String(Math.max(0, Math.floor(n || 0)));
+}
+
+// notificationConversation is the conversation a notification of a message
+// leads to (ADR-0303): its address and its name from its other people, or
+// null for a notification of anything else; gone names an account that is
+// no more.
+export function notificationConversation(n, { gone = "?" } = {}) {
+  const c = n?.conversation;
+  if (!c || !c.id) return null;
+  const people = (c.people || []).map((p) => p || gone);
+  return { href: conversationHref(c.id), name: people.join(", ") };
+}
+
 // A message refers to content of the installation by a reference written
 // into its text (ADR-draft-references-in-direct-messages): [[item:<id>]]
 // for an item — a page, a task, an album's folder — and

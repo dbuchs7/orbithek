@@ -73,6 +73,10 @@ type Conversation struct {
 	// rules; HoldReason says why. Both are told to inspectors only.
 	Held       bool   `json:",omitempty"`
 	HoldReason string `json:",omitempty"`
+	// Unread counts the messages others wrote that the principal has not
+	// read yet, deleted ones left out (ADR-0303); told to participants
+	// only.
+	Unread int `json:",omitempty"`
 }
 
 // Message is one message of a conversation.
@@ -98,6 +102,31 @@ type Reaction struct {
 // Reactions are the reactions a message can be given: a fixed set, so a
 // reaction carries no content of its own and stays plaintext in the log.
 var Reactions = []string{"👍", "❤️", "😂", "😮", "😢", "🎉", "✅", "👀"}
+
+// knownReaction answers the reaction of the set that r stands for, in
+// the set's own form. Variation selectors (U+FE0E, U+FE0F) do not count:
+// whether an emoji carries one depends on the keyboard, the browser or a
+// proxy on the way, and "\u2764" is the heart "\u2764\ufe0f" all the same.
+func knownReaction(r string) (string, bool) {
+	bare := func(s string) string {
+		return strings.Map(func(c rune) rune {
+			if c == '\ufe0e' || c == '\ufe0f' {
+				return -1
+			}
+			return c
+		}, s)
+	}
+	want := bare(r)
+	if want == "" {
+		return "", false
+	}
+	for _, known := range Reactions {
+		if bare(known) == want {
+			return known, true
+		}
+	}
+	return "", false
+}
 
 // ConversationDay is the messages of one day of a conversation.
 type ConversationDay struct {
@@ -292,8 +321,87 @@ func (x *Session) Conversations() []Conversation {
 	out := make([]Conversation, len(items))
 	for i, it := range items {
 		out[i] = x.s.conversationOf(it, false)
+		out[i].Unread = x.reading(it).unread
 	}
 	return out
+}
+
+// reading is where the principal stands in a conversation they take part
+// in (ADR-0303).
+type reading struct {
+	// unread counts the messages by others after the principal's mark,
+	// deleted ones left out.
+	unread int
+	// last is the event that added the newest message, by anyone;
+	// lastOther that of the newest by someone else, deleted ones left out
+	// of both. Zero when there is none.
+	last, lastOther int
+}
+
+// reading reads the messages of a conversation from the events that added
+// them, so each message has its place in the log to compare the
+// principal's mark with.
+func (x *Session) reading(conv *Item) reading {
+	var r reading
+	mark := x.read[conv.ID]
+	for _, d := range x.s.conversationDays(conv.ID) {
+		for _, i := range x.s.touching[d.ID] {
+			e := x.s.log[i]
+			if e.Kind != CommentAdded || e.Item != d.ID {
+				continue
+			}
+			if c, ok := d.comment(e.Comment); !ok || c.Deleted {
+				continue
+			}
+			r.last = max(r.last, e.Seq)
+			if e.Actor == x.who {
+				continue
+			}
+			r.lastOther = max(r.lastOther, e.Seq)
+			if e.Seq > mark {
+				r.unread++
+			}
+		}
+	}
+	return r
+}
+
+// UnreadConversations counts the principal's conversations with messages
+// they have not read, and those messages (ADR-0303).
+func (x *Session) UnreadConversations() (conversations, messages int) {
+	for _, it := range x.s.items {
+		if it.Presence == Live && x.s.isConversation(it) && x.s.canRead(x.who, it) {
+			if n := x.reading(it).unread; n > 0 {
+				conversations++
+				messages += n
+			}
+		}
+	}
+	return conversations, messages
+}
+
+// ConversationReadMark is the mark that makes one of the principal's
+// conversations read up to its newest message, or, with unread, unread
+// from the newest message someone else wrote, as a mail is marked unread
+// (ADR-0303). The mark is kept in the accounts, so it is the caller's to
+// record; changed is false when the conversation holds nothing to mark.
+// A conversation with no message by anyone else cannot be unread.
+func (x *Session) ConversationReadMark(id ID, unread bool) (mark int, changed bool, err error) {
+	it, err := x.readableConversation(id)
+	if err != nil {
+		return 0, false, err
+	}
+	r := x.reading(it)
+	if unread {
+		if r.lastOther == 0 {
+			return 0, false, invalid("conversation %s holds no message by anyone else to mark unread", id)
+		}
+		return r.lastOther - 1, true, nil
+	}
+	if r.last == 0 {
+		return 0, false, nil
+	}
+	return r.last, true, nil
 }
 
 // OpenConversation returns the principal's conversation with the people
@@ -356,7 +464,9 @@ func (x *Session) Conversation(id ID) (Conversation, error) {
 	if err != nil {
 		return Conversation{}, err
 	}
-	return x.s.conversationOf(it, false), nil
+	c := x.s.conversationOf(it, false)
+	c.Unread = x.reading(it).unread
+	return c, nil
 }
 
 // ConversationMessages returns the messages of one day of one of the
@@ -492,7 +602,8 @@ func (x *Session) DeleteMessage(conv, id ID) error {
 // one of their conversations; giving one given already, or taking back one
 // not given, changes nothing.
 func (x *Session) React(conv, id ID, reaction string, on bool) (Message, error) {
-	if !slices.Contains(Reactions, reaction) {
+	reaction, ok := knownReaction(reaction)
+	if !ok {
 		return Message{}, invalid("a reaction is one of %s", strings.Join(Reactions, " "))
 	}
 	if _, err := x.readableConversation(conv); err != nil {

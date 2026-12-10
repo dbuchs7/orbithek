@@ -6,7 +6,7 @@
 //   node --test "internal/web/jstest/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byActivity, continues, conversationHref, conversationName, insertReference, lastDay, mine, others, referencesIn, referenceTarget, referenceText, sendsOnKey, splitReferences } from "../static/assets/conversationparts.js";
+import { byActivity, continues, conversationHref, conversationName, countText, insertReference, lastDay, mine, notificationConversation, others, referenceTarget, referenceText, referencesIn, sendsOnKey, splitReferences, unreadOf } from "../static/assets/conversationparts.js";
 
 const anna = { id: "u-anna", username: "anna" };
 const ben = { id: "u-ben", username: "ben" };
@@ -57,6 +57,26 @@ test("Enter sends, Shift+Enter and composing do not", () => {
   assert.equal(sendsOnKey({ key: "Enter", shiftKey: true }), false);
   assert.equal(sendsOnKey({ key: "Enter", isComposing: true }), false);
   assert.equal(sendsOnKey({ key: "a" }), false);
+});
+
+test("a conversation's unread messages are counted as the server tells them (ADR-0303)", () => {
+  assert.equal(unreadOf({ unread: 3 }), 3);
+  assert.equal(unreadOf({ unread: 0 }), 0);
+  assert.equal(unreadOf({}), 0);
+  assert.equal(unreadOf(null), 0);
+  assert.equal(unreadOf({ unread: -2 }), 0);
+  assert.equal(countText(0), "0");
+  assert.equal(countText(7), "7");
+  assert.equal(countText(99), "99");
+  assert.equal(countText(100), "99+");
+});
+
+test("a notification of a message leads to its conversation (ADR-0303)", () => {
+  assert.deepEqual(notificationConversation({ conversation: { id: "01AB", people: ["ben", ""] } }, { gone: "deleted" }),
+    { href: "#/conversations/01AB", name: "ben, deleted" });
+  assert.equal(notificationConversation({ kind: "CommentAdded", key: "DOC-1" }), null);
+  assert.equal(notificationConversation(null), null);
+
 });
 
 test("a reference names an item or a file of an item by IDs alone", () => {
