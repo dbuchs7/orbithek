@@ -3255,6 +3255,11 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
   .tree-row { min-height: 44px; }
   .tree-row a { padding-top: 10px; padding-bottom: 10px; }
   .tree-toggle { width: 36px; height: 44px; line-height: 44px; font-size: 14px; }
+  /* The album's column: a view, a folder of the tree and its toggle
+     (ADR-draft-album-sidebar). */
+  .album-view, .album-tree-row { min-height: 44px; }
+  .album-tree-toggle { width: 36px; min-height: 44px; line-height: 44px; font-size: 14px; }
+  .album-export-button { padding-top: 12px; padding-bottom: 12px; }
   /* Small round buttons keep their look and get room around them. */
   .help-link, .info-tip button.info-btn { position: relative; width: 28px; height: 28px; min-height: 0; }
   .help-link::after, .info-tip button.info-btn::after { content: ""; position: absolute; inset: -8px; }
