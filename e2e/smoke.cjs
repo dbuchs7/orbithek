@@ -2762,6 +2762,24 @@ function webSource() {
     await page.waitForSelector("#album li.album-stack:has(.album-name:text-is('sunset')) .album-stack-count:text-is('2')");
     const edited = (await (await page.request.get(base + "/api/album?q=sunset")).json()).pictures[0];
     check(edited.attachment.photo?.width === 90 && edited.attachment.photo?.height === 90 && edited.versions.length === 1, "the new version is the square cut, the picture as it was its older version");
+    // Straightened and given a look, the cut narrows so no corner is empty
+    // (ADR-draft-the-editor-straightens-and-keeps-faces).
+    await page.setInputFiles("#album-files", { name: "dawn.png", mimeType: "image/png", buffer: Buffer.from(editPng) });
+    const dawn = "#album .album-card:has(.album-name:text-is('dawn'))";
+    await page.click(dawn + " .album-open");
+    await page.waitForSelector("dialog.photo-viewer[open] #photo-edit");
+    await page.click("#photo-edit");
+    await page.waitForSelector("dialog.photo-edit-dialog[open] #photo-edit-canvas");
+    await page.$eval("#photo-edit-straighten", (el) => { el.value = "10"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    check((await page.textContent("label[for=photo-edit-straighten] output")) === "10°", "the angle chosen is shown");
+    await page.selectOption("#photo-edit-look", "mono");
+    check((await page.textContent("label[for=photo-edit-saturation] output")) === "0 %", "a look sets the sliders");
+    await page.waitForFunction(() => !document.querySelector("#photo-edit-save").disabled);
+    await page.click("#photo-edit-save");
+    await page.waitForSelector("dialog.photo-edit-dialog", { state: "detached" });
+    await page.waitForSelector("#album li.album-stack:has(.album-name:text-is('dawn')) .album-stack-count:text-is('2')");
+    const straightened = (await (await page.request.get(base + "/api/album?q=dawn")).json()).pictures[0];
+    check(straightened.attachment.photo?.width < 160 && straightened.attachment.photo?.height < 90 && straightened.attachment.photo?.width > 100, "a straightened picture is cut within its turned frame: " + JSON.stringify(straightened.attachment.photo));
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.waitForSelector("#album .album-folder:has-text('Edits')");
 

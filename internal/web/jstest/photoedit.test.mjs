@@ -11,6 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   editable, turnedSize, matrix, apply, ratioOf, fitCut, wholeCut, dragCut, handleAt, turnCut, mirrorCut, adjust, neutral, NEUTRAL, savedSize, savedName, unchanged, MIN_CUT, SIZE_LIMIT,
+  compose, straightenMatrix, straightenBounds, within, back, editMatrix, moveFaces, LOOKS, lookColours,
 } from "../static/assets/photoeditparts.js";
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
@@ -159,4 +160,85 @@ test("an edit that changes nothing is told apart", () => {
   assert.equal(unchanged({ ...e, cut: { x: 0, y: 0, w: 300, h: 300 } }, 400, 300), false);
   assert.equal(unchanged({ ...e, colours: { ...NEUTRAL, contrast: 90 } }, 400, 300), false);
   assert.equal(unchanged({ ...e, quarters: 1, cut: { x: 0, y: 0, w: 300, h: 400 } }, 400, 300), false);
+});
+
+test("a straightened picture covers the bounds of its cut wholly", () => {
+  assert.deepEqual(straightenBounds(0, 400, 300), { x: 0, y: 0, w: 400, h: 300 });
+  for (const deg of [-45, -10, 3.5, 30, 45]) {
+    const b = straightenBounds(deg, 400, 300);
+    near(b.w / b.h, 4 / 3);
+    near(b.x + b.w / 2, 200);
+    // Each corner of the bounds lies within the turned picture: turned
+    // back, it falls inside the picture.
+    const inverse = straightenMatrix(-deg, 400, 300);
+    for (const [x, y] of [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]]) {
+      const q = apply(inverse, x, y);
+      assert.ok(q.x >= -1e-6 && q.x <= 400 + 1e-6 && q.y >= -1e-6 && q.y <= 300 + 1e-6, `${deg}: ${JSON.stringify(q)}`);
+    }
+  }
+  // The more it is turned, the less remains.
+  assert.ok(straightenBounds(20, 400, 300).w < straightenBounds(5, 400, 300).w);
+  // The centre stays where it is.
+  const c = apply(straightenMatrix(17, 400, 300), 200, 150);
+  near(c.x, 200);
+  near(c.y, 150);
+  const cut = { x: 30, y: 40, w: 100, h: 50 };
+  const box = { x: 10, y: 20, w: 300, h: 200 };
+  assert.deepEqual(back(within(cut, box), box), cut);
+});
+
+test("transforms compose as the canvas applies them", () => {
+  const turn = matrix(1, false, false, 40, 30);
+  const shift = [1, 0, 0, 1, 5, 7];
+  const both = compose(shift, turn);
+  const p = apply(turn, 3, 4);
+  assert.deepEqual(apply(both, 3, 4), { x: p.x + 5, y: p.y + 7 });
+  const e = { quarters: 1, flipH: true, flipV: false, straighten: 0 };
+  assert.deepEqual(editMatrix(e, 40, 30), compose(straightenMatrix(0, 30, 40), matrix(1, true, false, 40, 30)));
+});
+
+test("faces move with the edit, those cut away are left, names go along", () => {
+  const faces = [
+    { x: 0.1, y: 0.1, w: 0.2, h: 0.2, person: "Anna", vector: [1, 2, 3] },
+    { x: 0.7, y: 0.7, w: 0.2, h: 0.2 },
+  ];
+  const whole = { quarters: 0, flipH: false, flipV: false, straighten: 0, cut: { x: 0, y: 0, w: 400, h: 300 } };
+  const same = moveFaces(faces, whole, 400, 300);
+  assert.equal(same.length, 2);
+  near(same[0].x, 0.1); near(same[0].w, 0.2);
+  assert.equal(same[0].person, "Anna");
+  assert.equal(same[0].vector, undefined);
+  // The left half: the second face is cut away, the first doubles in width.
+  const left = moveFaces(faces, { ...whole, cut: { x: 0, y: 0, w: 200, h: 300 } }, 400, 300);
+  assert.equal(left.length, 1);
+  near(left[0].x, 0.2); near(left[0].w, 0.4); near(left[0].y, 0.1);
+  // Mirrored across, a face on the left goes to the right.
+  const mirrored = moveFaces(faces, { ...whole, flipH: true }, 400, 300);
+  near(mirrored[0].x, 0.7);
+  // Turned clockwise, the upper left goes to the upper right.
+  const turned = moveFaces(faces, { ...whole, quarters: 1, cut: { x: 0, y: 0, w: 300, h: 400 } }, 400, 300);
+  near(turned[0].x, 0.7); near(turned[0].y, 0.1);
+  // A face mostly outside the cut is left; one half inside stays, cut to it.
+  const edge = moveFaces([{ x: 0.45, y: 0.1, w: 0.1, h: 0.1 }], { ...whole, cut: { x: 0, y: 0, w: 200, h: 300 } }, 400, 300);
+  assert.equal(edge.length, 1);
+  near(edge[0].x + edge[0].w, 1);
+  assert.deepEqual(moveFaces(undefined, whole, 400, 300), []);
+});
+
+test("looks set the sliders, warmth and sepia tint the colours", () => {
+  assert.deepEqual(lookColours("none"), NEUTRAL);
+  assert.equal(lookColours("mono").saturation, 0);
+  assert.equal(lookColours("unknown").contrast, 100);
+  assert.ok(LOOKS.every(([, c]) => Object.keys(c).every((k) => k in NEUTRAL)));
+  const grey = () => new Uint8ClampedArray([100, 100, 100, 255]);
+  const warm = adjust(grey(), { ...NEUTRAL, warmth: 40 });
+  assert.ok(warm[0] > 100 && warm[2] < 100 && warm[1] === 100, String([...warm]));
+  const cool = adjust(grey(), { ...NEUTRAL, warmth: -40 });
+  assert.ok(cool[0] < 100 && cool[2] > 100);
+  const sepia = adjust(grey(), { ...NEUTRAL, tone: "sepia" });
+  assert.ok(sepia[0] > sepia[1] && sepia[1] > sepia[2], String([...sepia]));
+  assert.equal(neutral({ ...NEUTRAL, warmth: 5 }), false);
+  assert.equal(neutral({ ...NEUTRAL, tone: "sepia" }), false);
+  const e = { quarters: 0, flipH: false, flipV: false, straighten: 2, colours: { ...NEUTRAL }, cut: { x: 0, y: 0, w: 400, h: 300 } };
+  assert.equal(unchanged(e, 400, 300), false);
 });
