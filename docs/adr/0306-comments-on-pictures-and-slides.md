@@ -1,9 +1,9 @@
 # ADR-0306: Comments on pictures and slides, on the whole picture or on one area of it
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-10
-- **Deciders:** Project initiators. Request of 2026-12-10 that slides and pictures can be commented on; the anchor, where the comments are shown and the defaults below were proposed with the implementation and are open to the maintainer's decision.
+- **Deciders:** Project initiators. Request of 2026-12-10 that slides and pictures can be commented on; the anchor, where the comments are shown and the defaults below were proposed with the implementation and are open to the maintainer's decision. It landed with dbuchs7/orbithek#523. Accepted on 2026-12-10 at the requester's request, as recorded. The open questions below were not settled with the acceptance; the requester decides them later.
 - **Open question:** whether an area should follow a picture turned by hand (ADR-0231), which today shows it in the turned frame unchanged; whether the presenter's window should also draw areas and mark them, which there competes with the pointer, the zoom and the pan; whether the album's cards should count the open comments of a picture; whether a picture with comments should be copied with them (ADR-0054).
 - **Question checked:** 2026-12
 
