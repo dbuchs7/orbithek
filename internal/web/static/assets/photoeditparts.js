@@ -129,29 +129,55 @@ export const turnCut = (cut, by, w, h) => (by > 0
 export const mirrorCut = (cut, across, w, h) => (across ? { ...cut, x: w - cut.x - cut.w } : { ...cut, y: h - cut.y - cut.h });
 
 // NEUTRAL are the colours as they are: brightness, contrast and
-// saturation in percent.
-export const NEUTRAL = { brightness: 100, contrast: 100, saturation: 100 };
+// saturation in percent, warmth from -50 (cooler) to 50 (warmer), and a
+// tone ("" or "sepia") laid over them
+// (ADR-0299).
+export const NEUTRAL = { brightness: 100, contrast: 100, saturation: 100, warmth: 0, tone: "" };
 
 // neutral says whether colours are left as they are.
-export const neutral = (c) => c.brightness === 100 && c.contrast === 100 && c.saturation === 100;
+export const neutral = (c) => c.brightness === 100 && c.contrast === 100 && c.saturation === 100 && !c.warmth && !c.tone;
+
+// LOOKS are ready-made colours, each a set of the sliders' values.
+export const LOOKS = [
+  ["none", {}],
+  ["warm", { warmth: 30, saturation: 110 }],
+  ["cool", { warmth: -30 }],
+  ["vivid", { saturation: 140, contrast: 115 }],
+  ["faded", { brightness: 108, contrast: 80, saturation: 70 }],
+  ["mono", { saturation: 0, contrast: 110 }],
+  ["sepia", { tone: "sepia", contrast: 105 }],
+];
+
+// lookColours are the colours of a look, from the colours as they are.
+export const lookColours = (name) => ({ ...NEUTRAL, ...(LOOKS.find(([n]) => n === name)?.[1] || {}) });
 
 // adjust changes the colours of RGBA pixels in place: brightness scales
 // them, contrast spreads them about the middle grey, saturation moves
 // them away from or towards their grey. Each is a percentage, 100 leaving
 // them as they are; transparency stays. A Uint8ClampedArray keeps every
 // value within 0 to 255.
-export function adjust(data, { brightness, contrast, saturation }) {
+export function adjust(data, { brightness, contrast, saturation, warmth = 0, tone = "" }) {
   const b = brightness / 100;
   const c = contrast / 100;
   const s = saturation / 100;
+  // Warmth lifts red and lowers blue, or the other way round.
+  const wr = 1 + warmth / 200;
+  const wb = 1 - warmth / 200;
+  const sepia = tone === "sepia";
   for (let i = 0; i < data.length; i += 4) {
     let r = (data[i] * b - 128) * c + 128;
     let g = (data[i + 1] * b - 128) * c + 128;
     let bl = (data[i + 2] * b - 128) * c + 128;
     const grey = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-    r = grey + (r - grey) * s;
+    r = (grey + (r - grey) * s) * wr;
     g = grey + (g - grey) * s;
-    bl = grey + (bl - grey) * s;
+    bl = (grey + (bl - grey) * s) * wb;
+    if (sepia) {
+      const [r0, g0, b0] = [r, g, bl];
+      r = 0.393 * r0 + 0.769 * g0 + 0.189 * b0;
+      g = 0.349 * r0 + 0.686 * g0 + 0.168 * b0;
+      bl = 0.272 * r0 + 0.534 * g0 + 0.131 * b0;
+    }
     data[i] = r;
     data[i + 1] = g;
     data[i + 2] = bl;
@@ -179,7 +205,73 @@ export function savedName(name, type) {
   return (m ? name.slice(0, m.index) : name) + ext;
 }
 
-// unchanged says whether an edit changes nothing: no turn, no mirror, the
-// whole picture and its colours as they are.
-export const unchanged = (e, w, h) => !e.quarters && !e.flipH && !e.flipV && neutral(e.colours) &&
+// unchanged says whether an edit changes nothing: no turn, no mirror, no
+// straightening, the whole picture and its colours as they are.
+export const unchanged = (e, w, h) => !e.quarters && !e.flipH && !e.flipV && !e.straighten && neutral(e.colours) &&
   Math.round(e.cut.x) === 0 && Math.round(e.cut.y) === 0 && Math.round(e.cut.w) === turnedSize(w, h, e.quarters).w && Math.round(e.cut.h) === turnedSize(w, h, e.quarters).h;
+
+// compose is the transform of b followed by a, both as a canvas takes
+// them (a, b, c, d, e, f).
+export function compose([a1, b1, c1, d1, e1, f1], [a2, b2, c2, d2, e2, f2]) {
+  return [a1 * a2 + c1 * b2, b1 * a2 + d1 * b2, a1 * c2 + c1 * d2, b1 * c2 + d1 * d2, a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1];
+}
+
+// STRAIGHTEN bounds how far a picture is straightened, in degrees either
+// way (ADR-0299).
+export const STRAIGHTEN = 45;
+
+// straightenMatrix turns a box of w by h by deg degrees, clockwise for a
+// positive angle, about its centre.
+export function straightenMatrix(deg, w, h) {
+  const t = (deg * Math.PI) / 180;
+  const cos = Math.cos(t);
+  const sin = Math.sin(t);
+  return [cos, sin, -sin, cos, w / 2 - cos * (w / 2) + sin * (h / 2), h / 2 - sin * (w / 2) - cos * (h / 2)];
+}
+
+// straightenBounds is the largest box of the proportions of w by h, about
+// its centre, that a box of w by h turned by deg degrees covers wholly:
+// the cut stays within it, so a straightened picture has no empty
+// corners.
+export function straightenBounds(deg, w, h) {
+  const t = Math.abs((deg * Math.PI) / 180);
+  const cos = Math.cos(t);
+  const sin = Math.sin(t);
+  const k = Math.min(1, w / (w * cos + h * sin), h / (w * sin + h * cos));
+  return { x: (w - k * w) / 2, y: (h - k * h) / 2, w: k * w, h: k * h };
+}
+
+// within moves a cut into a box's own coordinates, and back with back.
+export const within = (cut, box) => ({ x: cut.x - box.x, y: cut.y - box.y, w: cut.w, h: cut.h });
+export const back = (cut, box) => ({ x: cut.x + box.x, y: cut.y + box.y, w: cut.w, h: cut.h });
+
+// editMatrix is the transform an edit draws the picture of w by h with,
+// into the box of its turned size: turned and mirrored, then
+// straightened.
+export function editMatrix(e, w, h) {
+  const size = turnedSize(w, h, e.quarters);
+  return compose(straightenMatrix(e.straighten || 0, size.w, size.h), matrix(e.quarters, e.flipH, e.flipV, w, h));
+}
+
+// moveFaces moves the faces found on a picture of w by h with an edit:
+// each face's box, in fractions of the picture, is carried through the
+// turn, mirror and straightening, given in fractions of the cut, and
+// kept when at least half of it lies within the cut, cut to it. Names go
+// with their faces; what was computed to recognise a face does not, since
+// its pixels changed.
+export function moveFaces(faces, e, w, h) {
+  const m = editMatrix(e, w, h);
+  const out = [];
+  for (const f of faces || []) {
+    const corners = [[f.x, f.y], [f.x + f.w, f.y], [f.x, f.y + f.h], [f.x + f.w, f.y + f.h]].map(([x, y]) => apply(m, x * w, y * h));
+    const xs = corners.map((p) => (p.x - e.cut.x) / e.cut.w);
+    const ys = corners.map((p) => (p.y - e.cut.y) / e.cut.h);
+    const box = { x: Math.min(...xs), y: Math.min(...ys), x2: Math.max(...xs), y2: Math.max(...ys) };
+    const area = (box.x2 - box.x) * (box.y2 - box.y);
+    const clip = { x: clamp(box.x, 0, 1), y: clamp(box.y, 0, 1), x2: clamp(box.x2, 0, 1), y2: clamp(box.y2, 0, 1) };
+    const inside = Math.max(0, clip.x2 - clip.x) * Math.max(0, clip.y2 - clip.y);
+    if (!(area > 0) || inside < area / 2 - 1e-9) continue;
+    out.push({ x: clip.x, y: clip.y, w: clip.x2 - clip.x, h: clip.y2 - clip.y, ...(f.person ? { person: f.person } : {}) });
+  }
+  return out;
+}
