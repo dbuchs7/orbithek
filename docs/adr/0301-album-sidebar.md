@@ -35,7 +35,8 @@ Chosen option: **1, a column with the views and the tree, and one place for what
 - **The column.** Beside the pictures stands a column with two parts.
   **Library** lists the views, the first of them **All pictures**, the top of the folders; the others are the views of ADR-0177 and later records, unchanged.
   **Folders** is a tree: every room that holds a folder or collection, below it its folders and collections, a folder opened to show what lies right below it.
-  The open folder is marked, and the folders above it are open.
+  The open folder is marked and open, and the folders above it are open.
+  The folders and collections below the open folder are **not shown again as tiles** above the pictures: the tree holds them, so the column is the one place folders are reached from (asked for on 2026-12-10 by the same contributor, after seeing both).
   A field above the tree finds folders and collections by name and shows each with the folders above it.
 - **How the tree is read.** With `GET /api/album/folders`, one request for the top and one for each folder opened, as the tiles are read; what the tiles of the open folder read is what the tree shows there.
   A search reads the folders not read yet, level by level, at most 500 of them.
@@ -50,14 +51,14 @@ Chosen option: **1, a column with the views and the tree, and one place for what
   This changes where ADR-0173 put Export and ADR-0297 put Hide, not what they do.
 - **The chosen pictures.** Favourite, labels, moving, the ZIP archive and Delete stay in the bar; hiding, showing again, place, time and turning stand in its menu **More**.
   While pictures are chosen the row above shows only the button that ends choosing.
-- **Narrow screens.** Below 900 pixels the column is closed and a button **Library and folders** opens it above the pictures; choosing a view or folder closes it.
-- **Choosing a picture for a text.** The album opened from a text's editor (ADR-0054) and from **Add from the album…** keeps its one column, with trail and tiles.
+- **Narrow screens.** Below 900 pixels the column is closed and a button **Library and folders** opens it above the pictures; choosing a view or folder closes it. There, too, the folders below the open one are reached through the column, not through tiles.
+- **Choosing a picture for a text.** The album opened from a text's editor (ADR-0054) and from **Add from the album…** keeps its one column, with trail and tiles, since it has no tree.
 - **The introduction above the album is removed**; the manual, behind the question mark beside the title, says what it said.
 
 ### Consequences
 
-- **Positive:** a folder is two clicks away from anywhere in the album, and a search finds it by name; every action has one place; cards are shorter, so more pictures fit a screen; pictures are moved by dragging them onto any folder of the tree, not only onto a tile or the trail.
-- **Negative / trade-offs accepted:** Copy, Export and Hide take one click more; the column takes 264 pixels of width from the pictures; the tree asks once more per folder opened, and a search of the tree in a large album asks up to 500 times; the tree offers to open folders that turn out to hold none.
+- **Positive:** a folder is two clicks away from anywhere in the album, and a search finds it by name; every action has one place; cards are shorter, so more pictures fit a screen; pictures are moved by dragging them onto any folder of the tree or the trail; the folders are not listed twice.
+- **Negative / trade-offs accepted:** Copy, Export and Hide take one click more; the column takes 264 pixels of width from the pictures; the tree asks once more per folder opened, and a search of the tree in a large album asks up to 500 times; the tree offers to open folders that turn out to hold none; on a narrow screen the folders below the open one take one click more, the column's button.
 - **Follow-ups / risks to watch:** if the requests of a search prove heavy, the folders route can answer a whole room's tree at once; the open questions above.
 
 ## Pros and cons of the options
