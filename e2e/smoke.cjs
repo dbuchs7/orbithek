@@ -1041,7 +1041,7 @@ function webSource() {
     await page.waitForSelector(".conv-message.own .conv-reaction.mine");
     // The paperclip refers to content: the search finds a task, the
     // reference stands below the field and, once sent, in the message as
-    // the task it names (ADR-draft-references-in-direct-messages).
+    // the task it names (ADR-0304).
     check((await page.request.post(base + "/api/items", { data: { space: "PLAT", type: "task", title: "Referenced task", properties: { priority: "low" } } })).ok(), "a task to refer to");
     await page.click("#conv-attach");
     await page.fill("#conv-ref-q", "Referenced task");

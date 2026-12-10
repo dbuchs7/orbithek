@@ -88,7 +88,7 @@ export function notificationConversation(n, { gone = "?" } = {}) {
 }
 
 // A message refers to content of the installation by a reference written
-// into its text (ADR-draft-references-in-direct-messages): [[item:<id>]]
+// into its text (ADR-0304): [[item:<id>]]
 // for an item — a page, a task, an album's folder — and
 // [[file:<item>/<file>]] for a file of an item — a picture or a drawing,
 // which opens as a whiteboard. A reference names IDs only (D2), never a

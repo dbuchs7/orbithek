@@ -3377,7 +3377,7 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .conv-palette[hidden] { display: none; }
 .conv-edit, .conv-composer { width: 100%; resize: vertical; font: inherit; }
 .conv-write { display: flex; gap: 8px; align-items: flex-end; }
-/* References to content in a message (ADR-draft-references-in-direct-messages). */
+/* References to content in a message (ADR-0304). */
 .conv-attach { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
 .conv-ref { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); white-space: normal; }
 .conv-ref-kind { color: var(--muted); font-size: 12px; }

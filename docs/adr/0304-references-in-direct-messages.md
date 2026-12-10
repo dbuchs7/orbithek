@@ -1,4 +1,4 @@
-# ADR-DRAFT: References to content in direct messages
+# ADR-0304: References to content in direct messages
 
 - **Status:** Proposed
 - **Implementation:** Not started

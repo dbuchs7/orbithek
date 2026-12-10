@@ -18,7 +18,7 @@
 // Messages are plain text, shown as text (ADR-0014).
 //
 // A message may refer to pages, tasks, album folders, pictures and
-// whiteboards (ADR-draft-references-in-direct-messages): the paperclip
+// whiteboards (ADR-0304): the paperclip
 // beside the field to write in searches the installation and writes a
 // reference of IDs into the text, which every reader's browser shows as
 // what that reader may see of it, or as not available.
