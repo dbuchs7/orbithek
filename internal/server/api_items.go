@@ -1002,7 +1002,8 @@ func (h itemHandlers) searchItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	query := item.Query{Space: q.Get("space"), Type: q.Get("type"), State: q.Get("state"), Label: q.Get("label"), WhereText: where, Names: h.usernames(), Scope: q.Get("scope")}
-	h.read(w, r, func(x *item.Session) (any, error) {
+	p, _ := PrincipalFrom(r.Context())
+	h.readStore(w, r, func(x *item.Session, s *item.Store) (any, error) {
 		// A search field in a text narrows to a page, named by its ID or
 		// key (ADR-0264); one the caller does
 		// not read is not found (D10).
@@ -1028,7 +1029,7 @@ func (h itemHandlers) searchItems(w http.ResponseWriter, r *http.Request) {
 		out := make([]hitJSON, len(page))
 		for i, hit := range page {
 			out[i] = hitJSON{Item: toItemJSON(hit.Item), Score: hit.Score, Stars: hit.Stars, Snippet: hit.Snippet, Comment: hit.Comment,
-				Matched: nonNil(hit.Matched), Missing: nonNil(hit.Missing)}
+				Matched: nonNil(hit.Matched), Missing: nonNil(hit.Missing), Conversation: h.hitConversation(s, hit.Item, p.User)}
 		}
 		res["hits"] = out
 		return res, nil
@@ -1047,6 +1048,39 @@ type hitJSON struct {
 	// does not, as typed (ADR-0083).
 	Matched []string `json:"matched"`
 	Missing []string `json:"missing"`
+	// Conversation names the conversation of direct messages a hit
+	// belongs to, so the hit leads into it (ADR-draft-messages-in-search).
+	Conversation *hitConversationJSON `json:"conversation,omitempty"`
+}
+
+// hitConversationJSON is the conversation of a hit: its ID, its people
+// other than the reader, by username, and, for a day's messages, the day.
+type hitConversationJSON struct {
+	ID     item.ID  `json:"id"`
+	People []string `json:"people"`
+	Day    string   `json:"day,omitempty"`
+}
+
+// hitConversation names the conversation a hit of the room of direct
+// messages belongs to, nil for any other hit. The search itself stays
+// the same for every item (D6); only its answer says where a message is
+// read, as a notification does (ADR-0303). The reader takes part in the
+// conversation, else the search would not have found it (D10).
+func (h itemHandlers) hitConversation(s *item.Store, it item.Item, reader auth.UserID) *hitConversationJSON {
+	if !s.IsConversationRoom(it.Space) {
+		return nil
+	}
+	named := h.notificationConversation(s, it.ID, reader)
+	if named == nil {
+		return nil
+	}
+	out := &hitConversationJSON{ID: named.ID, People: named.People}
+	if it.Parent != "" {
+		if day, ok := item.DayOf(it.Properties[item.ConversationField]); ok {
+			out.Day = day.Format(time.DateOnly)
+		}
+	}
+	return out
 }
 
 func nonNil(s []string) []string {

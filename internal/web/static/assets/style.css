@@ -3365,6 +3365,8 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .conv-message { padding: 6px 8px; border-radius: var(--radius); }
 .conv-message:hover { background: var(--accent-soft); }
 .conv-message.continued { padding-top: 0; }
+/* The message a search led to (ADR-draft-messages-in-search). */
+.conv-message.conv-found { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .conv-meta time { font-size: 12px; }
 .conv-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .conv-edited { font-size: 12px; }
