@@ -1,5 +1,5 @@
 // Unit tests of the parts of the direct-messages view (conversationparts.js,
-// ADR-draft-direct-messages): the address of a conversation, its name, the
+// ADR-0302): the address of a conversation, its name, the
 // order of the list, one's own reactions, how messages are grouped and
 // which key sends. They run in Node.js without a browser:
 //

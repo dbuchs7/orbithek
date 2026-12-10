@@ -1022,7 +1022,7 @@ function webSource() {
     check((await page.locator("#reset-handed code").textContent().catch(() => "") || "").includes("/#/reset/"),
       "a reset link handed out stays on the page");
 
-    step("direct messages: a conversation with bert is opened, a message written, changed and reacted to, and its retention is set in the administration (ADR-draft-direct-messages)");
+    step("direct messages: a conversation with bert is opened, a message written, changed and reacted to, and its retention is set in the administration (ADR-0302)");
     await page.goto(base + "/#/conversations");
     await page.click("#conv-new");
     await page.fill("#conv-person", "ber");

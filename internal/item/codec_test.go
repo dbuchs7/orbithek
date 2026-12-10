@@ -1993,7 +1993,7 @@ func indentLog(t *testing.T) []Event {
 
 // conversationLog opens a conversation, writes in it, inspects it, holds
 // and releases it, so the golden files pin the field purpose and the
-// kinds of direct messages (ADR-draft-direct-messages).
+// kinds of direct messages (ADR-0302).
 func conversationLog(t *testing.T) []Event {
 	s := setup(t)
 	anna := s.As("anna")

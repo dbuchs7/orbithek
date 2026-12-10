@@ -1,4 +1,4 @@
-# ADR-DRAFT: Direct messages between people, read by their participants alone
+# ADR-0302: Direct messages between people, read by their participants alone
 
 - **Status:** Proposed
 - **Implementation:** Not started

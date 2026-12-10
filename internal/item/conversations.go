@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 )
 
-// Direct messages (ADR-draft-direct-messages). A conversation between two
+// Direct messages (ADR-0302). A conversation between two
 // or more people is an item like any other (D1), of the ready-made type
 // ConversationType, in one room set apart for them: the room of direct
 // messages, a room whose purpose is SpaceForConversations. That room is in

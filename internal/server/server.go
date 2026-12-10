@@ -93,7 +93,7 @@ type Deps struct {
 	Collab *collab.Hub
 	// Conversations tells the people of a conversation of direct messages
 	// that it changed; Routes creates one when it is nil
-	// (ADR-draft-direct-messages).
+	// (ADR-0302).
 	Conversations *ConversationHub
 	// Whiteboards holds the live whiteboards (ADR-0169); Routes creates
 	// one over DB when it is nil. NewWhiteboards makes one to share, for a

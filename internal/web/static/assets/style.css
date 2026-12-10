@@ -3326,7 +3326,7 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .comments.replies:empty { margin: 0; }
 .comment-gone:empty { display: none; }
 
-/* Direct messages (ADR-draft-direct-messages): the list of one's
+/* Direct messages (ADR-0302): the list of one's
    conversations beside the open one; on a narrow screen one of the two at
    a time, the open conversation when there is one. */
 .conv-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

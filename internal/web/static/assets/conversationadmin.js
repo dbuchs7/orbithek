@@ -1,4 +1,4 @@
-// The oversight of direct messages (ADR-draft-direct-messages): the view
+// The oversight of direct messages (ADR-0302): the view
 // #/inspection for holders of the system role inspection, and the card of
 // the administration page that sets how long messages are kept.
 //

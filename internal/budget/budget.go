@@ -56,7 +56,7 @@ type Budgets struct {
 	LiveBlocks   int
 	// ConversationStreams and ConversationStreamsPerPerson bound the open
 	// streams that tell people their conversations of direct messages
-	// changed (ADR-draft-direct-messages): on the server, and per person.
+	// changed (ADR-0302): on the server, and per person.
 	ConversationStreams          int
 	ConversationStreamsPerPerson int
 	// LoginTracked bounds the addresses and usernames the login throttle

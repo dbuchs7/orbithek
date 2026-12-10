@@ -3,7 +3,7 @@ package site
 import "fmt"
 
 // ConversationRetention is how long direct messages are kept
-// (ADR-draft-direct-messages). Days removes, every day, the days of a
+// (ADR-0302). Days removes, every day, the days of a
 // conversation older than so many days; OrphanDays removes a whole
 // conversation once none of its people has an account any more and its
 // newest message is older than so many days. 0 keeps everything of its

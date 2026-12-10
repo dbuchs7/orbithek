@@ -1230,7 +1230,7 @@ const modules = [
   // Today's daily note (ADR-0205), named "My journal" here; on a phone,
   // where the top bar has no room for its button, it is reached here.
   { id: "daily", name: "nav.daily", href: "#/journal", match: ["journal"], icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" },
-  // Direct messages (ADR-draft-direct-messages): one's conversations,
+  // Direct messages (ADR-0302): one's conversations,
   // outside every room.
   { id: "conversations", name: "nav.conversations", href: "#/conversations", match: ["conversations"], icon: "M8 10h8M8 14h5M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z" },
   { id: "comments", name: "nav.comments", href: "#/comments", match: ["comments"], icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
@@ -1241,7 +1241,7 @@ const modules = [
   { id: "governance", name: "nav.governance", href: "#/governance", match: ["governance"], icon: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" },
   { id: "account", name: "nav.account", href: "#/account", match: ["account"], icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
   // The inspection of direct messages, for holders of the system role
-  // inspection only (ADR-draft-direct-messages).
+  // inspection only (ADR-0302).
   { id: "inspection", name: "nav.inspection", href: "#/inspection", match: ["inspection"], inspection: true, icon: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5M8 11h6" },
   { id: "admin", name: "nav.admin", href: "#/admin", match: ["admin"], admin: true, icon: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4" },
 ];
@@ -2731,7 +2731,7 @@ async function homeView() {
         requests.length ? h("span", { class: "chip", text: t("nav.requestsWaiting", { n: requests.length }) }) : null, "tasks"),
       quick("#/notifications", t("nav.notifications"), notes.unread ? t("home.notesUnread", { n: notes.unread }) : t("home.notesNone"), t("home.tip.notifications"), "home-notes",
         findings ? h("span", { class: "chip", text: t("nav.findingsOpen", { n: findings }) }) : null, "conversations"),
-      // Direct messages (ADR-draft-direct-messages), and how many
+      // Direct messages (ADR-0302), and how many
       // conversations one has.
       quick("#/conversations", t("nav.conversations"), talks.conversations.length ? t("home.conversationsText", { n: talks.conversations.length }) : t("home.conversationsNone"),
         t("home.tip.conversations"), "home-conversations", null, "chat"),
@@ -7283,7 +7283,7 @@ async function adminView(params) {
 
   const storageSection = section("storage", t("storage.title"), await storageCard());
   const trashSection = section("trash", t("trashkeep.title"), await trashRetentionCard());
-  // How long direct messages are kept (ADR-draft-direct-messages).
+  // How long direct messages are kept (ADR-0302).
   const conversationsSection = section("conversations", t("convkeep.title"), await conversationRetentionCard());
   const calendarsSection = section("calendars", t("extcal.adminTitle"), await calendarsCard());
   const albumSection = section("album", t("retention.title"), await retentionCard(), await placesCard(), await facesCard(), await sharesCard(), await linksCard());

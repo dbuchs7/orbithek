@@ -702,7 +702,7 @@ const conversationExpireHour = trashEmptyHour + 1
 
 // expireConversations removes for good, once a day at
 // conversationExpireHour, what the retention rule of direct messages
-// removes (ADR-draft-direct-messages).
+// removes (ADR-0302).
 func expireConversations(ctx context.Context, db *storage.DB, log *slog.Logger, tick <-chan time.Time) {
 	for {
 		select {

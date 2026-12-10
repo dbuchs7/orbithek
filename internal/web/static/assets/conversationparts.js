@@ -1,4 +1,4 @@
-// The parts of the direct-messages view (ADR-draft-direct-messages) that
+// The parts of the direct-messages view (ADR-0302) that
 // need no browser: the address of a conversation, its name from its
 // people, the order of the list, whether a reaction is one's own and how
 // a message is grouped with the one before it. They are tested in

@@ -1,4 +1,4 @@
-// Direct messages (ADR-draft-direct-messages): the view #/conversations
+// Direct messages (ADR-0302): the view #/conversations
 // lists one's conversations, the most recently active first, and opens a
 // new one with the people chosen; #/conversations/<id> shows one of them,
 // a day at a time (?day=YYYY-MM-DD, by default the newest), with a field

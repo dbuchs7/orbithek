@@ -15,7 +15,7 @@ import (
 	"github.com/dbuchs7/orbithek/internal/storage"
 )
 
-// conversationRoutes are direct messages (ADR-draft-direct-messages):
+// conversationRoutes are direct messages (ADR-0302):
 // conversations between people, outside every room they hold a role in,
 // read by their participants alone; an inspection by a holder of the
 // system role inspection, each with a reason the log and the audit trail
@@ -491,7 +491,7 @@ const conversationBatch = 500
 
 // ExpireConversations removes for good what the retention rule of direct
 // messages removes now and records in the audit trail what it did,
-// started by actor (ADR-draft-direct-messages). The server runs it every
+// started by actor (ADR-0302). The server runs it every
 // day; a rule that removes nothing makes it do nothing.
 func ExpireConversations(db *storage.DB, actor string, now time.Time) (days, conversations int, err error) {
 	rule := db.Site.ConversationRetention()

@@ -16,7 +16,7 @@ import (
 // Two people write to each other outside every room; an administrator
 // reads nothing, an inspector reads with a reason that the audit trail
 // keeps, and the retention rule removes the day once it is past
-// (ADR-draft-direct-messages).
+// (ADR-0302).
 func TestDirectMessagesThroughTheAPI(t *testing.T) {
 	w := newWorld(t)
 	carla := w.ids["carla"]
@@ -118,7 +118,7 @@ func TestDirectMessagesThroughTheAPI(t *testing.T) {
 // Messages are changed and deleted by their authors only, reacted to by
 // the participants, and each change reaches the other participant's
 // open stream at once, naming the conversation and nothing else
-// (ADR-draft-direct-messages).
+// (ADR-0302).
 func TestMessagesAreEditedReactedToAndDeliveredLive(t *testing.T) {
 	w := newWorld(t)
 	srv := httptest.NewServer(w.bert.h)

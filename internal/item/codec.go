@@ -260,7 +260,7 @@ import (
 //     their reason in reason, plaintext; and the kinds
 //     MessageReactionAdded and MessageReactionRemoved with the field
 //     reaction, one of a fixed set, plaintext
-//     (ADR-draft-direct-messages).
+//     (ADR-0302).
 //     Versions 1 to 77 are still read; they hold no direct messages.
 const CodecVersion = 78
 

@@ -143,7 +143,7 @@ type event struct {
 	// (ADR-0276).
 	SpaceTrash *SpaceTrash `json:"spaceTrash,omitempty"`
 	// ConversationRetention is set by ConversationRetentionSet
-	// (ADR-draft-direct-messages).
+	// (ADR-0302).
 	ConversationRetention *ConversationRetention `json:"conversationRetention,omitempty"`
 	// DiskSpace is set by DiskSpaceSet (ADR-0150).
 	DiskSpace *diskspace.Thresholds `json:"diskSpace,omitempty"`
@@ -241,7 +241,7 @@ type Settings struct {
 	// spaceTrash holds the rooms whose trash does not follow the site.
 	spaceTrash map[string]SpaceTrash
 	// conversationRetention is how long direct messages are kept
-	// (ADR-draft-direct-messages).
+	// (ADR-0302).
 	conversationRetention ConversationRetention
 	// diskSpace are the thresholds of free space, nil for the defaults
 	// (ADR-0150).

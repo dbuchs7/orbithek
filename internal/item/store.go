@@ -95,11 +95,11 @@ type Store struct {
 	spaceRequestOrder []ID
 
 	// conversationHolds are the conversations kept from the retention
-	// rules, with the reason (ADR-draft-direct-messages).
+	// rules, with the reason (ADR-0302).
 	conversationHolds map[ID]string
 	// messageReactions are the reactions to direct messages: by the item
 	// of a day, the message, the reaction, the people who gave it in the
-	// order given (ADR-draft-direct-messages).
+	// order given (ADR-0302).
 	messageReactions map[ID]map[ID]map[string][]string
 }
 
@@ -117,7 +117,7 @@ type space struct {
 	// (ADR-0069).
 	state string
 	// purpose is SpaceForConversations for the room of direct messages,
-	// empty for an ordinary room (ADR-draft-direct-messages).
+	// empty for an ordinary room (ADR-0302).
 	purpose string
 }
 
@@ -1122,7 +1122,7 @@ func (s *Store) purgeItems(ids ...ID) []ID {
 	for _, id := range ids {
 		purged[id] = true
 		// Reactions to a day's messages go with the day
-		// (ADR-draft-direct-messages).
+		// (ADR-0302).
 		delete(s.messageReactions, id)
 		// The content leaves the history too, not only the item: what is
 		// purged must not be readable through History (ADR-0026).

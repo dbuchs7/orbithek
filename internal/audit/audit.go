@@ -157,7 +157,7 @@ const (
 	PasswordResetRequested = "password.reset.request"
 	PasswordReset          = "password.reset"
 	PasswordResetHanded    = "password.reset.link"
-	// Direct messages (ADR-draft-direct-messages): an inspection of a
+	// Direct messages (ADR-0302): an inspection of a
 	// conversation or a search for a person's conversations, by a holder
 	// of the system role inspection, with its reason; holding and
 	// releasing a conversation; the retention rule and its runs.

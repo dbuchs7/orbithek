@@ -126,7 +126,7 @@ func (x *Session) change(e Event, spans map[string][]watchSpan, below map[ID][]I
 		e.Kind == MessageReactionAdded || e.Kind == MessageReactionRemoved:
 		// An inspection is in the audit trail, not in the feed of the
 		// people whose conversation it is; a reaction is no change
-		// anyone is told of (ADR-draft-direct-messages).
+		// anyone is told of (ADR-0302).
 		return c, false
 	case accessKinds[e.Kind]:
 		return c, x.concerns(e)

@@ -26,7 +26,7 @@ const (
 	RoleErasure = "erasure"
 	// RoleInspection may read a conversation of direct messages it takes
 	// no part in, each time with a reason that is recorded, and keep one
-	// from the retention rules (ADR-draft-direct-messages).
+	// from the retention rules (ADR-0302).
 	RoleInspection = "inspection"
 )
 
@@ -177,7 +177,7 @@ func (s *Store) spaceRole(principal, space string) Role {
 	// In the room of direct messages everyone signed in is an editor and
 	// nobody an administrator, the installation's administrators
 	// included: only a conversation's participants read it
-	// (ADR-draft-direct-messages).
+	// (ADR-0302).
 	if s.isConversationRoom(space) {
 		if principal == "" {
 			return 0
@@ -235,7 +235,7 @@ func (s *Store) canRead(principal string, it *Item) bool {
 
 func (s *Store) canEdit(principal string, it *Item) bool {
 	// A conversation is changed only by its own commands: its
-	// participants, title and place stay as made (ADR-draft-direct-messages).
+	// participants, title and place stay as made (ADR-0302).
 	if s.isConversationRoom(it.Space) {
 		return false
 	}

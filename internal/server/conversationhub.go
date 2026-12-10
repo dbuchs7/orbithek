@@ -11,7 +11,7 @@ import (
 
 // ConversationHub tells the people of a conversation, over their open
 // streams, that it changed, so their pages fetch it again
-// (ADR-draft-direct-messages). It carries no content: only which
+// (ADR-0302). It carries no content: only which
 // conversation changed. It is ephemeral, like live editing (ADR-0010).
 type ConversationHub struct {
 	mu   sync.Mutex
