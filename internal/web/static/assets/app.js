@@ -1638,9 +1638,11 @@ function refreshConversationBadges() {
 // drawTalkBadge writes the last count of conversations with unread
 // messages into a badge.
 function drawTalkBadge(el) {
-  el.textContent = countText(unreadTalkCount);
+  // Empty when nothing is unread, so the module's name reads as it is.
+  el.textContent = unreadTalkCount ? countText(unreadTalkCount) : "";
   el.hidden = !unreadTalkCount;
-  el.title = t("conv.unreadConversations", { n: unreadTalkCount });
+  if (unreadTalkCount) el.title = t("conv.unreadConversations", { n: unreadTalkCount });
+  else el.removeAttribute("title");
   return el;
 }
 
