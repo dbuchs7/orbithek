@@ -1,4 +1,4 @@
-# ADR-DRAFT: Whole folders are hidden from one's own timeline, and every card hides its picture
+# ADR-0297: Whole folders are hidden from one's own timeline, and every card hides its picture
 
 - **Status:** Proposed
 - **Implementation:** Partial

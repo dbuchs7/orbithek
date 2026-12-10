@@ -351,7 +351,7 @@ type albumFilter struct {
 	hidden map[item.ID]bool
 	hide   string
 	// hiddenFolders are the folders the caller hid, with what lies below
-	// them (ADR-draft-folders-hidden-from-ones-own-timeline).
+	// them (ADR-0297).
 	hiddenFolders map[item.ID]bool
 	// onDay tests the day a picture was taken, when the search is a date;
 	// nil when it is not.
@@ -482,7 +482,7 @@ func albumStacks(x *item.Session, f albumFilter) [][]item.Picture {
 	}
 	// A stack is hidden by its own mark or by a folder it lies in, each
 	// item looked up once (ADR-0292,
-	// ADR-draft-folders-hidden-from-ones-own-timeline).
+	// ADR-0297).
 	inHidden := map[item.ID]bool{}
 	hiddenStack := func(p item.Picture) bool {
 		if f.hidden[p.First] {
@@ -732,7 +732,7 @@ func (h itemHandlers) setPictureHidden(w http.ResponseWriter, r *http.Request) {
 
 // setFolderHidden hides an album folder, with what lies below it, from
 // the caller's timeline, memories, map, places and people, or shows it
-// there again (ADR-draft-folders-hidden-from-ones-own-timeline). Whoever
+// there again (ADR-0297). Whoever
 // reads a folder may hide it for themselves.
 func (h itemHandlers) setFolderHidden(w http.ResponseWriter, r *http.Request) {
 	var req setFolderHiddenRequest

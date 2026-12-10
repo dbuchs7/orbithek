@@ -166,7 +166,7 @@ type user struct {
 	// memories, map and people (ADR-0292).
 	hidden map[PictureRef]bool
 	// hiddenFolders are the album folders the user hid, with what lies
-	// below them (ADR-draft-folders-hidden-from-ones-own-timeline).
+	// below them (ADR-0297).
 	hiddenFolders map[string]bool
 	// dailyRoom is the key of the space the user's daily notes go to, or
 	// empty (ADR-0205).
@@ -272,7 +272,7 @@ type event struct {
 	Picture *PictureRef `json:"picture,omitempty"`
 	On      bool        `json:"on,omitempty"`
 	// Folder is the album folder of a FolderHiddenSet, On whether it is
-	// now hidden (ADR-draft-folders-hidden-from-ones-own-timeline).
+	// now hidden (ADR-0297).
 	Folder string `json:"folder,omitempty"`
 	// Room is the space of a DailyRoomSet, empty to clear it (ADR-0205).
 	Room string `json:"room,omitempty"`
@@ -328,7 +328,7 @@ const (
 	pictureHiddenSet = "PictureHiddenSet"
 	// folderHiddenSet hides an album folder, with what lies below it,
 	// from a user's timeline, memories, map, places and people, or shows
-	// it there again (ADR-draft-folders-hidden-from-ones-own-timeline).
+	// it there again (ADR-0297).
 	folderHiddenSet = "FolderHiddenSet"
 	// dailyRoomSet records the space a user's daily notes go to
 	// (ADR-0205).

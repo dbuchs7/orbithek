@@ -217,7 +217,7 @@ func (x *Session) RenameFile(id, attachment ID, name string) error {
 // InFolders reports whether an item is one of folders or lies below one of
 // them in the containment tree (D5): a picture of a hidden folder's
 // subfolder is hidden with it
-// (ADR-draft-folders-hidden-from-ones-own-timeline). It answers only
+// (ADR-0297). It answers only
 // about folders the caller names, so it tells nothing of the tree.
 func (x *Session) InFolders(id ID, folders map[ID]bool) bool {
 	if len(folders) == 0 {

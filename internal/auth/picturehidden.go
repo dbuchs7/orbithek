@@ -73,7 +73,7 @@ func (a *Accounts) applyPictureHidden(e event) error {
 }
 
 // FoldersHidden returns the album folders a user hid, by ID, with what
-// lies below them (ADR-draft-folders-hidden-from-ones-own-timeline).
+// lies below them (ADR-0297).
 // Whether the user may still read each is the caller's concern.
 func (a *Accounts) FoldersHidden(id UserID) map[string]bool {
 	a.mu.Lock()

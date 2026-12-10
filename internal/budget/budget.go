@@ -143,7 +143,7 @@ type Budgets struct {
 	// album's timeline, memories, map and people (ADR-0292).
 	PicturesHidden int
 	// FoldersHidden bounds the album folders one person hides
-	// (ADR-draft-folders-hidden-from-ones-own-timeline).
+	// (ADR-0297).
 	FoldersHidden int
 	// ThumbnailPixels bounds the pixels of a picture the server decodes to
 	// make a thumbnail (ADR-0177); a larger one is shown whole.

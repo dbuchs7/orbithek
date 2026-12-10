@@ -2765,7 +2765,7 @@ function webSource() {
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.waitForSelector("#album .album-folder:has-text('Edits')");
 
-    step("album hidden folder: a reader hides a folder with what lies below it, finds it under Hidden and shows it again; a card hides its picture (ADR-draft-folders-hidden-from-ones-own-timeline)");
+    step("album hidden folder: a reader hides a folder with what lies below it, finds it under Hidden and shows it again; a card hides its picture (ADR-0297)");
     const sunsetCard = (where) => `${where} li.album-card:has(.album-name:text-is('sunset'))`;
     await page.click("#album .album-folder:has-text('Edits')");
     await page.waitForSelector("#album-folder-hide[aria-pressed=false]");

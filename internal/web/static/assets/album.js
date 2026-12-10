@@ -15,7 +15,7 @@
 // files, ZIP archives, Google Photos and shared iCloud albums. One hides
 // pictures from one's own timeline, memories, map and people, and finds
 // them under Hidden (ADR-0292), or hides a whole folder with what lies
-// below it (ADR-draft-folders-hidden-from-ones-own-timeline). Places shows the towns
+// below it (ADR-0297). Places shows the towns
 // pictures were taken in, by country, as the server's gazetteer names
 // their places (ADR-0293). Who may change a picture edits it in
 // the viewer into a new version of its stack
@@ -238,7 +238,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   // (ADR-0293).
   const townsBox = h("div", { class: "album-towns", id: "album-towns" });
   // The folders one hid, shown again from the view Hidden
-  // (ADR-draft-folders-hidden-from-ones-own-timeline).
+  // (ADR-0297).
   const hiddenBox = h("div", { class: "album-hidden-folders", id: "album-hidden-folders" });
   let town = null;
 
@@ -418,7 +418,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   // hideButton hides a picture from one's own timeline or shows it
   // again, for every reader; a picture hidden with its folder is shown
   // again with the folder (ADR-0292,
-  // ADR-draft-folders-hidden-from-ones-own-timeline).
+  // ADR-0297).
   const hideButton = (p) => {
     if (p.versionOf) return null;
     const b = h("button", { type: "button", class: "secondary album-hide" });
@@ -1063,7 +1063,7 @@ export function albumBrowser({ pick, pickText } = {}) {
         moving.first().focus();
       } }) : null,
       // Every reader hides the open folder for themselves
-      // (ADR-draft-folders-hidden-from-ones-own-timeline).
+      // (ADR-0297).
       inFolder() ? h("button", { type: "button", class: "secondary", id: "album-folder-hide", "aria-pressed": String(!!here().hidden),
         text: t(here().hidden ? "album.folderUnhide" : "album.folderHide"), title: t("album.folderHideTitle"), onclick: async () => {
           try {
@@ -1402,7 +1402,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   };
   // setFolderHidden hides a folder, with what lies below it, from one's
   // own timeline, or shows it again
-  // (ADR-draft-folders-hidden-from-ones-own-timeline).
+  // (ADR-0297).
   const setFolderHidden = async (f, on) => {
     await put("/api/album/folders/hidden", { folder: f.id, hidden: on });
     f.hidden = on;

@@ -125,7 +125,7 @@ func (h itemHandlers) albumPage(x *item.Session, f *albumFilter, q url.Values, o
 		top.Favourite = f.favourites[st[0].First]
 		top.Hidden = f.hidden[st[0].First]
 		// Hidden with a folder it lies in, it is shown again with the
-		// folder (ADR-draft-folders-hidden-from-ones-own-timeline).
+		// folder (ADR-0297).
 		top.HiddenFolder = x.InFolders(st[0].Item.ID, f.hiddenFolders)
 		if t := townOf(st[0].Attachment.Photo); t.Key != "" {
 			top.Town = &t
@@ -191,7 +191,7 @@ type albumPicture struct {
 	// people (ADR-0292).
 	Hidden bool `json:"hidden,omitempty"`
 	// HiddenFolder: the caller hid a folder it lies in
-	// (ADR-draft-folders-hidden-from-ones-own-timeline).
+	// (ADR-0297).
 	HiddenFolder bool       `json:"hiddenFolder,omitempty"`
 	Taken        *takenJSON `json:"taken,omitempty"`
 	// Town is the town it was taken in, as the gazetteer names its place
@@ -468,7 +468,7 @@ func (h itemHandlers) albumFolders(w http.ResponseWriter, r *http.Request) {
 		for _, f := range x.Folders(space, parent) {
 			// editable says whether one may upload into it (ADR-0187);
 			// hidden whether the caller hid it
-			// (ADR-draft-folders-hidden-from-ones-own-timeline).
+			// (ADR-0297).
 			out = append(out, map[string]any{"id": f.ID, "key": f.Key, "name": f.Title, "space": f.Space, "parent": f.Parent, "editable": x.CanEdit(f.ID), "hidden": hidden[string(f.ID)]})
 		}
 		collections := []map[string]any{}

@@ -153,7 +153,7 @@ export function openViewer(list, index, changed = () => {}) {
     // (ADR-0292); a picture of the map has no stack to
     // name and is not hidden from here.
     // A picture hidden with its folder is shown again with the folder
-    // (ADR-draft-folders-hidden-from-ones-own-timeline).
+    // (ADR-0297).
     const hide = p.first ? h("button", { type: "button", class: "secondary photo-hide", id: "photo-hide", "aria-pressed": String(!!(p.hidden || p.hiddenFolder)), disabled: !!p.hiddenFolder,
       text: t(p.hiddenFolder ? "photos.hiddenWithFolder" : p.hidden ? "photos.unhide" : "photos.hide"),
       title: t(p.hiddenFolder ? "photos.hiddenWithFolderTitle" : p.hidden ? "photos.unhideTitle" : "photos.hideTitle") }) : null;

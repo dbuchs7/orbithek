@@ -73,7 +73,7 @@ func TestHiddenPicturesAreLeftOutWhereAskedAndForTheirHiderAlone(t *testing.T) {
 // hidden with their folder; the folder listing says it is hidden and the
 // list of hidden folders names it. Nobody else's album changes, only a
 // readable folder is hidden, and shown again everything comes back
-// (ADR-draft-folders-hidden-from-ones-own-timeline).
+// (ADR-0297).
 func TestAHiddenFolderHidesWhatLiesBelowItForItsHiderAlone(t *testing.T) {
 	w := newPhotoWorld(t)
 	w.put(t, "lake.jpg", exifJPEG(t, "2024:05:01 13:22:10", 0, 0, 64))

@@ -99,7 +99,7 @@ func TestHiddenPicturesOfAnUnknownUserAreRefusedOnLoad(t *testing.T) {
 // TestHiddenFoldersAreKeptPerUserAndSurviveReload: a folder is hidden and
 // shown again with one record each, only for its user, within the budget
 // FoldersHidden, and a reload gives the marks back
-// (ADR-draft-folders-hidden-from-ones-own-timeline).
+// (ADR-0297).
 func TestHiddenFoldersAreKeptPerUserAndSurviveReload(t *testing.T) {
 	b := budget.Default()
 	b.FoldersHidden = 2
