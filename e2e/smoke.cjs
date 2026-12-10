@@ -2372,8 +2372,8 @@ function webSource() {
     }, png.toString("base64"));
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.click("#album .album-folder:has-text('Many')");
-    await page.waitForSelector("#album .album > button:not([hidden]):text-is('Show more')");
-    await page.click("#album .album > button:text-is('Show more')");
+    await page.waitForSelector("#album .album-main > button:not([hidden]):text-is('Show more')");
+    await page.click("#album .album-main > button:text-is('Show more')");
     await page.waitForFunction(() => document.querySelectorAll("#album .album-grid > li.album-card").length === 50);
     const lastCard = page.locator("#album .album-grid > li.album-card").last();
     await lastCard.locator(".album-labels-edit").click();
