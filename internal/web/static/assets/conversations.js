@@ -3,9 +3,15 @@
 // new one with the people chosen; #/conversations/<id> shows one of them,
 // a day at a time (?day=YYYY-MM-DD, by default the newest), with a field
 // to write in. One changes and deletes one's own messages in place and
-// reacts to any. While the view is open, a stream of server-sent events
-// tells which conversation changed, never what was written: the open one
-// is read again, the others are marked in the list.
+// reacts to any. The page's one stream of server-sent events tells which
+// conversation changed, never what was written (app.js passes it on as
+// the window event "orbithek:conversation"): the open one is read again,
+// the list is read again with the unread messages the server counts.
+//
+// Read and unread are kept on the server (ADR-0303): opening a
+// conversation while the page is in view marks it read, and so does a
+// message arriving in the open one; a conversation is marked unread from
+// the list or from its title, as a mail is.
 //
 // A conversation is an item in a hidden room that only its people read
 // (D9); the server decides that, the view only shows what it is given.
@@ -14,7 +20,7 @@ import { get, post, put, del } from "./api.js";
 import { h, mount, when, day as dayText } from "./dom.js";
 import { t } from "./i18n.js";
 import { askConfirm } from "./dialogs.js";
-import { byActivity, continues, conversationHref, conversationName, lastDay, mine, sendsOnKey } from "./conversationparts.js";
+import { byActivity, continues, conversationHref, conversationName, countText, lastDay, mine, sendsOnKey, unreadOf } from "./conversationparts.js";
 
 // maxMessage is the longest message the server takes, in characters
 // (item.MaxMessageRunes).
@@ -22,7 +28,8 @@ const maxMessage = 4000;
 
 // conversationsView draws the list and, when the address names one, the
 // conversation into show. tools carry me, the signed-in person's user ID,
-// and onLeave(fn), which ends the stream when another view replaces this.
+// onLeave(fn), which stops listening when another view replaces this, and
+// changed(), which has the header count unread messages again.
 export async function conversationsView(show, arg, params, tools) {
   const me = tools.me;
   const openID = arg ? decodeURIComponent(arg) : "";
@@ -31,23 +38,56 @@ export async function conversationsView(show, arg, params, tools) {
     get("/api/conversations/reactions"),
   ]);
   const names = { gone: t("conv.gone"), alone: t("conv.alone") };
-  const unread = new Set();
+  const changed = tools.changed || (() => {});
   let list = byActivity(conversations);
+
+  const status = h("p", { class: "status", role: "status", id: "conv-list-status" });
+  const reloadList = async () => {
+    try {
+      list = byActivity((await get("/api/conversations")).conversations);
+      drawList();
+    } catch { /* the list stays as it was */ }
+  };
+  // mark marks a conversation read, or with unread unread from the newest
+  // message someone else wrote (ADR-0303).
+  const mark = async (id, unread) => {
+    try {
+      await (unread ? del : put)(`/api/conversations/${encodeURIComponent(id)}/read`);
+      status.textContent = "";
+    } catch (err) {
+      status.textContent = err.message;
+    }
+    await reloadList();
+    changed();
+  };
 
   const listBox = h("nav", { class: "conv-list", id: "conv-list", "aria-label": t("conv.list") });
   const drawList = () => {
     mount(listBox,
       list.length
-        ? h("ul", {}, list.map((c) => h("li", {},
-          h("a", {
-            href: conversationHref(c.id),
-            class: "conv-row" + (c.id === openID ? " active" : "") + (unread.has(c.id) ? " unread" : ""),
-            "aria-current": c.id === openID ? "page" : null,
-            "data-id": c.id,
-          },
-          h("span", { class: "conv-row-name", text: conversationName(c, me, names) }),
-          h("span", { class: "conv-row-day muted", text: lastDay(c) ? dayText(lastDay(c)) : t("conv.noMessages") }),
-          unread.has(c.id) ? h("span", { class: "conv-dot", title: t("conv.unread"), "aria-label": t("conv.unread") }) : null))))
+        ? h("ul", {}, list.map((c) => {
+          const n = c.id === openID ? 0 : unreadOf(c);
+          const name = conversationName(c, me, names);
+          return h("li", { class: "conv-item" },
+            h("a", {
+              href: conversationHref(c.id),
+              class: "conv-row" + (c.id === openID ? " active" : "") + (n ? " unread" : ""),
+              "aria-current": c.id === openID ? "page" : null,
+              "data-id": c.id,
+            },
+            h("span", { class: "conv-row-name", text: name }),
+            h("span", { class: "conv-row-day muted", text: lastDay(c) ? dayText(lastDay(c)) : t("conv.noMessages") }),
+            n ? h("span", { class: "conv-badge", title: t("conv.unreadCount", { n }), "aria-label": t("conv.unreadCount", { n }), text: countText(n) }) : null),
+            // The open conversation is read as long as it is open.
+            c.id === openID || !lastDay(c) ? null : h("button", {
+              type: "button",
+              class: "link conv-mark",
+              "data-id": c.id,
+              title: n ? t("conv.markRead") : t("conv.markUnread"),
+              "aria-label": (n ? t("conv.markRead") : t("conv.markUnread")) + ": " + name,
+              onclick: () => mark(c.id, !n),
+            }, n ? t("conv.markReadShort") : t("conv.markUnreadShort")));
+        }))
         : h("p", { class: "muted", id: "conv-none", text: t("conv.none") }));
   };
   drawList();
@@ -55,7 +95,11 @@ export async function conversationsView(show, arg, params, tools) {
   const main = h("section", { class: "conv-main", id: "conv-main" });
   let current = null;
   if (openID) {
-    current = await openConversation(main, openID, params.get("day") || "", { me, reactions, names });
+    current = await openConversation(main, openID, params.get("day") || "", { me, reactions, names, changed,
+      markUnread: async () => {
+        await mark(openID, true);
+        location.hash = "#/conversations";
+      } });
   } else {
     mount(main, h("p", { class: "muted conv-hint", text: t("conv.choose") }));
   }
@@ -65,26 +109,20 @@ export async function conversationsView(show, arg, params, tools) {
       h("h1", { text: t("conv.title") }),
       h("button", { type: "button", id: "conv-new", class: "primary", onclick: () => newForm.toggle() }, t("conv.new"))),
     newConversationForm(me),
-    h("div", { class: "conv-layout" + (openID ? " open" : "") }, listBox, main));
+    h("div", { class: "conv-layout" + (openID ? " open" : "") }, h("div", { class: "conv-side" }, listBox, status), main));
 
-  // The stream says which conversation changed. The open one is read
-  // again; any other is marked, and the list is read again so a new
-  // conversation someone opened with one appears.
-  const stream = new EventSource("/api/conversations/live");
-  stream.addEventListener("changed", async (ev) => {
-    let id = "";
-    try { id = JSON.parse(ev.data).conversation; } catch { return; }
-    if (current && id === openID) {
-      current.refresh();
-    } else {
-      unread.add(id);
-    }
-    try {
-      list = byActivity((await get("/api/conversations")).conversations);
-      drawList();
-    } catch { /* the list stays as it was */ }
-  });
-  tools.onLeave(() => stream.close());
+  // The page's stream says which conversation changed. The open one is
+  // read again, and marked read; the list is read again, so a new
+  // conversation someone opened with one appears and the others show
+  // their unread messages.
+  const onChange = async (ev) => {
+    const id = ev.detail?.conversation || "";
+    if (current && id === openID) await current.refresh();
+    await reloadList();
+  };
+  window.addEventListener("orbithek:conversation", onChange);
+  tools.onLeave(() => window.removeEventListener("orbithek:conversation", onChange));
+  if (current) tools.onLeave(current.leave);
 }
 
 // newForm is the form that opens a conversation; newConversationForm makes
@@ -155,7 +193,7 @@ function newConversationForm(me) {
 
 // openConversation draws one conversation into box and returns
 // { refresh }, which reads the day shown again when it is the newest.
-async function openConversation(box, id, wanted, { me, reactions, names }) {
+async function openConversation(box, id, wanted, { me, reactions, names, changed, markUnread }) {
   let conversation;
   try {
     conversation = (await get("/api/conversations/" + encodeURIComponent(id))).conversation;
@@ -297,18 +335,42 @@ async function openConversation(box, id, wanted, { me, reactions, names }) {
     messages.lastElementChild?.scrollIntoView({ block: "nearest" });
   };
 
+  // markRead marks the conversation read while the page is in view, so
+  // a message that arrives in a tab in the background stays unread
+  // (ADR-0303).
+  let unreadKnown = conversation.unread || 0;
+  const markRead = async () => {
+    if (document.visibilityState !== "visible") return;
+    try {
+      const res = await put(`/api/conversations/${encodeURIComponent(id)}/read`);
+      if (unreadKnown || res.unread) changed();
+      unreadKnown = res.unread;
+    } catch { /* it stays unread; nothing else depends on it */ }
+  };
+  const onVisible = () => { if (document.visibilityState === "visible") markRead(); };
+  document.addEventListener("visibilitychange", onVisible);
+
   drawDays();
   await load();
   mount(box,
     h("div", { class: "conv-title" },
       h("a", { href: "#/conversations", class: "conv-back link", "aria-label": t("conv.back") }, "←"),
       h("h2", { id: "conv-name", text: conversationName(conversation, me, names) }),
-      days),
+      days,
+      conversation.days.length ? h("button", { type: "button", class: "link conv-mark-unread", id: "conv-mark-unread", onclick: markUnread }, t("conv.markUnread")) : null),
     messages,
     h("form", { class: "conv-write", onsubmit: (ev) => { ev.preventDefault(); send(); } },
       composer,
       h("button", { type: "submit", class: "primary", id: "conv-send" }, t("conv.send"))),
     status);
   queueMicrotask(() => messages.lastElementChild?.scrollIntoView({ block: "nearest" }));
-  return { refresh: () => (editing ? Promise.resolve() : refreshConversation()) };
+  await markRead();
+  return {
+    refresh: async () => {
+      unreadKnown = Math.max(unreadKnown, 1);
+      if (!editing) await refreshConversation();
+      await markRead();
+    },
+    leave: () => document.removeEventListener("visibilitychange", onVisible),
+  };
 }

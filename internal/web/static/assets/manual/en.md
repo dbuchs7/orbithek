@@ -319,7 +319,10 @@ A conversation shows one day at a time, the newest first, and the list above the
 Write in the field below and press Enter or **Send**; Shift+Enter starts a new line.
 Your own messages offer **Edit** and **Delete**; a deleted message keeps its place without its text.
 The + under a message adds a reaction, and a reaction you gave is taken back by choosing it again.
-While the page is open, new messages appear on their own, and a conversation that changed elsewhere is marked in the list.
+While the page is open, new messages appear on their own.
+Unread messages are counted for you alone and stay so after a reload and on other devices: the list names for each conversation how many messages you have not read, the tile **Conversations** on the start page how many messages are new, and the module switcher how many conversations hold unread messages.
+An open conversation counts as read while the page is in view, also when new messages arrive; **Mark as unread** above the messages makes the newest message by someone else unread again and returns to the list, and **Read** or **Unread** beside a conversation in the list marks it without opening it.
+Every new message also appears in the bell at once, naming who wrote it, and leads to the conversation; once read there, it no longer counts as unread in the bell.
 
 Holders of the system role **inspection** find **Inspection** in the module switcher.
 There they read a conversation they take no part in only with a reason, which is kept with every search and every reading in the event log and the audit trail; the people in the conversation are not told.

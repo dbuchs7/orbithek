@@ -405,3 +405,110 @@ func TestConversationOfNamesTheConversationOfADay(t *testing.T) {
 		t.Error("a page is a conversation")
 	}
 }
+
+// A message by someone else is unread until the mark of its reader passes
+// it; one's own messages and deleted ones never are, and marking a
+// conversation unread makes its newest message by someone else unread
+// again (ADR-0303).
+func TestMessagesAreUnreadUntilTheReadersMarkPassesThem(t *testing.T) {
+	s := setup(t)
+	anna, ben := s.As("anna"), s.As("ben")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	if mark, changed, err := ben.ConversationReadMark(c.ID, false); err != nil || changed || mark != 0 {
+		t.Errorf("an empty conversation marked read: %d %v %v", mark, changed, err)
+	}
+	if _, _, err := ben.ConversationReadMark(c.ID, true); !errors.Is(err, ErrValidation) {
+		t.Errorf("an empty conversation marked unread: %v", err)
+	}
+	_, err = anna.Say(c.ID, "eins")
+	noErr(t, err)
+	two, err := anna.Say(c.ID, "zwei")
+	noErr(t, err)
+	_, err = ben.Say(c.ID, "drei")
+	noErr(t, err)
+	unread := func(x *Session) int {
+		t.Helper()
+		got, err := x.Conversation(c.ID)
+		noErr(t, err)
+		return got.Unread
+	}
+	if n := unread(ben); n != 2 {
+		t.Errorf("ben has %d unread, want anna's two", n)
+	}
+	if n := unread(anna); n != 1 {
+		t.Errorf("anna has %d unread, want ben's one", n)
+	}
+	if n, m := ben.UnreadConversations(); n != 1 || m != 2 {
+		t.Errorf("ben's unread conversations %d with %d messages", n, m)
+	}
+	mark, changed, err := ben.ConversationReadMark(c.ID, false)
+	noErr(t, err)
+	if !changed || mark != s.Seq() {
+		t.Fatalf("read mark %d (%v), want the newest message %d", mark, changed, s.Seq())
+	}
+	read := ben.ReadConversations(map[ID]int{c.ID: mark})
+	if n := unread(read); n != 0 {
+		t.Errorf("ben has %d unread after reading", n)
+	}
+	if n, m := read.UnreadConversations(); n != 0 || m != 0 {
+		t.Errorf("ben's unread conversations after reading %d with %d messages", n, m)
+	}
+	if got := read.Conversations(); len(got) != 1 || got[0].Unread != 0 {
+		t.Errorf("ben's list after reading %+v", got)
+	}
+	// Marked unread: anna's newest message is unread again, not the one
+	// ben wrote after it.
+	back, changed, err := ben.ConversationReadMark(c.ID, true)
+	noErr(t, err)
+	if !changed || unread(ben.ReadConversations(map[ID]int{c.ID: back})) != 1 {
+		t.Errorf("marked unread at %d: %d unread, want one", back, unread(ben.ReadConversations(map[ID]int{c.ID: back})))
+	}
+	// A deleted message is not waiting to be read.
+	noErr(t, anna.DeleteMessage(c.ID, two.ID))
+	if n := unread(ben); n != 1 {
+		t.Errorf("ben has %d unread after anna deleted one, want one", n)
+	}
+	// Only participants have a mark to make.
+	if _, _, err := s.As("cleo").ConversationReadMark(c.ID, false); !errors.Is(err, ErrNotFound) {
+		t.Errorf("cleo marks a conversation she takes no part in: %v", err)
+	}
+}
+
+// A message is told in the bell, naming its conversation; opening the
+// conversation and its day is not, and a message read in its conversation
+// no longer counts as unread there (ADR-0303).
+func TestAMessageIsANotificationSeenOnceItsConversationIsRead(t *testing.T) {
+	s := setup(t)
+	anna, ben := s.As("anna"), s.As("ben")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	_, err = anna.Say(c.ID, "Hallo Ben")
+	noErr(t, err)
+	_, err = anna.Say(c.ID, "Bist du da?")
+	noErr(t, err)
+	list, _ := ben.Notifications(0, 10)
+	if len(list) != 2 {
+		t.Fatalf("ben is told %+v, want the two messages alone", list)
+	}
+	for _, n := range list {
+		if n.Kind != CommentAdded || n.Conversation != c.ID {
+			t.Errorf("notification %+v, want a message of %s", n, c.ID)
+		}
+	}
+	if n := ben.Unread(0, 100); n != 2 {
+		t.Errorf("ben has %d unread notifications, want two", n)
+	}
+	mark, _, err := ben.ConversationReadMark(c.ID, false)
+	noErr(t, err)
+	read := ben.ReadConversations(map[ID]int{c.ID: mark})
+	if n := read.Unread(0, 100); n != 0 {
+		t.Errorf("ben has %d unread notifications after reading the conversation", n)
+	}
+	if !read.IsSeen(list[0], 0) || ben.IsSeen(list[0], 0) {
+		t.Error("a message is seen without its conversation read, or not seen with it")
+	}
+	if got, _ := anna.Notifications(0, 10); len(got) != 0 {
+		t.Errorf("anna is told of her own messages: %+v", got)
+	}
+}
