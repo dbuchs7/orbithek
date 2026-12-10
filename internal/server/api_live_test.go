@@ -260,4 +260,8 @@ func TestReadersAreNamedInThePresence(t *testing.T) {
 			t.Fatalf("who reads: %v", p)
 		}
 	}
+	// Trashing the item ends both streams.
+	w.bert.expect("POST", "/api/items/PLAT-1/trash", "", http.StatusOK)
+	vera.ends()
+	bert.ends()
 }
