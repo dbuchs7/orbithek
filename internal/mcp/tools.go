@@ -212,6 +212,9 @@ var (
 // a browser that draws the pages. No tool lists an item's files, so an
 // agent names a PDF whose file it was given or read in a highlight; a
 // tool for the files is an open question of ADR-0210.
+// Comments on pictures and slides
+// (ADR-0306) are made the same way,
+// naming the picture's file and, if they like, one area of it.
 // Web links (ADR-0208) are offered as items: saving a page as a web link
 // item and reading its page again, which act on items an agent may
 // change. What a page says about itself without keeping it
@@ -397,7 +400,8 @@ var tools = []tool{
 			{"anchor", object, inBody, false, "The passage commented on: {\"quote\": text of one body block, \"prefix\" and \"suffix\": up to 32 characters before and after it, to tell apart passages of the same text}; " +
 				"or an element of a whiteboard: {\"drawing\": the whiteboard's file, \"element\": the element's ID as get_whiteboard lists it, \"quote\": its text}; " +
 				"or a highlight in a PDF file of the item: {\"file\": the PDF's file (any version), \"page\": the page number from 1, \"quote\": text on that page, " +
-				"\"color\": yellow, green, blue, pink or purple, or absent for yellow}."},
+				"\"color\": yellow, green, blue, pink or purple, or absent for yellow}; " +
+				"or a picture or slide of the item: {\"file\": the picture's file (any version), \"rects\": absent for the whole picture, or one area [{\"x\", \"y\", \"w\", \"h\"}] in fractions of the picture from its top left corner}."},
 			{"reply", str, inBody, false, "The ID of the comment answered; the answer joins its thread."},
 		}},
 	{Name: "create_whiteboard", Description: "Make a whiteboard in an item the caller may edit: an empty drawing at the end of its body, which people and agents edit live. Answers its file, which names it in the other whiteboard tools.",

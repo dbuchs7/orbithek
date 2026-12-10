@@ -1,4 +1,4 @@
-# ADR-0306: The Atlassian import reads Data Center sites, spaces only
+# ADR-0307: The Atlassian import reads Data Center sites, spaces only
 
 - **Status:** Proposed
 - **Implementation:** Partial

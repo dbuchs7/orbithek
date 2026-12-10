@@ -21,7 +21,7 @@ A credential never enters the settings, a page or a backup of the settings: the 
 | Variable | Default | Effect |
 |---|---|---|
 | `OT_CONNECTOR_<ID>_TOKEN` | unset | The token a connector sends to its source. Optional for CKAN, JSON, OpenAPI and Git sources; required for the highlights of a reading service and for the Atlassian import. |
-| `OT_CONNECTOR_<ID>_EMAIL` | unset | The e-mail address of the account the Atlassian import of a Cloud site signs in with, together with its token ([ADR-0128](../adr/0128-the-atlassian-import-as-a-connector.md)). A Data Center or Server site asks for none ([ADR-0306](../adr/0306-data-center-sites-for-the-atlassian-import.md)). |
+| `OT_CONNECTOR_<ID>_EMAIL` | unset | The e-mail address of the account the Atlassian import of a Cloud site signs in with, together with its token ([ADR-0128](../adr/0128-the-atlassian-import-as-a-connector.md)). A Data Center or Server site asks for none ([ADR-0307](../adr/0307-data-center-sites-for-the-atlassian-import.md)). |
 | `OT_CONNECTOR_ALLOW_PRIVATE` | off | `on` lets connectors reach addresses that are not on the public internet ([ADR-0127](../adr/0127-connectors-read-any-json-source-into-a-type-of-ones-own.md)). |
 | `OT_GIT_FILES` | off | `on` lets editors insert a Markdown file of a public repository into a text; such pages are read every hour ([ADR-0138](../adr/0138-markdown-from-git-repositories.md)). Connectors of the kind Git need no switch. |
 | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | unset | Connectors send their requests through the proxy these name, as an organisation's network may require. |
@@ -45,7 +45,7 @@ Each kind sends its token as its source expects:
 | Git: Gitea, Forgejo | `Authorization: token <token>` | sent only to the repository's own instance |
 | Highlights of a reading service ([ADR-0212](../adr/0212-highlights-from-a-reading-service-as-a-connector.md)) | `Authorization: Token <token>` | the token of the account whose highlights are read |
 | Atlassian import of a Cloud site ([ADR-0128](../adr/0128-the-atlassian-import-as-a-connector.md)) | basic authentication with `_EMAIL` and `_TOKEN` | |
-| Atlassian import of a Data Center or Server site ([ADR-0306](../adr/0306-data-center-sites-for-the-atlassian-import.md)) | `Authorization: Bearer <token>` | a personal access token |
+| Atlassian import of a Data Center or Server site ([ADR-0307](../adr/0307-data-center-sites-for-the-atlassian-import.md)) | `Authorization: Bearer <token>` | a personal access token |
 
 - Give a token the least it needs: read access to the one source.
 - Without a token a Git connector reads only public repositories; a token also raises the host's request limit.
