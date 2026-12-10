@@ -319,3 +319,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0304](0304-references-in-direct-messages.md) | References to content in direct messages | Accepted | Landed |
 | [0305](0305-messages-in-search.md) | Messages found by the search lead into their conversation | Accepted | Landed |
 | [0306](0306-comments-on-pictures-and-slides.md) | Comments on pictures and slides, on the whole picture or on one area of it | Proposed | Partial |
+| [0307](0307-data-center-sites-for-the-atlassian-import.md) | The Atlassian import reads Data Center sites, spaces only | Proposed | Partial |

@@ -173,6 +173,24 @@ func TestConnectorsThroughTheAPI(t *testing.T) {
 	}
 	w.admin.expect("DELETE", "/api/connectors/acme", "", http.StatusNoContent)
 
+	// A Data Center site is served below a context path and signs in with
+	// a personal access token alone; its projects are not read (ADR-0128).
+	dataCenter := func(projects string) string {
+		return `{"id":"docs","name":"Docs","kind":"atlassian","enabled":true,"intervalHours":24,` +
+			`"atlassian":{"edition":"datacenter","site":"https://wiki.example.com/wiki","spaces":["DOCS"],"projects":[` + projects + `],` +
+			`"users":{"j.doe":"bert"},"grants":["@eng=viewer"]}}`
+	}
+	w.admin.expect("POST", "/api/connectors", dataCenter(`"PLAT"`), http.StatusBadRequest)
+	if kept := w.admin.expect("POST", "/api/connectors", dataCenter(""), http.StatusCreated); jsonOf(kept["atlassian"]) == "" ||
+		kept["atlassian"].(map[string]any)["edition"] != "datacenter" {
+		t.Errorf("kept %s", jsonOf(kept))
+	}
+	listed = w.admin.expect("GET", "/api/connectors", "", http.StatusOK)
+	if text := jsonOf(listed["connectors"]); strings.Contains(text, "emailVar") || !strings.Contains(text, `"credentialVar":"OT_CONNECTOR_DOCS_TOKEN"`) {
+		t.Errorf("the variables of a Data Center site %s", text)
+	}
+	w.admin.expect("DELETE", "/api/connectors/docs", "", http.StatusNoContent)
+
 	// A connector without a space does not run; removing one keeps its
 	// entries.
 	w.admin.expect("POST", "/api/connectors", connector("empty", "", "", `"API"`), http.StatusCreated)

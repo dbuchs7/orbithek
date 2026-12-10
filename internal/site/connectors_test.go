@@ -264,6 +264,61 @@ func TestAtlassianConnectorsAreChecked(t *testing.T) {
 	}
 }
 
+// A Data Center site is served below a context path, signs in with a
+// personal access token and names accounts by username; its projects are
+// not read (ADR-0128).
+func TestDataCenterConnectorsAreChecked(t *testing.T) {
+	s, _ := New(nil, func([]byte) error { return nil })
+	dc := func() Connector {
+		c := atlassianConnector()
+		c.Atlassian.Edition, c.Atlassian.Site, c.Atlassian.Projects = " DataCenter ", "https://wiki.example.com/wiki/", nil
+		c.Atlassian.Users = map[string]string{"j.doe@example.com": "anna", "ben": "ben"}
+		return c
+	}
+	kept, err := s.SetConnector("admin", dc())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := kept.Atlassian; a.Edition != EditionDataCenter || a.Site != "https://wiki.example.com/wiki" || a.Users["j.doe@example.com"] != "anna" {
+		t.Fatalf("normalized %+v", a)
+	}
+	cloud := atlassianConnector()
+	cloud.Atlassian.Edition = "Cloud"
+	if kept, err := s.SetConnector("admin", cloud); err != nil || kept.Atlassian.Edition != "" {
+		t.Fatalf("a Cloud site keeps no edition: %+v %v", kept.Atlassian, err)
+	}
+	for _, site := range []string{"https://wiki.example.com", "http://127.0.0.1:8090/wiki", "https://wiki.example.com/a/b-c_d.e"} {
+		ok := dc()
+		ok.Atlassian.Site = site
+		if _, err := s.SetConnector("admin", ok); err != nil {
+			t.Errorf("%s: %v", site, err)
+		}
+	}
+	for name, change := range map[string]func(*Connector){
+		"another edition":     func(c *Connector) { c.Atlassian.Edition = "server" },
+		"projects":            func(c *Connector) { c.Atlassian.Projects = []string{"PLAT"} },
+		"plain http":          func(c *Connector) { c.Atlassian.Site = "http://wiki.example.com/wiki" },
+		"a query":             func(c *Connector) { c.Atlassian.Site = "https://wiki.example.com/wiki?x=1" },
+		"a fragment":          func(c *Connector) { c.Atlassian.Site = "https://wiki.example.com/wiki#x" },
+		"an escaped path":     func(c *Connector) { c.Atlassian.Site = "https://wiki.example.com/a%2Fb" },
+		"a space in the path": func(c *Connector) { c.Atlassian.Site = "https://wiki.example.com/a b" },
+		"a username with a space": func(c *Connector) {
+			c.Atlassian.Users = map[string]string{"j doe": "anna"}
+		},
+	} {
+		bad := dc()
+		change(&bad)
+		if _, err := s.SetConnector("admin", bad); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// A Cloud site still takes no path.
+	cloud.Atlassian.Site = "https://acme.example/wiki"
+	if _, err := s.SetConnector("admin", cloud); !errors.Is(err, ErrInvalid) {
+		t.Errorf("a Cloud site with a path: %v", err)
+	}
+}
+
 func TestPagingIsChecked(t *testing.T) {
 	s, _ := New(nil, func([]byte) error { return nil })
 	c := jsonConnector()
