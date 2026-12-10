@@ -1,4 +1,4 @@
-# ADR-DRAFT: Links of a source system lead to its imported items
+# ADR-0310: Links of a source system lead to its imported items
 
 - **Status:** Proposed
 - **Implementation:** Partial

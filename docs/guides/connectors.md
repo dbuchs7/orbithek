@@ -120,7 +120,7 @@ The server's log notes each failed run as `connector failed` with the connector'
 
 ## Old links after a cut-over
 
-Links into an Atlassian wiki site name a page by its ID, and every page the Atlassian import brought keeps that ID in its origin. While something answers on the old site's host name, those links lead to the imported page ([ADR-draft-links-of-a-source-system-lead-to-its-imported-items](../adr/draft-links-of-a-source-system-lead-to-its-imported-items.md)):
+Links into an Atlassian wiki site name a page by its ID, and every page the Atlassian import brought keeps that ID in its origin. While something answers on the old site's host name, those links lead to the imported page ([ADR-0310](../adr/0310-links-of-a-source-system-lead-to-its-imported-items.md)):
 
 - `GET /go/<system>/<host>/<page ID>` sends a signed-in person who may read the page straight to it; `<system>` is the name the import gives the wiki's pages in their origin (ADR-0023). Everyone else goes to the UI's page **An old link**, which signs them in, single sign-on included, and then resolves the link or says it leads to nothing here. A signed-out person gets the same answer whether or not the page exists.
 - `<host>` is the old site's host name, without the path it is served at: `wiki.example.com` for `https://wiki.example.com/wiki`.

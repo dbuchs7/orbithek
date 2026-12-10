@@ -6239,7 +6239,7 @@ function webSource() {
     await page.goto(base + "/#/item/" + handbook.key);
     await page.waitForSelector("#edit");
 
-    step("connectors: an old link of the switched-off site leads to its imported page, through signing in when followed signed out (ADR-draft-links-of-a-source-system-lead-to-its-imported-items)");
+    step("connectors: an old link of the switched-off site leads to its imported page, through signing in when followed signed out (ADR-0310)");
     const oldSite = `127.0.0.1:${atlassian.address().port}`;
     const wikiSystem = "confluence"; // the system the import names a wiki page's origin by (ADR-0023)
     await page.goto(base + `/go/${wikiSystem}/${oldSite}/1`);

@@ -33,5 +33,5 @@ export function mailHref(title, link) {
 // page: an assistant's consent page (ADR-0068), a capture (ADR-0209) and
 // an item someone sent a link to, and an old link of a source system that
 // leads to an imported item
-// (ADR-draft-links-of-a-source-system-lead-to-its-imported-items).
+// (ADR-0310).
 export const KEPT_AFTER_LOGIN = new Set(["oauth", "capture", "item", "origin"]);

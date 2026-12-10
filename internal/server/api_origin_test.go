@@ -12,7 +12,7 @@ import (
 const wikiSystem = "confluence" // ADR-0023
 
 // An old link of a wiki site names a page by its ID on that site. The routes of
-// ADR-draft-links-of-a-source-system-lead-to-its-imported-items lead it to
+// ADR-0310 lead it to
 // the imported item, as the caller reads it (D10).
 func TestAnOldLinkLeadsToTheImportedItem(t *testing.T) {
 	w := newWorld(t)
