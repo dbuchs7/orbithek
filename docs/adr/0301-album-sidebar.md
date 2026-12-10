@@ -1,9 +1,9 @@
 # ADR-0301: The album shows its views and a tree of folders in a column, and what is done in one place each
 
-- **Status:** Proposed
-- **Implementation:** Partial
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-10
-- **Deciders:** Requested on 2026-12-10 by a contributor who found the album hard to survey, asked for a structure of folders in a column on the left so that folders of photos and of slides are found, and for the buttons to be put in order; shown a mock-up, they chose the views in that column too. Drafted for the maintainer's decision.
+- **Deciders:** Requested on 2026-12-10 by a contributor who found the album hard to survey, asked for a structure of folders in a column on the left so that folders of photos and of slides are found, and for the buttons to be put in order; shown a mock-up, they chose the views in that column too. Drafted for the maintainer's decision; it landed with dbuchs7/orbithek#509. Accepted on 2026-12-10 at their request, as recorded. The open questions below were not settled with the acceptance.
 - **Open question:** whether a folder of slides should be told from a folder of photos in the tree, and by what (an imported presentation, an order set by hand, speaker's notes); whether the tree should count the pictures of a folder and know without asking which folders hold folders; whether the album opened to choose a picture for a text should show the column too.
 - **Question checked:** 2026-12
 
