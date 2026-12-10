@@ -3308,7 +3308,7 @@ function webSource() {
     step("album versions: the drawing drawn again is one stack, the newest on top; it fans out and folds (ADR-0103)");
     await page.goto(base + "/#/album");
     await page.waitForSelector("#album .album-card img");
-    await page.fill("#album input[type=search]", drawingKey);
+    await page.fill("#album .album-filters input[type=search]", drawingKey);
     await page.selectOption("#album select[aria-label=Kind]", "drawing");
     const stackCard = "#album .album-stack";
     await page.waitForSelector(stackCard + " .album-stack-top[aria-expanded=false]");
@@ -3333,7 +3333,7 @@ function webSource() {
     await page.waitForSelector("#admin-album .notice:has-text('Saved')");
     await page.goto(base + "/#/album");
     await page.waitForSelector("#album .album-card img");
-    await page.fill("#album input[type=search]", drawingKey);
+    await page.fill("#album .album-filters input[type=search]", drawingKey);
     await page.selectOption("#album select[aria-label=Kind]", "drawing");
     await page.click(stackCard + " .album-more summary"); // cleaning up is under More
     await page.click(stackCard + " .album-retention");
@@ -3361,7 +3361,7 @@ function webSource() {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
     await page.goto(base + "/#/album");
     await page.waitForSelector("#album .album-card img");
-    await page.fill("#album input[type=search]", drawingKey);
+    await page.fill("#album .album-filters input[type=search]", drawingKey);
     await page.selectOption("#album select[aria-label=Kind]", "drawing");
     await page.waitForFunction(() => document.querySelectorAll("#album .album-card").length === 1);
     await menuClick(page, "#album .album-card .album-copy");
