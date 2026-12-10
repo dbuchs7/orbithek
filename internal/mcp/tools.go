@@ -213,7 +213,7 @@ var (
 // agent names a PDF whose file it was given or read in a highlight; a
 // tool for the files is an open question of ADR-0210.
 // Comments on pictures and slides
-// (ADR-draft-comments-on-pictures-and-slides) are made the same way,
+// (ADR-0306) are made the same way,
 // naming the picture's file and, if they like, one area of it.
 // Web links (ADR-0208) are offered as items: saving a page as a web link
 // item and reading its page again, which act on items an agent may

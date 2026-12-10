@@ -385,7 +385,7 @@ async function commentsView(tab = "") {
             link("#/item/" + encodeURIComponent(e.key), `${e.key} ${e.title}`),
             h("span", { class: "muted", text: " · " + when(c.created) })),
           // A comment on a picture quotes nothing; it says where it is
-          // (ADR-draft-comments-on-pictures-and-slides).
+          // (ADR-0306).
           onPicture(c) ? h("blockquote", { class: "comment-quote comment-picture", text: t("piccomments.onAPicture") })
             : c.anchor ? h("blockquote", { class: "comment-quote", text: c.anchor.quote }) : "",
           // A highlight in a PDF leads to its place in the reader (ADR-0210).
@@ -6476,7 +6476,7 @@ function commentThreads(path, page, live, files = [], key = "") {
   for (const c of page.comments.filter((c) => c.reply)) replies.set(c.reply, [...(replies.get(c.reply) || []), c]);
   // A comment on an element of a whiteboard (ADR-0171), a highlight in a
   // PDF (ADR-0210) or a comment on a picture
-  // (ADR-draft-comments-on-pictures-and-slides) is on no passage of the
+  // (ADR-0306) is on no passage of the
   // body.
   const anchored = roots.filter((c) => c.anchor && !c.anchor.element && !onPdf(c) && !onPicture(c) && !c.deleted && !c.resolved);
   const threadEls = new Map(); // root id -> its element
@@ -6603,7 +6603,7 @@ function commentThreads(path, page, live, files = [], key = "") {
 // page: the picture's name and a small picture of the version it was made
 // on, with its area marked; the album's viewer and the presenter's window
 // hold the conversation beside the picture
-// (ADR-draft-comments-on-pictures-and-slides).
+// (ADR-0306).
 function pictureQuote(path, c, files) {
   const version = c.anchor.version || c.anchor.file;
   const file = files.find((a) => a.id === version) || files.find((a) => a.id === c.anchor.file);

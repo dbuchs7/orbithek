@@ -1,5 +1,5 @@
 // The decisions of comments on pictures and slides that need no browser
-// (ADR-draft-comments-on-pictures-and-slides), tested in Node
+// (ADR-0306), tested in Node
 // (jstest/piccomments.test.mjs). A comment on a picture names the
 // picture's first version (anchor.file), the version it was made on
 // (anchor.version) and at most one area of it (anchor.rects), in

@@ -1,4 +1,4 @@
-// Comments on pictures and slides (ADR-draft-comments-on-pictures-and-slides):
+// Comments on pictures and slides (ADR-0306):
 // a panel listing the threads on one picture of an item, with their
 // replies, and a field to begin one, on the whole picture or on an area
 // marked on it by dragging. The threads are the item's comments

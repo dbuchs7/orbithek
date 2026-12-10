@@ -1,5 +1,5 @@
 // Unit tests of the parts of comments on pictures and slides
-// (piccommentparts.js, ADR-draft-comments-on-pictures-and-slides): which
+// (piccommentparts.js, ADR-0306): which
 // comments are on a picture, the threads of one picture, the area a thread
 // marks on the version shown, the area drawn between two points and where
 // the overlay of a picture lies. They run in Node.js without a browser and

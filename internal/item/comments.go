@@ -58,7 +58,7 @@ type Comment struct {
 // quote only.
 //
 // Or it names a picture of the item, a slide too
-// (ADR-draft-comments-on-pictures-and-slides): File is the picture's first
+// (ADR-0306): File is the picture's first
 // version, Version the version the comment was made on, and Rects at most
 // one area of it, in fractions of the picture as shown from its top left
 // corner; without an area the comment is on the whole picture.
@@ -93,7 +93,7 @@ func IsPDF(a Attachment) bool {
 }
 
 // checkFileAnchor checks an anchor on a file of an item: a highlight in a
-// PDF (ADR-0210) or a comment on a picture (ADR-draft-comments-on-pictures-and-slides). It reports
+// PDF (ADR-0210) or a comment on a picture (ADR-0306). It reports
 // whether the file is a PDF, whose highlights may come without a note.
 func checkFileAnchor(it *Item, a Anchor) (pdf bool, err error) {
 	if a.Drawing != "" || a.Element != "" {
@@ -143,7 +143,7 @@ func checkHighlight(a Anchor) error {
 
 // checkOnPicture checks what a comment on a picture names: the whole
 // picture, or one area of it in fractions of the picture as shown
-// (ADR-draft-comments-on-pictures-and-slides). A picture has no pages, no
+// (ADR-0306). A picture has no pages, no
 // text to quote and no colours of highlights.
 func checkOnPicture(a Anchor) error {
 	if a.Page != 0 || a.Color != "" {

@@ -302,7 +302,7 @@ export async function presenterView({ params, show, onLeave, done }) {
   const name = h("strong", { class: "present-name", id: "present-name" });
   const notesBox = h("div", { class: "present-notes", id: "present-notes", "aria-live": "polite" });
   // The comments on the slide shown, read and written beside it
-  // (ADR-draft-comments-on-pictures-and-slides); a video takes none.
+  // (ADR-0306); a video takes none.
   const commentsBox = h("div", { class: "present-comments", id: "present-comments" });
   let comments = null, commentsOf = "";
   const showComments = () => {

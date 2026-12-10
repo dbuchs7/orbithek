@@ -1,4 +1,4 @@
-# ADR-DRAFT: Comments on pictures and slides, on the whole picture or on one area of it
+# ADR-0306: Comments on pictures and slides, on the whole picture or on one area of it
 
 - **Status:** Proposed
 - **Implementation:** Partial

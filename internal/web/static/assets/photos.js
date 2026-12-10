@@ -101,7 +101,7 @@ export function openViewer(list, index, changed = () => {}) {
   const layer = h("div", { class: "photo-faces-layer", "aria-hidden": "true" });
   let faces = null;
   // The areas of the comments on a picture lie over it too, in a layer of
-  // their own (ADR-draft-comments-on-pictures-and-slides).
+  // their own (ADR-0306).
   const commentLayer = h("div", { class: "pic-comment-layer", id: "pic-comment-layer", hidden: true });
   let comments = null;
   const prev = h("button", { type: "button", class: "photo-viewer-nav prev", "aria-label": t("photos.previous"), text: "‹" });
@@ -289,7 +289,7 @@ export function openViewer(list, index, changed = () => {}) {
     faces = playing ? null : facesPanel({ p, image: img, layer, still: () => list[i] === p && dialog.open, changed });
     // A picture of an item takes comments, on the whole of it or on an
     // area; a video and an entry of a file share do not
-    // (ADR-draft-comments-on-pictures-and-slides).
+    // (ADR-0306).
     comments?.stop();
     // A picture of the map names no stack, and takes none here.
     comments = !playing && !missing && p.item?.id && p.first

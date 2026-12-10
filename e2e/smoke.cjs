@@ -2839,7 +2839,7 @@ function webSource() {
     const straightened = (await (await page.request.get(base + "/api/album?q=dawn")).json()).pictures[0];
     check(straightened.attachment.photo?.width < 160 && straightened.attachment.photo?.height < 90 && straightened.attachment.photo?.width > 100, "a straightened picture is cut within its turned frame: " + JSON.stringify(straightened.attachment.photo));
 
-    step("album comments: a picture is commented on as a whole and on an area marked by dragging; the area is numbered on the picture and the thread is answered (ADR-draft-comments-on-pictures-and-slides)");
+    step("album comments: a picture is commented on as a whole and on an area marked by dragging; the area is numbered on the picture and the thread is answered (ADR-0306)");
     await page.click(dawn + " .album-open");
     await page.waitForSelector("dialog.photo-viewer[open] #pic-comments #pic-comment-text");
     await page.fill("#pic-comment-text", "Too dark on the left");
