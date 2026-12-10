@@ -7754,9 +7754,12 @@ function webSource() {
     await page.keyboard.press("Alt+Shift+N");
     await page.waitForSelector("dialog#palette[open] #palette-input:focus");
     check(await page.getAttribute("#palette-input", "aria-label") === "Create an item", "the palette is the one for creating");
-    check(await page.locator("#palette-list .palette-command:has-text('New ticket')").count() === 1, "it offers a command per type");
     check(await page.locator("#palette-group-recent").count() === 0, "it offers no recent items");
-    await page.keyboard.type("Made with Alt Shift N");
+    // The first commands are shown at once; typing narrows them to a type,
+    // below the offer to create what is typed.
+    await page.keyboard.type("New ticket");
+    await page.waitForSelector("#palette-list .palette-command:has-text('New ticket')");
+    await page.fill("#palette-input", "Made with Alt Shift N");
     await page.waitForSelector("#palette-list .palette-create[aria-selected=true]:has-text('Made with Alt Shift N')");
     await page.keyboard.press("Enter");
     await page.waitForFunction((title) => document.querySelector("#title input")?.value === title, "Made with Alt Shift N");
