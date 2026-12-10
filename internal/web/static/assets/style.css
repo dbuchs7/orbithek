@@ -1140,6 +1140,29 @@ dialog.photo-viewer #photo-viewer-close { margin-left: auto; }
 .photo-face.focus { border-color: #facc15; border-width: 3px; }
 .photo-face-name { position: absolute; left: -2px; top: 100%; margin-top: 2px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, .7); color: #fff; font-size: .8rem; white-space: nowrap; }
 .photo-faces { margin: .75rem 0; }
+/* Comments on pictures and slides (ADR-0306): the areas of open threads over the picture, drawn by dragging. */
+.pic-comment-layer { position: absolute; pointer-events: none; }
+.pic-comment-layer.marking { pointer-events: auto; cursor: crosshair; touch-action: none; }
+.pic-comment-area { position: absolute; padding: 0; margin: 0; border: 2px solid #f59e0b; border-radius: 4px; background: rgba(245, 158, 11, .12); box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); pointer-events: auto; cursor: pointer; }
+.pic-comment-layer.marking .pic-comment-area { pointer-events: none; }
+.pic-comment-area.hover, .pic-comment-area.focus { border-color: #facc15; border-width: 3px; background: rgba(250, 204, 21, .2); }
+.pic-comment-area.draft { border-style: dashed; border-color: #fff; background: rgba(255, 255, 255, .15); cursor: default; }
+.pic-comment-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; min-height: 0; border: 0; border-radius: 10px; background: #f59e0b; color: #111; font-size: 12px; font-weight: 600; line-height: 1; cursor: pointer; }
+.pic-comment-area .pic-comment-badge { position: absolute; left: 0; top: 0; transform: translate(-40%, -40%); pointer-events: none; }
+.pic-comments { display: flex; flex-direction: column; gap: 8px; }
+.pic-comments-title { font-size: 1rem; margin: 0; }
+.pic-threads { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pic-thread { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.pic-thread.resolved { opacity: .75; }
+.pic-thread.focus { outline: 2px solid var(--accent, #3b82f6); }
+.pic-thread .comment-text { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pic-thread-head { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.pic-thread-by { font-size: 12px; margin: 0; }
+.pic-comment-form textarea { width: 100%; }
+.comment-picture-frame { position: relative; display: inline-block; vertical-align: top; margin-top: 4px; }
+.comment-picture-img { display: block; max-width: 200px; max-height: 150px; border-radius: 4px; }
+.comment-picture-area { position: absolute; border: 2px solid #f59e0b; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); }
+.present-comments { margin-top: 12px; }
 .photo-faces-title { font-size: 1rem; margin: 0 0 .4rem; }
 .photo-face-list { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .35rem; }
 .photo-face-row { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
@@ -3369,6 +3392,8 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .conv-message { padding: 6px 8px; border-radius: var(--radius); }
 .conv-message:hover { background: var(--accent-soft); }
 .conv-message.continued { padding-top: 0; }
+/* The message a search led to (ADR-0305). */
+.conv-message.conv-found { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .conv-meta time { font-size: 12px; }
 .conv-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .conv-edited { font-size: 12px; }

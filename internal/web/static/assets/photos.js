@@ -6,6 +6,7 @@
 // files of the folder's item; Google and iCloud photos are fetched by the
 // server, which asks Google or Apple for them.
 import { facesPanel, scanFile } from "./faces.js";
+import { pictureComments } from "./piccomments.js";
 import { h, shareHref, when } from "./dom.js";
 import { editPicture } from "./photoedit.js";
 import { editable } from "./photoeditparts.js";
@@ -99,6 +100,10 @@ export function openViewer(list, index, changed = () => {}) {
   // The faces found on a picture lie over it (ADR-0194).
   const layer = h("div", { class: "photo-faces-layer", "aria-hidden": "true" });
   let faces = null;
+  // The areas of the comments on a picture lie over it too, in a layer of
+  // their own (ADR-0306).
+  const commentLayer = h("div", { class: "pic-comment-layer", id: "pic-comment-layer", hidden: true });
+  let comments = null;
   const prev = h("button", { type: "button", class: "photo-viewer-nav prev", "aria-label": t("photos.previous"), text: "‹" });
   const next = h("button", { type: "button", class: "photo-viewer-nav next", "aria-label": t("photos.next"), text: "›" });
   const dialog = h("dialog", { class: "photo-viewer", id: "photo-viewer", "aria-label": t("photos.viewer") },
@@ -106,8 +111,8 @@ export function openViewer(list, index, changed = () => {}) {
       h("strong", { class: "photo-viewer-title" }),
       h("span", { class: "muted photo-viewer-pos" }),
       h("button", { type: "button", id: "photo-viewer-close", text: t("common.close"), onclick: () => dialog.close() })),
-    h("div", { class: "photo-viewer-body" }, h("div", { class: "photo-viewer-stage" }, prev, img, layer, video, absent, next), info));
-  dialog.addEventListener("close", () => { video.pause(); video.removeAttribute("src"); video.load(); faces?.stop(); });
+    h("div", { class: "photo-viewer-body" }, h("div", { class: "photo-viewer-stage" }, prev, img, layer, commentLayer, video, absent, next), info));
+  dialog.addEventListener("close", () => { video.pause(); video.removeAttribute("src"); video.load(); faces?.stop(); comments?.stop(); });
   const row = (label, value) => (value ? h("div", { class: "photo-fact" }, h("dt", { text: label }), h("dd", {}, value)) : null);
   const show = async () => {
     const p = list[i];
@@ -282,7 +287,17 @@ export function openViewer(list, index, changed = () => {}) {
     } }) : null;
     faces?.stop();
     faces = playing ? null : facesPanel({ p, image: img, layer, still: () => list[i] === p && dialog.open, changed });
-    info.replaceChildren(facts(), turnRow || "", faces ? faces.element : "", placeRow, placeEdit, timeEdit, h("div", { class: "actions-row" }, fav, hide || "", edit || "",
+    // A picture of an item takes comments, on the whole of it or on an
+    // area; a video and an entry of a file share do not
+    // (ADR-0306).
+    comments?.stop();
+    // A picture of the map names no stack, and takes none here.
+    comments = !playing && !missing && p.item?.id && p.first
+      ? pictureComments({ item: p.item.id, first: p.first, version: p.attachment.id, canComment: !!p.editable,
+        image: img, layer: commentLayer, still: () => list[i] === p && dialog.open })
+      : null;
+    commentLayer.hidden = !comments;
+    info.replaceChildren(facts(), comments ? comments.element : "", turnRow || "", faces ? faces.element : "", placeRow, placeEdit, timeEdit, h("div", { class: "actions-row" }, fav, hide || "", edit || "",
       h("a", { class: "button secondary", id: "photo-download", href: fileURL(p), download: p.attachment.name, text: t("photos.original"),
         // A file whose time was set by hand, or which was turned by hand,
         // is fetched anew, not from the browser's cache (ADR-0198,
@@ -309,7 +324,7 @@ export function openViewer(list, index, changed = () => {}) {
   prev.addEventListener("click", () => { if (i > 0) { i--; show(); } });
   next.addEventListener("click", () => { if (i < list.length - 1) { i++; show(); } });
   dialog.addEventListener("keydown", (e) => {
-    if (e.target instanceof HTMLInputElement) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === "ArrowLeft" && i > 0) { e.preventDefault(); i--; show(); }
     if (e.key === "ArrowRight" && i < list.length - 1) { e.preventDefault(); i++; show(); }
   });

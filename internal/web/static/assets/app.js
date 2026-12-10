@@ -48,6 +48,7 @@ import { configureSearches } from "./searchblock.js";
 import { configureSlides } from "./slidesblock.js";
 import { pdfView } from "./pdfview.js";
 import { attachmentLink, isPdf, onPdf, readerHref } from "./pdfparts.js";
+import { areaOf, onPicture } from "./piccommentparts.js";
 import { bookmarklet, captureAddress, readCapture } from "./capture.js";
 import { captureView } from "./captureview.js";
 import { KEPT_AFTER_LOGIN, itemAddress, mailHref } from "./share.js";
@@ -58,7 +59,7 @@ import { typeEditor, roomTypesCard } from "./typeeditor.js";
 import { usableIn, valueText } from "./typeparts.js";
 import { dailyView, installDailyKeys } from "./daily.js";
 import { conversationsView } from "./conversations.js";
-import { countText, notificationConversation } from "./conversationparts.js";
+import { countText, hitConversation, notificationConversation } from "./conversationparts.js";
 import { conversationRetentionCard, inspectionView } from "./conversationadmin.js";
 import { installPalette, rememberItem } from "./palette.js";
 import { besidePane, installBeside, openBeside } from "./beside.js";
@@ -383,7 +384,10 @@ async function commentsView(tab = "") {
             h("span", { class: "muted", text: " " + (c.reply ? t("comments.replied") : t("comments.commented")) + " " }),
             link("#/item/" + encodeURIComponent(e.key), `${e.key} ${e.title}`),
             h("span", { class: "muted", text: " · " + when(c.created) })),
-          c.anchor ? h("blockquote", { class: "comment-quote", text: c.anchor.quote }) : "",
+          // A comment on a picture quotes nothing; it says where it is
+          // (ADR-0306).
+          onPicture(c) ? h("blockquote", { class: "comment-quote comment-picture", text: t("piccomments.onAPicture") })
+            : c.anchor ? h("blockquote", { class: "comment-quote", text: c.anchor.quote }) : "",
           // A highlight in a PDF leads to its place in the reader (ADR-0210).
           onPdf(c) ? h("p", {}, link(readerHref(e.key, c.anchor.file, { comment: c.reply || c.id }), t("pdf.showInPdf"), "pdf-show")) : "",
           h("p", { class: "comment-text", text: c.text }),
@@ -1523,6 +1527,11 @@ function searchSuggestions(form) {
       // choosing one lists what they made or changed (ADR-0263,
       // ADR-0291).
       const shownPeople = (people || []).slice(0, 4);
+      // A message found leads into its conversation, named by the others
+      // in it (ADR-0305).
+      const talks = hits.map((hit) => [hit, hitConversation(hit, { gone: t("conv.gone"), alone: t("conv.alone") })]);
+      const shownTalks = talks.filter(([, talk]) => talk);
+      const shownHits = talks.filter(([, talk]) => !talk).map(([hit]) => hit);
       list.replaceChildren(
         ...(shownLabels.length ? [group(t("search.labelsGroup")), ...shownLabels.map((l) =>
           option("#/label/" + encodeURIComponent(l.label), { "data-label": l.label },
@@ -1530,10 +1539,15 @@ function searchSuggestions(form) {
         ...(shownPeople.length ? [group(t("search.peopleGroup")), ...shownPeople.map((p) =>
           option(contributorQuery(p.username), { "data-person": p.username },
             h("span", { class: "suggest-person", text: p.username }), h("span", { class: "muted", text: t("search.personItems", { n: p.count }) })))] : []),
-        ...(hits.length ? [group(t("search.itemsGroup")), ...hits.map((hit) =>
+        ...(shownHits.length ? [group(t("search.itemsGroup")), ...shownHits.map((hit) =>
           option("#/item/" + encodeURIComponent(hit.item.key), { "data-item": hit.item.key },
             h("span", { class: "suggest-item" }, h("span", { class: "suggest-key", text: hit.item.key }), " ", h("span", { text: hit.item.title })),
-            h("span", { class: "muted", text: hit.item.type })))] : []));
+            h("span", { class: "muted", text: hit.item.type })))] : []),
+        ...(shownTalks.length ? [group(t("search.conversationsGroup")), ...shownTalks.map(([hit, talk]) =>
+          option(talk.href, { "data-conversation": hit.conversation.id },
+            h("span", { class: "suggest-item suggest-conversation" }, h("span", { text: t("notif.conversationWith", { names: talk.name }) }),
+              hit.snippet ? [" ", h("span", { class: "muted", text: hit.snippet })] : null),
+            h("span", { class: "muted", text: talk.day ? day(talk.day) : "" })))] : []));
       list.hidden = !(shownLabels.length || shownPeople.length || hits.length);
       active = -1;
       input.setAttribute("aria-expanded", String(!list.hidden));
@@ -2508,6 +2522,18 @@ async function searchView(q) {
   const addHits = (page) => {
     for (const hit of page.hits) {
       const it = hit.item;
+      // A message found leads into its conversation, named by the others
+      // in it and its day, never to the item of the hidden room
+      // (ADR-0305).
+      const talk = hitConversation(hit, { gone: t("conv.gone"), alone: t("conv.alone") });
+      if (talk) {
+        list.append(h("li", { class: "hit-conversation", "data-conversation": hit.conversation.id },
+          hit.stars ? stars(hit.stars) : null,
+          link(talk.href, t("notif.conversationWith", { names: talk.name }), "hit-conversation-link"),
+          " ", h("span", { class: "muted", text: [t("nav.conversations"), talk.day ? day(talk.day) : ""].filter(Boolean).join(" · ") }),
+          hit.snippet ? h("p", { class: "snippet", text: hit.comment ? t("search.inMessage", { text: hit.snippet }) : hit.snippet }) : null));
+        continue;
+      }
       list.append(h("li", {},
         hit.stars ? stars(hit.stars) : null,
         link("#/item/" + encodeURIComponent(it.key), it.key), " ", h("strong", { text: it.title }),
@@ -6450,9 +6476,11 @@ function commentThreads(path, page, live, files = [], key = "") {
   const roots = page.comments.filter((c) => !c.reply);
   const replies = new Map();
   for (const c of page.comments.filter((c) => c.reply)) replies.set(c.reply, [...(replies.get(c.reply) || []), c]);
-  // A comment on an element of a whiteboard (ADR-0171) or a highlight in a
-  // PDF (ADR-0210) is on no passage of the body.
-  const anchored = roots.filter((c) => c.anchor && !c.anchor.element && !onPdf(c) && !c.deleted && !c.resolved);
+  // A comment on an element of a whiteboard (ADR-0171), a highlight in a
+  // PDF (ADR-0210) or a comment on a picture
+  // (ADR-0306) is on no passage of the
+  // body.
+  const anchored = roots.filter((c) => c.anchor && !c.anchor.element && !onPdf(c) && !onPicture(c) && !c.deleted && !c.resolved);
   const threadEls = new Map(); // root id -> its element
 
   const row = (c) => {
@@ -6492,6 +6520,8 @@ function commentThreads(path, page, live, files = [], key = "") {
     const quote = c.anchor?.element && !c.deleted
       ? h("blockquote", { class: "comment-quote comment-element" }, t("wb.onElement"), " ",
         link(whiteboardHref(path, c.anchor.drawing), c.anchor.quote || t("wb.openWhiteboard")))
+      : onPicture(c) && !c.deleted
+        ? pictureQuote(path, c, files)
       : onPdf(c) && !c.deleted
         ? h("blockquote", { class: `comment-quote comment-pdf hl-${c.anchor.color || "yellow"}` },
           h("span", { class: "muted", text: t("pdf.onHighlight", { name: pdfName || t("pdf.aPdf"), page: c.anchor.page }) }), " ",
@@ -6569,6 +6599,26 @@ function commentThreads(path, page, live, files = [], key = "") {
     },
   });
   return { section, plugin, start, mayComment: live };
+}
+
+// pictureQuote shows what a comment on a picture is on, on the item's
+// page: the picture's name and a small picture of the version it was made
+// on, with its area marked; the album's viewer and the presenter's window
+// hold the conversation beside the picture
+// (ADR-0306).
+function pictureQuote(path, c, files) {
+  const version = c.anchor.version || c.anchor.file;
+  const file = files.find((a) => a.id === version) || files.find((a) => a.id === c.anchor.file);
+  const name = file?.name?.replace(/(\.drawing)?\.[^.]*$/, "") || t("piccomments.aPicture");
+  const rect = areaOf(c, version);
+  const img = h("img", { class: "comment-picture-img", src: `${path}/attachments/${version}/thumbnail?edge=400`, alt: name, loading: "lazy" });
+  img.addEventListener("error", () => figure.remove());
+  const mark = rect ? h("span", { class: "comment-picture-area" }) : null;
+  if (mark) Object.assign(mark.style, { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` });
+  const figure = h("span", { class: "comment-picture-frame" }, img, mark);
+  return h("blockquote", { class: "comment-quote comment-picture" },
+    h("span", { class: "muted", text: t(c.anchor.rects?.length ? "piccomments.onAreaOf" : "piccomments.onPictureOf", { name }) }), " ",
+    figure);
 }
 
 // eventName names a kind of change in the reader's language, as the

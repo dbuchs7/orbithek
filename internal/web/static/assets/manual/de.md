@@ -293,6 +293,7 @@ Die Erfassung zeigt Titel, Adresse und Text, die Sie ändern können, und fragt,
 ### Kommentare {#comments}
 
 Jeder Eintrag hat an seinem Ende Kommentare. Man schreibt einen Kommentar, erwähnt Personen mit @Name und nutzt **Antworten** und **Erledigt**; erledigte Diskussionen bleiben unter *Erledigt* sichtbar und lassen sich wieder öffnen. Für einen Kommentar zu einer Textstelle markiert man Text innerhalb eines Blocks und wählt **Kommentieren**; der Kommentar zeigt die Stelle, und **Diesen Text auf der Seite zeigen** führt zu ihr zurück.
+Auch Bilder und Folien lassen sich kommentieren, als Ganzes oder in einem Bereich (siehe *Mit Bildern arbeiten*); unter den Kommentaren des Eintrags erscheinen sie mit einem kleinen Bild.
 
 Das Modul **Kommentare** sammelt Kommentare zu beobachteten Einträgen, die eigenen und jene mit Erwähnungen (*Alle*, *Abonniert*, *Meine*, *Erwähnungen*).
 
@@ -327,6 +328,7 @@ Solange die Seite offen ist, erscheinen neue Nachrichten von selbst.
 Ungelesene Nachrichten werden für Sie allein gezählt und bleiben auch nach dem Neuladen und auf anderen Geräten erhalten: die Liste nennt bei jeder Unterhaltung, wie viele Nachrichten Sie noch nicht gelesen haben, die Kachel **Unterhaltungen** auf der Startseite, wie viele Nachrichten neu sind, und der Modulwechsler, wie viele Unterhaltungen ungelesene Nachrichten enthalten.
 Eine geöffnete Unterhaltung gilt als gelesen, solange die Seite sichtbar ist, auch wenn dabei neue Nachrichten eintreffen; **Als ungelesen markieren** über den Nachrichten macht die neueste Nachricht einer anderen Person wieder ungelesen und kehrt zur Liste zurück, und **Gelesen** oder **Ungelesen** neben einer Unterhaltung in der Liste markiert sie, ohne sie zu öffnen.
 Jede neue Nachricht erscheint zudem sofort unter der Glocke, mit dem Namen der Person, die geschrieben hat, und führt zur Unterhaltung; ist sie dort gelesen, zählt sie unter der Glocke nicht mehr als ungelesen.
+Die Suche oben findet auch die Nachrichten Ihrer Unterhaltungen, für Sie allein, und führt zur gefundenen Nachricht in ihrer Unterhaltung, wie unter *Suche* beschrieben.
 
 Inhaber der Systemrolle **Einsicht** finden **Einsicht** im Modulwechsler.
 Dort lesen sie eine Unterhaltung, an der sie nicht beteiligt sind, nur mit Begründung, die bei jeder Suche und jeder Einsicht im Ereignisprotokoll und im Audit-Trail festgehalten wird; die Beteiligten werden nicht benachrichtigt.
@@ -343,6 +345,7 @@ Neben der Glocke zeigen runde Symbole mit Bild oder Initialen, wer sonst gerade 
 
 Man gibt Wörter aus Titel, Text oder Kommentar oder einen Schlüssel wie `PLAT-12` in das Suchfeld ein. Während der Eingabe erscheinen Vorschläge; **Enter** zeigt alle Treffer, geordnet nach Relevanz (ein bis fünf Sterne). Die Suche findet nur, was man lesen darf.
 Gross- und Kleinschreibung und Akzente spielen keine Rolle: `zurich` findet *Zürich*, `cafe` findet *Café*, und `strasse` findet auch die Schreibweise mit Eszett.
+Die Suche findet auch die Nachrichten der eigenen Direktnachrichten, und nur die eigenen: in den Vorschlägen stehen sie unter **Unterhaltungen**, in den Treffern als *Unterhaltung mit …* mit dem Tag; wählt man einen, öffnet sich die Unterhaltung an diesem Tag, die gefundene Nachricht hervorgehoben.
 
 Ein Wort eines Benutzernamens findet auch die Einträge, die diese Person erstellt oder geändert hat: nur Benutzernamen, nie E-Mail-Adressen oder Anzeigenamen.
 Unter **Personen** nennen die Vorschläge die Personen, die Einträge erstellt oder geändert haben, die man lesen darf, mit deren Anzahl; wählt man eine, erscheint als Abfrage, was diese Person erstellt oder geändert hat, das zuletzt Geänderte zuerst (`contributor = "…"`).
@@ -593,9 +596,15 @@ Ein Klick öffnet ein Bild mit seinen Angaben: Zeitpunkt und Ort der Aufnahme, K
 - **Exportieren**: PNG, JPEG oder bei Zeichnungen SVG;
 - **Einfügen** in die gerade bearbeitete Seite, **Löschen** und ältere Versionen.
 
+Neben einem geöffneten Bild listet **Kommentare** die Kommentare zum Bild mit ihren Antworten.
+Wer den Eintrag des Bildes bearbeiten darf, kommentiert das ganze Bild oder wählt zuerst **Bereich markieren** und zieht über das Bild; Escape bricht das Markieren ab.
+Ein Bereich erscheint auf dem Bild mit der Nummer des Kommentars, und ein Klick darauf zeigt den Kommentar.
+**Antworten**, **Erledigt** und **Löschen** funktionieren wie bei jedem Kommentar (siehe *Kommentare*), und Erwähnungen mit @Name benachrichtigen die Person.
+Ein Bereich, der auf einer früheren Version des Bildes markiert wurde, wird auf einer neueren nicht gezeichnet; der Kommentar weist darauf hin.
+
 **Mehrere auswählen** wählt viele Bilder auf einmal aus, um Labels hinzuzufügen, Favoriten zu markieren, sie in einen Ordner zu verschieben, sie mit **Als ZIP herunterladen** herunterzuladen oder sie mit **Löschen** auf einmal zu löschen; **Alle angezeigten auswählen** wählt alle gezeigten Bilder. Unter **Mehr** stehen Ausblenden, Ort, Zeit und Drehen.
 
-In den Ordnern verschiebt oder kopiert man ein Bild, indem man es auf einen Ordner zieht: auf einen Ordner im Baum links oder auf einen übergeordneten Ordner im Pfad oben. Beim Loslassen bietet ein Menü **Hierher verschieben** und **Hierher kopieren** an; Escape lässt das Bild, wo es ist. Wer beim Loslassen Strg oder Alt gedrückt hält, kopiert ohne Menü, mit Umschalt verschiebt man ohne Menü. Ein ausgewähltes Bild nimmt alle ausgewählten Bilder mit. Ein verschobenes Bild bleibt dasselbe Bild: Alle Versionen, Labels, Elementnotizen, der Ort und die Favoriten-Markierungen gehen mit, und Kopien in Seiten finden ihr Original weiterhin. Ein Bild, das man nicht ändern darf, das ein Text zeigt oder das geschützt ist, und eine Zeichnung mit Kommentaren bleiben, wo sie sind; das Album nennt sie mit dem Grund. Ohne Maus wählt man die Bilder aus und nutzt **In Ordner verschieben…**, das sie auf dieselbe Weise verschiebt.
+In den Ordnern verschiebt oder kopiert man ein Bild, indem man es auf einen Ordner zieht: auf einen Ordner im Baum links oder auf einen übergeordneten Ordner im Pfad oben. Beim Loslassen bietet ein Menü **Hierher verschieben** und **Hierher kopieren** an; Escape lässt das Bild, wo es ist. Wer beim Loslassen Strg oder Alt gedrückt hält, kopiert ohne Menü, mit Umschalt verschiebt man ohne Menü. Ein ausgewähltes Bild nimmt alle ausgewählten Bilder mit. Ein verschobenes Bild bleibt dasselbe Bild: Alle Versionen, Labels, Elementnotizen, der Ort und die Favoriten-Markierungen gehen mit, und Kopien in Seiten finden ihr Original weiterhin. Ein Bild, das man nicht ändern darf, das ein Text zeigt oder das geschützt ist, und ein Bild oder eine Zeichnung mit Kommentaren bleiben, wo sie sind; das Album nennt sie mit dem Grund. Ohne Maus wählt man die Bilder aus und nutzt **In Ordner verschieben…**, das sie auf dieselbe Weise verschiebt.
 
 ### Bilder und Dateien umbenennen
 
@@ -625,6 +634,7 @@ Beide Fenster gehorchen denselben Tasten und Schaltflächen:
 Präsentations-Fernbedienungen, die Bild auf und Bild ab senden, funktionieren ebenfalls. **Beenden** schliesst das Präsentationsfenster und kehrt ins Album zurück.
 
 **Foliennotizen** gehören zu einem Bild; auf seiner Karte im Album heissen sie Elementnotizen. Man schreibt sie dort mit **Elementnotizen hinzufügen** oder im Referentenfenster mit **Notizen bearbeiten**. Wer das Bild bearbeiten darf, schreibt sie; wer das Bild sieht, liest sie. Die Notizen bleiben bei allen Versionen einer Zeichnung erhalten.
+Unter den Notizen listet das Referentenfenster die Kommentare zur Folie und nimmt neue zur ganzen Folie entgegen; Bereiche markiert man im Album (siehe *Mit Bildern arbeiten*).
 
 Beide Fenster müssen im selben Browser auf demselben Computer laufen. Personen an anderen Orten folgen über Bildschirmfreigabe.
 

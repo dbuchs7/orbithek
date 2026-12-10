@@ -293,6 +293,7 @@ The capture view shows the title, the address and the text, which you may change
 ### Comments {#comments}
 
 Every item has comments at its end. Write a comment, mention people with @name, and use **Reply** and **Resolve**; resolved threads stay visible under *Resolved* and can be reopened. To comment on a passage, select text within one block and choose **Comment**; the comment shows the passage, and **Show this text in the page** leads back to it.
+Pictures and slides take comments too, on the whole picture or on an area of it (see *Working with pictures*); among the item's comments they show with a small picture.
 
 The module **Comments** gathers comments on the items you watch, your own and those that mention you (*All*, *Watched*, *Mine*, *Mentioning me*).
 
@@ -327,6 +328,7 @@ While the page is open, new messages appear on their own.
 Unread messages are counted for you alone and stay so after a reload and on other devices: the list names for each conversation how many messages you have not read, the tile **Conversations** on the start page how many messages are new, and the module switcher how many conversations hold unread messages.
 An open conversation counts as read while the page is in view, also when new messages arrive; **Mark as unread** above the messages makes the newest message by someone else unread again and returns to the list, and **Read** or **Unread** beside a conversation in the list marks it without opening it.
 Every new message also appears in the bell at once, naming who wrote it, and leads to the conversation; once read there, it no longer counts as unread in the bell.
+The search at the top finds the messages of your conversations as well, for you alone, and leads to the message found in its conversation, as described under *Search*.
 
 Holders of the system role **inspection** find **Inspection** in the module switcher.
 There they read a conversation they take no part in only with a reason, which is kept with every search and every reading in the event log and the audit trail; the people in the conversation are not told.
@@ -343,6 +345,7 @@ Round symbols beside the bell, with a picture or initials, show who else is in t
 
 Type words of a title, a text or a comment, or a key such as `PLAT-12`, into the search field. Suggestions appear while you type; **Enter** shows all results, ordered by relevance (one to five stars). The search finds only what you may read.
 Upper and lower case and accents do not matter: `zurich` finds *Zürich*, `cafe` finds *Café*, and `strasse` finds *Straße*.
+The search also finds the messages of your own direct messages, and only yours: in the suggestions they stand under **Conversations**, in the results as *Conversation with …* with the day; choosing one opens the conversation on that day with the message found marked.
 
 A word of a username finds the items that person created or changed, too: usernames only, never mail addresses or display names.
 Under **People**, the suggestions name the people who created or changed items you may read, with how many; choosing one lists what that person created or changed, the last changed first, as a query (`contributor = "…"`).
@@ -593,9 +596,15 @@ A click opens a picture with its details: when and where it was taken, camera, e
 - **Export**: PNG, JPEG, or SVG for drawings;
 - **Insert** into the page being edited, **Delete**, and older versions.
 
+Beside an opened picture, **Comments** lists the comments on it with their replies.
+Whoever may edit the picture's item writes a comment on the whole picture, or chooses **Mark an area** first and drags over the picture; Escape stops marking.
+An area shows on the picture with the comment's number, and a click on it shows the comment.
+**Reply**, **Resolve** and **Delete** work as for every comment (see *Comments*), and mentions with @name tell the person.
+An area marked on an earlier version of the picture is not drawn on a newer one; the comment says so.
+
 **Choose several** selects many pictures at once to add labels, mark favourites, move them to a folder, download them with **Download as ZIP** or delete them all at once with **Delete**; **Choose all shown** chooses every picture shown. **More** holds hiding, place, time and turning.
 
-In the folders, a picture is moved or copied by dragging it onto a folder: onto a folder of the tree on the left, or onto a folder above it in the path at the top. Where you drop it, a menu offers **Move here** and **Copy here**; Escape keeps the picture where it is. Holding Ctrl or Alt while dropping copies without the menu, holding Shift moves without it. A chosen picture takes every chosen picture with it. A moved picture stays the same picture: all its versions, labels, speaker's notes, place and favourite marks go with it, and copies of it in pages still find their original. A picture that you may not change, that a text shows or that is protected, and a drawing that comments are on, stay where they are; the album says which and why. Without a mouse, choose the pictures and use **Move to folder…**, which moves them the same way.
+In the folders, a picture is moved or copied by dragging it onto a folder: onto a folder of the tree on the left, or onto a folder above it in the path at the top. Where you drop it, a menu offers **Move here** and **Copy here**; Escape keeps the picture where it is. Holding Ctrl or Alt while dropping copies without the menu, holding Shift moves without it. A chosen picture takes every chosen picture with it. A moved picture stays the same picture: all its versions, labels, speaker's notes, place and favourite marks go with it, and copies of it in pages still find their original. A picture that you may not change, that a text shows or that is protected, and a picture or drawing that comments are on, stay where they are; the album says which and why. Without a mouse, choose the pictures and use **Move to folder…**, which moves them the same way.
 
 ### Renaming pictures and files
 
@@ -625,6 +634,7 @@ Both windows obey the same keys and buttons:
 Presentation remotes that send Page Up and Page Down work too. **End** closes the presentation window and returns to the album.
 
 **Speaker's notes** belong to a picture: on its card in the album, **Add speaker's notes**, or in the presenter's window **Edit notes**. Whoever may edit the picture writes them; whoever sees the picture reads them. Notes stay with every version of a drawing.
+Below the notes, the presenter's window lists the comments on the slide and takes new ones on the whole slide; areas are marked in the album (see *Working with pictures*).
 
 Both windows must be in the same browser on the same computer. People elsewhere follow by screen sharing.
 

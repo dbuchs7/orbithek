@@ -253,3 +253,44 @@ func TestConversationWatchesAreNotListed(t *testing.T) {
 		t.Errorf("carla's watches list the conversation: %v", watches)
 	}
 }
+
+// The search finds messages for the people of their conversation and
+// names the conversation, the others in it and the day, so a hit leads
+// into the conversation instead of to an item of the hidden room; for
+// everyone else, administrators included, there is no hit
+// (ADR-0305).
+func TestMessagesAreFoundBySearch(t *testing.T) {
+	w := newWorld(t)
+	opened := w.bert.expect("POST", "/api/conversations", `{"people":["`+w.ids["carla"]+`"]}`, http.StatusOK)
+	id := field(opened, "conversation", "id").(string)
+	said := w.bert.expect("POST", "/api/conversations/"+id+"/messages", `{"text":"Das Budget für Zürich steht"}`, http.StatusCreated)
+	msg := field(said, "message", "id").(string)
+
+	hits := w.carla.expect("GET", "/api/search?q=zurich+budget", "", http.StatusOK)["hits"].([]any)
+	if len(hits) != 1 {
+		t.Fatalf("carla found %v", hits)
+	}
+	hit := hits[0].(map[string]any)
+	if hit["comment"] != msg || !strings.Contains(fmt.Sprint(hit["snippet"]), "Budget") {
+		t.Errorf("the hit names the message %v with %q", hit["comment"], hit["snippet"])
+	}
+	conv, _ := hit["conversation"].(map[string]any)
+	today := time.Now().UTC().Format(time.DateOnly)
+	if conv == nil || conv["id"] != id || fmt.Sprint(conv["people"]) != "[bert]" || conv["day"] != today {
+		t.Errorf("the hit names the conversation %v, want %s with bert on %s", conv, id, today)
+	}
+	// A hit of a room says no conversation.
+	w.admin.expect("POST", "/api/items", `{"space":"PLAT","type":"task","title":"Budget Zürich","properties":{"priority":"low"}}`, http.StatusCreated)
+	for _, x := range w.admin.expect("GET", "/api/search?q=zurich+budget", "", http.StatusOK)["hits"].([]any) {
+		if c, ok := x.(map[string]any)["conversation"]; ok || x.(map[string]any)["item"].(map[string]any)["space"] != "PLAT" {
+			t.Errorf("the administrator's hit %v names a conversation %v", x, c)
+		}
+	}
+	for name, c := range map[string]*client{"admin": w.admin, "vera": w.vera} {
+		for _, x := range c.expect("GET", "/api/search?q=zurich+budget", "", http.StatusOK)["hits"].([]any) {
+			if x.(map[string]any)["comment"] == msg {
+				t.Errorf("%s found the message: %v", name, x)
+			}
+		}
+	}
+}
