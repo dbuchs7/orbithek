@@ -435,6 +435,7 @@ A release is cut by a `v*` tag — pushed, or created on GitHub's release page, 
 A release whose archives are missing is completed by running the `Release` workflow by hand with its tag.
 Every release first checks how old the list of places the binary embeds is (`internal/gazetteer/places.gz`, ADR-0293): it names the list's date, warns when it is older than 90 days and stops the release when it is older than 365 (job *check the list of places*).
 The list is renewed by the workflow *Gazetteer* on GitHub, run on a branch made from `main`: it fetches GeoNames' files, converts them, writes their date into `THIRD_PARTY_NOTICES.md` and commits both to the branch, from which a pull request is opened; the release itself never renews it, so a release holds exactly what its tag holds (ADR-0296).
+*Gazetteer* also runs by itself on the first day of every quarter: it renews the list on a branch `gazetteer/<day>` of its own and opens the pull request itself, unless the list is as it was or another pull request is open, then it only pushes the branch and warns; `GAZETTEER_PUSH_TOKEN` lets its push and pull request start the checks (proposed, ADR-draft-the-gazetteer-renews-itself-every-quarter).
 
 On pull requests CI also runs the DCO check over the proposed commits, and the manual check over what they change (ADR-0185).
 Run them locally before asking for review:
