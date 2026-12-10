@@ -7,7 +7,7 @@ name: Gazetteer
 # Actions tab ("Run workflow"), on a branch made from main for the purpose
 # under "Use workflow from":
 #
-# - It fetches cities1000.zip and admin1CodesASCII.txt from
+# - It fetches cities1000.zip, alternateNamesV2.zip and admin1CodesASCII.txt from
 #   download.geonames.org (CC BY 4.0), converts them with
 #   internal/gazetteer/gen, dated the day of the run, and refuses a list much
 #   smaller than the one it replaces, as from files cut short.
@@ -82,10 +82,11 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/geonames"
           mkdir -p "$dir"
-          for f in cities1000.zip admin1CodesASCII.txt; do
+          for f in cities1000.zip alternateNamesV2.zip admin1CodesASCII.txt; do
             curl -fsSL --retry 3 --retry-delay 10 --max-time 600 -o "$dir/$f" "https://download.geonames.org/export/dump/$f"
           done
           unzip -o -q "$dir/cities1000.zip" cities1000.txt -d "$dir"
+          unzip -o -q "$dir/alternateNamesV2.zip" alternateNamesV2.txt -d "$dir"
           ls -la "$dir"
 
       - name: Convert them
@@ -93,7 +94,8 @@ jobs:
           set -euo pipefail
           day="$(date -u +%Y-%m-%d)"
           go run ./internal/gazetteer/gen -cities "$RUNNER_TEMP/geonames/cities1000.txt" \
-            -admin1 "$RUNNER_TEMP/geonames/admin1CodesASCII.txt" -out internal/gazetteer/places.gz -date "$day"
+            -admin1 "$RUNNER_TEMP/geonames/admin1CodesASCII.txt" -alternate "$RUNNER_TEMP/geonames/alternateNamesV2.txt" \
+            -out internal/gazetteer/places.gz -date "$day"
           sed -E -i "s/(\`admin1CodesASCII\.txt\` of )[0-9]{4}-[0-9]{2}-[0-9]{2},/\1${day},/" THIRD_PARTY_NOTICES.md
           go test ./internal/gazetteer/...
           go run ./internal/gazetteer/gen -check internal/gazetteer/places.gz

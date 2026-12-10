@@ -3,6 +3,7 @@ package gazetteer
 import (
 	"bytes"
 	"compress/gzip"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -56,7 +57,7 @@ func TestATownIsNamedByTheTownItLiesIn(t *testing.T) {
 		}
 	}
 	got, _ := x.nearest(46.948, 7.4474)
-	if got != (Town{Name: "Bern", Region: "Bern", Country: "CH", Key: "CH/BE/Bern"}) {
+	if got.Name != "Bern" || got.Region != "Bern" || got.Country != "CH" || got.Key != "CH/BE/Bern" || got.RegionKey != "CH/BE" {
 		t.Errorf("Bern: %+v", got)
 	}
 }
@@ -75,7 +76,7 @@ func TestTheCompactFormKeepsTheList(t *testing.T) {
 	if len(l.Entries) != 5 || len(l.Regions) != 3 || l.Regions["CH.BE"] != "Bern" || l.Date != "2026-12-03" {
 		t.Fatalf("read %+v", l)
 	}
-	if l.Entries[0].Name != "Lovonivonu" || l.Entries[4] != list().Entries[2] {
+	if l.Entries[0].Name != "Lovonivonu" || !same(l.Entries[4], list().Entries[2]) {
 		t.Errorf("order %+v", l.Entries)
 	}
 	if err := Write(&bytes.Buffer{}, List{Date: "2026-12-03", Entries: []Entry{{Name: "Nowhere", Country: "X"}}}); err == nil {
@@ -131,8 +132,8 @@ func TestGeoNamesListsAreConverted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(l.Entries) != 2 || l.Entries[0] != (Entry{Name: "Bern", Lat: 4694809, Lon: 744744, Country: "CH", Region: "BE", Population: 121631}) ||
-		l.Entries[1] != (Entry{Name: "Köniz", Lat: 4692448, Lon: 741773, Country: "CH", Region: "BE"}) {
+	if len(l.Entries) != 2 || !same(l.Entries[0], Entry{Name: "Bern", Lat: 4694809, Lon: 744744, Country: "CH", Region: "BE", Population: 121631}) ||
+		!same(l.Entries[1], Entry{Name: "Köniz", Lat: 4692448, Lon: 741773, Country: "CH", Region: "BE"}) {
 		t.Errorf("places %+v", l.Entries)
 	}
 	if len(l.Regions) != 1 || l.Regions["CH.BE"] != "Bern" {
@@ -178,4 +179,104 @@ func TestTheNoticeNamesTheEmbeddedListsDate(t *testing.T) {
 	if want := "`admin1CodesASCII.txt` of " + l.Date + ","; !strings.Contains(string(notice), want) {
 		t.Errorf("THIRD_PARTY_NOTICES.md does not name the list's date: want %q", want)
 	}
+}
+
+// TestTownsAreNamedInTheReadersLanguage: names in other languages are
+// written and read back with the list, a town and its region are named
+// in a language of Languages, their own names where the list holds none,
+// and every name is offered to the search; ReadNames takes the preferred
+// name of a language, else the first that is neither colloquial nor
+// historic (ADR-0300).
+func TestTownsAreNamedInTheReadersLanguage(t *testing.T) {
+	cities := strings.Join([]string{
+		strings.Join([]string{"2661552", "Bern", "", "", "46.94809", "7.44744", "P", "PPLC", "CH", "", "BE", "", "", "", "121631", "", "", "", ""}, "\t"),
+		strings.Join([]string{"2660718", "Fribourg", "", "", "46.80237", "7.15128", "P", "PPLA", "CH", "", "FR", "", "", "", "38365", "", "", "", ""}, "\t"),
+		strings.Join([]string{"7", "Hamlet", "", "", "46.9", "7.3", "P", "PPL", "CH", "", "BE", "", "", "", "1200", "", "", "", ""}, "\t"),
+	}, "\n")
+	regions := "CH.BE\tBern\tBern\t2661551\nCH.FR\tFribourg\tFribourg\t2660717\n"
+	alternate := strings.Join([]string{
+		"1\t2661552\tfr\tBerne\t1\t\t\t\t\t",
+		"2\t2661552\tit\tBerna\t\t\t\t\t\t",
+		"3\t2661552\tde\tBärn\t\t\t1\t\t\t",
+		"4\t2661552\ten\tBern\t\t\t\t\t\t",
+		"5\t2660718\tde\tFreiburg im Üechtland\t\t\t\t\t\t",
+		"6\t2660718\tde\tFreiburg\t1\t1\t\t\t\t",
+		"7\t2660718\tit\tFriborgo\t\t\t\t1\t\t",
+		"8\t2660718\tes\tFriburgo\t\t\t\t\t\t",
+		"9\t2660717\tde\tFreiburg\t\t\t\t\t\t",
+		"10\t7\tde\tWeiler\t\t\t\t\t\t",
+		"11\t2661552\tlink\thttps://en.wikipedia.org/wiki/Bern\t\t\t\t\t\t",
+		"short",
+	}, "\n")
+	l, err := FromGeoNames(strings.NewReader(cities), strings.NewReader(regions))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.ReadNames(strings.NewReader(alternate)); err != nil {
+		t.Fatal(err)
+	}
+	l.Date = "2026-12-10"
+	var buf bytes.Buffer
+	if err := Write(&buf, l); err != nil {
+		t.Fatal(err)
+	}
+	back, err := Read(bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]map[string]string{}
+	for _, e := range back.Entries {
+		names[e.Name] = e.Names
+	}
+	if fmt.Sprint(names["Bern"]) != "map[fr:Berne it:Berna]" || fmt.Sprint(names["Fribourg"]) != "map[de:Freiburg]" || names["Hamlet"] != nil {
+		t.Errorf("names %v", names)
+	}
+	if fmt.Sprint(back.RegionNames) != "map[CH.FR:map[de:Freiburg]]" {
+		t.Errorf("region names %v", back.RegionNames)
+	}
+	x := newIndex(back)
+	town, ok := x.nearest(46.8024, 7.1513)
+	if !ok || town.Key != "CH/FR/Fribourg" {
+		t.Fatalf("Fribourg: %+v", town)
+	}
+	if de := town.In("de"); de.Name != "Freiburg" || de.Region != "Freiburg" || de.Key != "CH/FR/Fribourg" {
+		t.Errorf("in German %+v", de)
+	}
+	if fr := town.In("fr"); fr.Name != "Fribourg" || fr.Region != "Fribourg" {
+		t.Errorf("in French %+v", fr)
+	}
+	if all := strings.Join(town.AllNames(), " "); !strings.Contains(all, "Freiburg") || !strings.Contains(all, "Fribourg") {
+		t.Errorf("all names %q", all)
+	}
+	// A broken list of names is refused.
+	if _, err := Read(bytes.NewReader(gzipped(magic + "2026-12-10\x01\x05CH.BE\x04Bern\x09"))); err == nil {
+		t.Error("too many names were read")
+	}
+	if _, err := Read(bytes.NewReader(gzipped(magic + "2026-12-10\x01\x05CH.BE\x04Bern\x01\x09\x01x"))); err == nil {
+		t.Error("a name of no language was read")
+	}
+}
+
+// TestTheEmbeddedListTellsItsDate: the date is read from the list's head.
+func TestTheEmbeddedListTellsItsDate(t *testing.T) {
+	l, err := Read(bytes.NewReader(embedded))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := Date(); d == "" || d != l.Date {
+		t.Errorf("date %q, list %q", d, l.Date)
+	}
+}
+
+func gzipped(s string) []byte {
+	var b bytes.Buffer
+	z := gzip.NewWriter(&b)
+	z.Write([]byte(s))
+	z.Close()
+	return b.Bytes()
+}
+
+// same compares two places as the list writes them.
+func same(a, b Entry) bool {
+	return a.Name == b.Name && a.Lat == b.Lat && a.Lon == b.Lon && a.Country == b.Country && a.Region == b.Region && a.Population == b.Population && fmt.Sprint(a.Names) == fmt.Sprint(b.Names)
 }

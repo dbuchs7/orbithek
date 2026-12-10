@@ -85,6 +85,7 @@ type albumMonthsAnswer struct {
 // albumTownsAnswer is what GET /api/album/towns answers.
 type albumTownsAnswer struct {
 	Credit  string     `json:"credit"`
+	Date    string     `json:"date"`
 	Towns   []townJSON `json:"towns"`
 	Unnamed int        `json:"unnamed"`
 }
