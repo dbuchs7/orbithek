@@ -2869,8 +2869,9 @@ function webSource() {
     await page.fill("#pic-comment-text", "Crop here");
     await page.click("#pic-comment-add");
     await page.waitForSelector("#pic-comment-layer .pic-comment-area[data-comment] .pic-comment-badge:text-is('1')");
+    const noonPic = (await (await page.request.get(base + "/api/album?q=noon")).json()).pictures[0];
     {
-      const pic = (await (await page.request.get(base + "/api/album?q=noon")).json()).pictures[0];
+      const pic = noonPic;
       const comments = (await (await page.request.get(`${base}/api/items/${pic.item.id}/comments`)).json()).comments;
       const area = comments.find((c) => c.text === "Crop here");
       check(area?.anchor.file === pic.first && area.anchor.version === pic.attachment.id && area.anchor.rects?.length === 1 && !area.anchor.page,
@@ -2881,6 +2882,8 @@ function webSource() {
     await page.locator("#pic-threads .pic-thread:has-text('Crop here') button[type=submit]").click();
     await page.waitForSelector("#pic-threads .pic-thread:has-text('Crop here') .replies:has-text('Done.')");
     await page.click("#photo-viewer-close");
+    // The folder holds again what the steps after this one expect of it.
+    check((await page.request.delete(`${base}/api/items/${noonPic.item.id}/attachments/${noonPic.attachment.id}`)).ok(), "the commented picture is deleted again");
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.waitForSelector("#album-tree .album-tree-row[data-tree-folder]:has(.album-tree-name:text-is('Edits'))");
 
