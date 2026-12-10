@@ -182,9 +182,9 @@ type user struct {
 	// set, cleared included, so a provider's name is taken only as the
 	// first (ADR-0248).
 	displayNameChosen bool
-	// conversationsRead are the item events up to which the user has read
-	// each of their conversations of direct messages (ADR-0303).
-	conversationsRead map[string]int
+	// conversationsRead are where the user stands in each of their
+	// conversations of direct messages (ADR-0303).
+	conversationsRead map[string]ConversationMark
 }
 
 type token struct {
@@ -291,8 +291,10 @@ type event struct {
 	// (ADR-0246).
 	DisplayName string `json:"displayName,omitempty"`
 	// Conversation is the conversation of a ConversationRead, Seen the
-	// item event up to which it is read (ADR-0303).
+	// item event up to which it is read (ADR-0303); Unread keeps it unread
+	// where nobody else wrote a message to mark unread from.
 	Conversation string `json:"conversation,omitempty"`
+	Unread       bool   `json:"unread,omitempty"`
 }
 
 const (

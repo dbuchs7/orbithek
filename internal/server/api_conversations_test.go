@@ -235,6 +235,26 @@ func TestConversationsAreReadAndUnreadAndToldInTheBell(t *testing.T) {
 	if bell := w.carla.expect("GET", "/api/notifications", "", http.StatusOK); bell["unread"] != 1.0 {
 		t.Errorf("the bell after marking unread %v", bell)
 	}
+	// bert wrote alone: marked unread, his conversation is kept unread by
+	// hand, without an unread message and without a bell, until he reads it.
+	if got := w.bert.expect("DELETE", "/api/conversations/"+id+"/read", "", http.StatusOK); got["unread"] != 0.0 || got["markedUnread"] != true {
+		t.Fatalf("bert after marking unread %v", got)
+	}
+	if mine := w.bert.expect("GET", "/api/conversations/unread", "", http.StatusOK); mine["conversations"] != 1.0 || mine["messages"] != 0.0 {
+		t.Errorf("bert's unread after marking unread %v", mine)
+	}
+	if list := w.bert.expect("GET", "/api/conversations", "", http.StatusOK)["conversations"].([]any); list[0].(map[string]any)["markedUnread"] != true {
+		t.Errorf("bert's list says %v", list)
+	}
+	if bell := w.bert.expect("GET", "/api/notifications", "", http.StatusOK); bell["unread"] != 0.0 {
+		t.Errorf("bert's bell after marking unread %v", bell)
+	}
+	if got := w.bert.expect("PUT", "/api/conversations/"+id+"/read", "", http.StatusOK); got["markedUnread"] != nil {
+		t.Errorf("bert after reading %v", got)
+	}
+	if mine := w.bert.expect("GET", "/api/conversations/unread", "", http.StatusOK); mine["conversations"] != 0.0 {
+		t.Errorf("bert's unread after reading %v", mine)
+	}
 	// Nobody else marks it.
 	for _, c := range []*client{w.admin, w.vera} {
 		c.expect("PUT", "/api/conversations/"+id+"/read", "", http.StatusNotFound)

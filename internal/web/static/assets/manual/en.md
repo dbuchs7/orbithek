@@ -327,7 +327,7 @@ Your own messages offer **Edit** and **Delete**; a deleted message keeps its pla
 The + under a message adds a reaction, and a reaction you gave is taken back by choosing it again.
 While the page is open, new messages appear on their own.
 Unread messages are counted for you alone and stay so after a reload and on other devices: the list names for each conversation how many messages you have not read, the tile **Conversations** on the start page how many messages are new, and the module switcher how many conversations hold unread messages.
-An open conversation counts as read while the page is in view, also when new messages arrive; **Mark as unread** above the messages makes the newest message by someone else unread again and returns to the list, and **Read** or **Unread** beside a conversation in the list marks it without opening it.
+An open conversation counts as read while the page is in view, also when new messages arrive; **Mark as unread** above the messages makes the newest message by someone else unread again and returns to the list; where only you wrote, the conversation stays unread without a count until you open it, and **Read** or **Unread** beside a conversation in the list marks it without opening it.
 Every new message also appears in the bell at once, naming who wrote it, and leads to the conversation; once read there, it no longer counts as unread in the bell.
 The search at the top finds the messages of your conversations as well, for you alone, and leads to the message found in its conversation, as described under *Search*.
 
@@ -923,6 +923,7 @@ The template *Atlassian Cloud* imports spaces and projects of an Atlassian Cloud
 - Groups are mapped one per line to a local group (`@name`); roles in every imported room are granted one per line as `username=role` or `@group=role` (viewer, editor, space-admin). A run only adds roles; it never lowers or takes one away.
 - Credentials: the operators set `OT_CONNECTOR_<ID>_EMAIL` to an account's e-mail address and `OT_CONNECTOR_<ID>_TOKEN` to its API token.
 - While the connector syncs, the imported items are only read, since every run would overwrite changes. **Cut over** ends the sync: the items become ordinary items and the schedule is switched off. A later run would take them over again.
+- Old links keep working while something answers on the old site's address: the operators point it at a web server that sends links naming a page ID to `/go/confluence/<host>/<page ID>` (the connectors guide has the rules). Whoever follows such a link arrives at the imported page, after signing in if needed, provided they may read it; otherwise a page **An old link** says it leads to nothing here and offers the search. It never says whether a page they may not read exists.
 
 ## Keyboard shortcuts
 

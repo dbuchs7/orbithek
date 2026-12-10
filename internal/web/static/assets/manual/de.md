@@ -327,7 +327,7 @@ Ihre eigenen Nachrichten bieten **Bearbeiten** und **Löschen**; eine gelöschte
 Das + unter einer Nachricht fügt eine Reaktion hinzu; eine gegebene Reaktion nehmen Sie zurück, indem Sie sie nochmals wählen.
 Solange die Seite offen ist, erscheinen neue Nachrichten von selbst.
 Ungelesene Nachrichten werden für Sie allein gezählt und bleiben auch nach dem Neuladen und auf anderen Geräten erhalten: die Liste nennt bei jeder Unterhaltung, wie viele Nachrichten Sie noch nicht gelesen haben, die Kachel **Unterhaltungen** auf der Startseite, wie viele Nachrichten neu sind, und der Modulwechsler, wie viele Unterhaltungen ungelesene Nachrichten enthalten.
-Eine geöffnete Unterhaltung gilt als gelesen, solange die Seite sichtbar ist, auch wenn dabei neue Nachrichten eintreffen; **Als ungelesen markieren** über den Nachrichten macht die neueste Nachricht einer anderen Person wieder ungelesen und kehrt zur Liste zurück, und **Gelesen** oder **Ungelesen** neben einer Unterhaltung in der Liste markiert sie, ohne sie zu öffnen.
+Eine geöffnete Unterhaltung gilt als gelesen, solange die Seite sichtbar ist, auch wenn dabei neue Nachrichten eintreffen; **Als ungelesen markieren** über den Nachrichten macht die neueste Nachricht einer anderen Person wieder ungelesen und kehrt zur Liste zurück; haben nur Sie geschrieben, bleibt die Unterhaltung ohne Zählung ungelesen, bis Sie sie öffnen, und **Gelesen** oder **Ungelesen** neben einer Unterhaltung in der Liste markiert sie, ohne sie zu öffnen.
 Jede neue Nachricht erscheint zudem sofort unter der Glocke, mit dem Namen der Person, die geschrieben hat, und führt zur Unterhaltung; ist sie dort gelesen, zählt sie unter der Glocke nicht mehr als ungelesen.
 Die Suche oben findet auch die Nachrichten Ihrer Unterhaltungen, für Sie allein, und führt zur gefundenen Nachricht in ihrer Unterhaltung, wie unter *Suche* beschrieben.
 
@@ -923,6 +923,7 @@ Die Vorlage *Atlassian Cloud* übernimmt Bereiche und Projekte einer Atlassian-C
 - Gruppen werden je Zeile einer lokalen Gruppe (`@name`) zugeordnet; Rollen in jedem übernommenen Raum je Zeile als `Benutzername=Rolle` oder `@Gruppe=Rolle` vergeben (viewer, editor, space-admin). Ein Lauf ergänzt Rollen nur, er senkt oder entzieht nie eine.
 - Zugangsdaten: der Betrieb setzt `OT_CONNECTOR_<KENNUNG>_EMAIL` auf die E-Mail-Adresse eines Kontos und `OT_CONNECTOR_<KENNUNG>_TOKEN` auf dessen API-Token.
 - Solange der Konnektor abgleicht, liest man die übernommenen Einträge nur, da jeder Lauf Änderungen überschreiben würde. **Umstellen** beendet den Abgleich: Die Einträge werden gewöhnliche Einträge, und der Zeitplan wird ausgeschaltet. Ein späterer Lauf würde sie wieder übernehmen.
+- Alte Links funktionieren weiter, solange unter der Adresse der alten Site etwas antwortet: Der Betrieb lässt sie auf einen Webserver zeigen, der Links mit einer Seiten-ID an `/go/confluence/<Host>/<Seiten-ID>` weitergibt (die Regeln stehen im Leitfaden zu den Konnektoren). Wer einem solchen Link folgt, kommt zur übernommenen Seite, nötigenfalls nach der Anmeldung, sofern er sie lesen darf; sonst sagt die Seite **Ein alter Link**, dass er hier zu nichts führt, und bietet die Suche an. Ob es eine Seite gibt, die man nicht lesen darf, verrät sie nie.
 
 ## Tastenkürzel
 
