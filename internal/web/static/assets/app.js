@@ -48,6 +48,7 @@ import { configureSearches } from "./searchblock.js";
 import { configureSlides } from "./slidesblock.js";
 import { pdfView } from "./pdfview.js";
 import { attachmentLink, isPdf, onPdf, readerHref } from "./pdfparts.js";
+import { areaOf, onPicture } from "./piccommentparts.js";
 import { bookmarklet, captureAddress, readCapture } from "./capture.js";
 import { captureView } from "./captureview.js";
 import { KEPT_AFTER_LOGIN, itemAddress, mailHref } from "./share.js";
@@ -383,7 +384,10 @@ async function commentsView(tab = "") {
             h("span", { class: "muted", text: " " + (c.reply ? t("comments.replied") : t("comments.commented")) + " " }),
             link("#/item/" + encodeURIComponent(e.key), `${e.key} ${e.title}`),
             h("span", { class: "muted", text: " · " + when(c.created) })),
-          c.anchor ? h("blockquote", { class: "comment-quote", text: c.anchor.quote }) : "",
+          // A comment on a picture quotes nothing; it says where it is
+          // (ADR-0306).
+          onPicture(c) ? h("blockquote", { class: "comment-quote comment-picture", text: t("piccomments.onAPicture") })
+            : c.anchor ? h("blockquote", { class: "comment-quote", text: c.anchor.quote }) : "",
           // A highlight in a PDF leads to its place in the reader (ADR-0210).
           onPdf(c) ? h("p", {}, link(readerHref(e.key, c.anchor.file, { comment: c.reply || c.id }), t("pdf.showInPdf"), "pdf-show")) : "",
           h("p", { class: "comment-text", text: c.text }),
@@ -6470,9 +6474,11 @@ function commentThreads(path, page, live, files = [], key = "") {
   const roots = page.comments.filter((c) => !c.reply);
   const replies = new Map();
   for (const c of page.comments.filter((c) => c.reply)) replies.set(c.reply, [...(replies.get(c.reply) || []), c]);
-  // A comment on an element of a whiteboard (ADR-0171) or a highlight in a
-  // PDF (ADR-0210) is on no passage of the body.
-  const anchored = roots.filter((c) => c.anchor && !c.anchor.element && !onPdf(c) && !c.deleted && !c.resolved);
+  // A comment on an element of a whiteboard (ADR-0171), a highlight in a
+  // PDF (ADR-0210) or a comment on a picture
+  // (ADR-0306) is on no passage of the
+  // body.
+  const anchored = roots.filter((c) => c.anchor && !c.anchor.element && !onPdf(c) && !onPicture(c) && !c.deleted && !c.resolved);
   const threadEls = new Map(); // root id -> its element
 
   const row = (c) => {
@@ -6512,6 +6518,8 @@ function commentThreads(path, page, live, files = [], key = "") {
     const quote = c.anchor?.element && !c.deleted
       ? h("blockquote", { class: "comment-quote comment-element" }, t("wb.onElement"), " ",
         link(whiteboardHref(path, c.anchor.drawing), c.anchor.quote || t("wb.openWhiteboard")))
+      : onPicture(c) && !c.deleted
+        ? pictureQuote(path, c, files)
       : onPdf(c) && !c.deleted
         ? h("blockquote", { class: `comment-quote comment-pdf hl-${c.anchor.color || "yellow"}` },
           h("span", { class: "muted", text: t("pdf.onHighlight", { name: pdfName || t("pdf.aPdf"), page: c.anchor.page }) }), " ",
@@ -6589,6 +6597,26 @@ function commentThreads(path, page, live, files = [], key = "") {
     },
   });
   return { section, plugin, start, mayComment: live };
+}
+
+// pictureQuote shows what a comment on a picture is on, on the item's
+// page: the picture's name and a small picture of the version it was made
+// on, with its area marked; the album's viewer and the presenter's window
+// hold the conversation beside the picture
+// (ADR-0306).
+function pictureQuote(path, c, files) {
+  const version = c.anchor.version || c.anchor.file;
+  const file = files.find((a) => a.id === version) || files.find((a) => a.id === c.anchor.file);
+  const name = file?.name?.replace(/(\.drawing)?\.[^.]*$/, "") || t("piccomments.aPicture");
+  const rect = areaOf(c, version);
+  const img = h("img", { class: "comment-picture-img", src: `${path}/attachments/${version}/thumbnail?edge=400`, alt: name, loading: "lazy" });
+  img.addEventListener("error", () => figure.remove());
+  const mark = rect ? h("span", { class: "comment-picture-area" }) : null;
+  if (mark) Object.assign(mark.style, { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` });
+  const figure = h("span", { class: "comment-picture-frame" }, img, mark);
+  return h("blockquote", { class: "comment-quote comment-picture" },
+    h("span", { class: "muted", text: t(c.anchor.rects?.length ? "piccomments.onAreaOf" : "piccomments.onPictureOf", { name }) }), " ",
+    figure);
 }
 
 // eventName names a kind of change in the reader's language, as the
