@@ -103,6 +103,31 @@ type Reaction struct {
 // reaction carries no content of its own and stays plaintext in the log.
 var Reactions = []string{"👍", "❤️", "😂", "😮", "😢", "🎉", "✅", "👀"}
 
+// knownReaction answers the reaction of the set that r stands for, in
+// the set's own form. Variation selectors (U+FE0E, U+FE0F) do not count:
+// whether an emoji carries one depends on the keyboard, the browser or a
+// proxy on the way, and "\u2764" is the heart "\u2764\ufe0f" all the same.
+func knownReaction(r string) (string, bool) {
+	bare := func(s string) string {
+		return strings.Map(func(c rune) rune {
+			if c == '\ufe0e' || c == '\ufe0f' {
+				return -1
+			}
+			return c
+		}, s)
+	}
+	want := bare(r)
+	if want == "" {
+		return "", false
+	}
+	for _, known := range Reactions {
+		if bare(known) == want {
+			return known, true
+		}
+	}
+	return "", false
+}
+
 // ConversationDay is the messages of one day of a conversation.
 type ConversationDay struct {
 	Day      time.Time
@@ -577,7 +602,8 @@ func (x *Session) DeleteMessage(conv, id ID) error {
 // one of their conversations; giving one given already, or taking back one
 // not given, changes nothing.
 func (x *Session) React(conv, id ID, reaction string, on bool) (Message, error) {
-	if !slices.Contains(Reactions, reaction) {
+	reaction, ok := knownReaction(reaction)
+	if !ok {
 		return Message{}, invalid("a reaction is one of %s", strings.Join(Reactions, " "))
 	}
 	if _, err := x.readableConversation(conv); err != nil {

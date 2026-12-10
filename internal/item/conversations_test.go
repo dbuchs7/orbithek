@@ -357,6 +357,36 @@ func TestReactionsAreGivenAndTakenBackOncePerPerson(t *testing.T) {
 	}
 }
 
+// A reaction is the same with or without its variation selector: a
+// browser, a keyboard or a proxy on the way may give or drop U+FE0F, and
+// "\u2764" is the heart of the set all the same, kept in the set's form.
+func TestAReactionIsTakenWithOrWithoutItsVariationSelector(t *testing.T) {
+	s := setup(t)
+	anna, ben := s.As("anna"), s.As("ben")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	m, err := anna.Say(c.ID, "Danke")
+	noErr(t, err)
+	got, err := ben.React(c.ID, m.ID, "\u2764", true)
+	noErr(t, err)
+	if want := []Reaction{{Reaction: "\u2764\ufe0f", People: []string{"ben"}}}; fmt.Sprint(got.Reactions) != fmt.Sprint(want) {
+		t.Fatalf("reactions %+v, want %+v", got.Reactions, want)
+	}
+	got, err = anna.React(c.ID, m.ID, "\u2705\ufe0f", true)
+	noErr(t, err)
+	if len(got.Reactions) != 2 || got.Reactions[1].Reaction != "\u2705" {
+		t.Fatalf("reactions %+v", got.Reactions)
+	}
+	got, err = ben.React(c.ID, m.ID, "\u2764\ufe0f", false)
+	noErr(t, err)
+	if len(got.Reactions) != 1 {
+		t.Errorf("taken back: %+v", got.Reactions)
+	}
+	if _, err := ben.React(c.ID, m.ID, "\ufe0f", true); !errors.Is(err, ErrValidation) {
+		t.Errorf("a variation selector alone: %v", err)
+	}
+}
+
 func TestConversationOfNamesTheConversationOfADay(t *testing.T) {
 	s := setup(t)
 	anna := s.As("anna")

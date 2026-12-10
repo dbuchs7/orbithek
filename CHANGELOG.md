@@ -18,6 +18,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ### Added
 
+- The user manual has a chapter **Connectors**: setting one up, syncs, dry runs and their reports, the mapping of fields, and a section for each kind — CKAN, JSON, OpenAPI, Git, the highlights of a reading service and Atlassian Cloud. The connectors' card under Administration and each connector's heading link to it, to the section of its kind, and the settings explain the room, the interval and the dry run.
 - An item changes its type and stays the item: **Change type…** on its page, `PUT /api/items/{ref}/type` and the MCP tools `plan_type_change` and `change_type` (ADR-0267, #454). A change is refused when the new type's workflow lacks the item's state (ADR-0273).
 - The album shows a picture larger while the mouse rests on it (#455).
 - A person puts their rooms in an order of their own, by dragging a tile or with Ctrl+Shift and an arrow key; it is kept with the account (ADR-0268, #456). **Arrange** shows arrows that move a room on a touch screen, and **Reset order** goes back to the order the rooms come in (ADR-0277).
@@ -56,6 +57,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 ### Fixed
 
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
+- A reaction to a direct message is taken with or without the emoji's variation selector, so the heart is no longer refused when a browser, keyboard or proxy drops it; it is kept in the form `GET /api/conversations/reactions` lists (ADR-0302).
 - A view opened by a link starts at the top of the page; before, an item opened from a scrolled start page or list started as far down, without its title and buttons. Back and Forward return to where one was, and editing, the item beside and changes on a page leave it where it is (ADR-0288).
 - Back and Forward also return to where one was in planning, on boards, in the calendar, the label map and the PDF reader, and after connecting an engine or an identity, in browsers without the Navigation API: these views no longer drop the mark of their history entry when they rewrite their address (ADR-0288).
 - The manual's pictures of a page and of the planning view show them from their top: the page with its title, its key, type and state and the buttons above its text, the planning view with its heading; before, they started further down. The picture of a process engine's settings shows them whole, no longer covered at their top by the top bar.
