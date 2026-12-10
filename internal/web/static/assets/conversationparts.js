@@ -5,9 +5,10 @@
 // internal/web/jstest/conversations.test.mjs.
 
 // conversationHref is the address of a conversation, on a day when one is
-// given.
-export function conversationHref(id, day = "") {
-  return "#/conversations/" + encodeURIComponent(id) + (day ? "?day=" + encodeURIComponent(day) : "");
+// given, and with a message to show when one is given.
+export function conversationHref(id, day = "", message = "") {
+  const query = [day ? "day=" + encodeURIComponent(day) : "", message ? "message=" + encodeURIComponent(message) : ""].filter(Boolean).join("&");
+  return "#/conversations/" + encodeURIComponent(id) + (query ? "?" + query : "");
 }
 
 // others are the people of a conversation other than me; a conversation
@@ -95,6 +96,18 @@ export function notificationConversation(n, { gone = "?" } = {}) {
   if (!c || !c.id) return null;
   const people = (c.people || []).map((p) => p || gone);
   return { href: conversationHref(c.id), name: people.join(", ") };
+}
+
+// hitConversation is the conversation a search hit leads to
+// (ADR-0305): the address of the message found on
+// its day, the name from the other people and the day, or null for a hit
+// of anything else; gone names an account that is no more, alone a
+// conversation with nobody else.
+export function hitConversation(hit, { gone = "?", alone = "" } = {}) {
+  const c = hit?.conversation;
+  if (!c || !c.id) return null;
+  const people = (c.people || []).map((p) => p || gone);
+  return { href: conversationHref(c.id, c.day || "", c.day ? hit.comment || "" : ""), name: people.length ? people.join(", ") : alone, day: c.day || "" };
 }
 
 // A message refers to content of the installation by a reference written
