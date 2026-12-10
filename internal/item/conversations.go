@@ -154,16 +154,20 @@ func holdsConversations(td TypeDef) bool {
 }
 
 // conversationType chooses the type of conversations: the one named
-// ConversationType when it holds them, or the ready-made one to be
-// defined in the same batch (define).
-func (s *Store) conversationType() (td TypeDef, define bool, err error) {
+// ConversationType when it holds them and may be used in room, or the
+// ready-made one to be defined in the same batch (define) as a type of
+// room alone.
+func (s *Store) conversationType(room string) (td TypeDef, define bool, err error) {
 	if cur, ok := s.latest(ConversationType); ok {
-		if !holdsConversations(cur) {
-			return TypeDef{}, false, invalid("the type %s cannot hold conversations: it needs a date field %q and no required field; an administrator changes it", ConversationType, ConversationField)
+		if !holdsConversations(cur) || !cur.UsableIn(room) {
+			return TypeDef{}, false, invalid("the type %s cannot hold conversations: it needs a date field %q, no required field and use in the room of direct messages; an administrator changes it", ConversationType, ConversationField)
 		}
 		return cur, false, nil
 	}
 	td = conversationTemplate()
+	// A type of the room of direct messages (ADR-0201), so no other room
+	// offers it for new items.
+	td.Space = room
 	td.Version = len(s.types[td.Name]) + 1
 	return td, true, nil
 }
@@ -316,7 +320,7 @@ func (x *Session) OpenConversation(people []string) (Conversation, bool, error) 
 		room = x.s.freeConversationRoomKey()
 		events = append(events, Event{Kind: SpaceCreated, Space: room, SpaceName: "Direct messages", Purpose: SpaceForConversations, Actor: ConversationActor})
 	}
-	td, define, err := x.s.conversationType()
+	td, define, err := x.s.conversationType(room)
 	if err != nil {
 		return Conversation{}, false, err
 	}

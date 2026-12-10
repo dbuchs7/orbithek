@@ -50,7 +50,7 @@ Chosen option: **1**, because it keeps messages items with everything items have
 ### Conversations and messages
 
 - A conversation is an item of the ready-made type `conversation` (a date field `date`, no body), at the top of the room, restricted read and edit to its participants and watched by each of them, all in the batch that opens it (`Session.OpenConversation`).
-  The type is defined in the same batch when the installation has none, as the daily note defines its type (ADR-0205).
+  The type is defined in the same batch when the installation has none, as the daily note defines its type (ADR-0205), but as a type of the room alone (ADR-0201), so no other room offers it for new items.
 - A set of people has one conversation: opening it again returns it; the single writer makes two requests at once open one.
   Two to 20 people (`MaxConversationParticipants`); people, not groups; each must have an account (ADR-0256).
 - A message is a comment (ADR-0035) on a child item of the conversation for the day it is written, made in the batch of the day's first message and watched by every participant (`Session.Say`).
@@ -58,6 +58,10 @@ Chosen option: **1**, because it keeps messages items with everything items have
   A message has at most 4000 characters.
 - Only participants read a conversation, its days and its messages; for everyone else, administrators included, they do not exist (D10).
   Search finds messages for the participants only.
+- The author alone changes or deletes a message (`Session.EditMessage`, `Session.DeleteMessage`); a deleted message keeps its place without its text.
+- Each participant gives each of a fixed set of reactions to a message at most once and takes it back (`Session.React`, `MessageReactionAdded`, `MessageReactionRemoved`, the event's field `reaction`); reactions are in neither the change feed nor the history and go with the day when it is purged.
+- `GET /api/conversations/live` is a stream of server-sent events: after every write, `server.ConversationHub` reads which conversations changed and tells each participant's stream the conversation's ID, never a message; the client reads the conversation again through the ordinary routes, so the stream discloses nothing the routes would not.
+  Streams are bounded per installation and per person (`Budgets.ConversationStreams`, `Budgets.ConversationStreamsPerPerson`).
 
 ### Inspection
 
@@ -83,21 +87,32 @@ Chosen option: **1**, because it keeps messages items with everything items have
 ### API
 
 - `GET` and `POST /api/conversations`, `GET /api/conversations/{id}`, `GET` and `POST /api/conversations/{id}/messages`.
+- `PUT` and `DELETE /api/conversations/{id}/messages/{message}`, `PUT` and `DELETE .../reactions/{reaction}`, `GET /api/conversations/reactions`, `GET /api/conversations/live`.
+- `GET /api/conversations/people?q=` finds accounts by part of their username for everyone signed in, since writing to someone needs no role in a room; it names usernames only, as `/api/users/names` does, and leaves out suspended accounts.
 - `POST /api/conversations/search`, `POST /api/conversations/{id}/inspection`, `PUT` and `DELETE /api/conversations/{id}/hold` (inspection).
 - `GET` and `PUT /api/conversations/retention`, `GET /api/conversations/retention/preview`, `POST /api/conversations/retention/run`.
 - `/api/me` carries `inspection`; `PUT /api/system-roles/inspection/{principal}` grants the role.
 - Not offered over MCP.
+
+### Web UI
+
+- The tile *Conversations* behind the nine dots and on the start page leads to `#/conversations`: one's conversations, the most recently active first, a form that finds people and opens the conversation with them, and the open conversation a day at a time with a field to write in (Enter sends).
+  One's own messages offer *Edit* and *Delete*; every message offers the reactions.
+  While the view is open it follows the stream; a changed conversation that is not open is marked in the list.
+- `#/inspection`, offered to holders of `inspection` only, asks for the reason first and keeps it for every search and reading; it lists a person's conversations, reads one, holds and releases it.
+- The administration grants `inspection` beside `admin` and `erasure`, and its section *Direct messages* sets the retention rules, previews them and runs them.
 
 ### Consequences
 
 - **Positive:** messages are items, so search, mentions, notifications, codec round trip and erasure hold for them at once; the exception to ADR-0022 is confined to one room and stated in one function; an exceptional reading leaves a trace in two places; retention erases for real, day by day, which bounds both the cost of a message and what a leaked backup reveals.
 - **Negative / trade-offs accepted:**
   - Whoever holds the data directory and the keys reads every message: the protection is against reading through the product, not against the operator. End-to-end encryption would give that up only together with search, notifications and turning a message into an item.
-  - Editing and deleting one's own message, reactions and threads are not offered yet: the generic comment routes refuse items of the room.
+  - Threads are not offered: the generic comment routes refuse items of the room, and a message has no replies of its own.
+  - Every signed-in person can find every other person's username to write to them; an installation that must hide who exists from whom cannot offer direct messages as they are.
   - Finding a set of people's conversation and listing one's conversations scan the items; acceptable at the size measured, an index when it shows.
   - A deleted message's text stays in the encrypted log until its day is purged: the key is per day, not per message.
   - Each message is a fsynced command, like every other change (ADR-0025).
-- **Follow-ups / risks to watch:** the web UI (a tile *Conversations*, the conversation view, the inspection and retention pages in the administration); live delivery of new messages over the same stream as live editing (ADR-0010); conversations of rooms (channels) on the same days-as-items model; notification volume of busy conversations; snapshots of the log once startup time grows with messages (ADR-0025).
+- **Follow-ups / risks to watch:** unread counts kept on the server, so a conversation is marked unread also after reloading; conversations of rooms (channels) on the same days-as-items model; notification volume of busy conversations; snapshots of the log once startup time grows with messages (ADR-0025).
 
 ## Pros and cons of the options
 

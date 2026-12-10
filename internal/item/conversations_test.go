@@ -38,6 +38,11 @@ func TestAConversationIsOpenedOnceForItsPeopleInAHiddenRoom(t *testing.T) {
 	if got := s.As("cleo").Conversations(); len(got) != 0 {
 		t.Errorf("cleo's conversations: %+v", got)
 	}
+	// The type of conversations is the room's own (ADR-0201): no other
+	// room offers it for new items.
+	if td, ok := s.latest(ConversationType); !ok || td.Space != room || td.UsableIn("PLAT") {
+		t.Errorf("the type of conversations is %+v; want a type of %s alone", td, room)
+	}
 }
 
 func TestAConversationNeedsSomeoneElseAndPeopleOnly(t *testing.T) {

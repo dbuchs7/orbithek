@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/dbuchs7/orbithek/internal/audit"
@@ -31,6 +32,7 @@ func conversationRoutes(h itemHandlers) []Route {
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}", Summary: "Delete one's own message: it stays in its place without text", Handler: http.HandlerFunc(h.deleteMessage)},
 		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Give one's reaction to a message, one of the reactions /api/conversations/reactions lists", Handler: http.HandlerFunc(h.react(true)), Response: messageAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Take back one's reaction to a message", Handler: http.HandlerFunc(h.react(false)), Response: messageAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/conversations/people", Summary: "Accounts one may write to, whose username contains q, prefixes first: anyone signed in, so a conversation can be opened without a role in any room; suspended accounts and one's own are left out", Handler: http.HandlerFunc(a.conversationPeople), Response: searchUsersAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/reactions", Summary: "The reactions a message can be given", Handler: http.HandlerFunc(h.listReactions), Response: reactionsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/live", Summary: "A stream of server-sent events: event changed with the ID of one's conversation whenever a message in it is written, changed, deleted or reacted to; no content", Handler: http.HandlerFunc(h.conversationStream)},
 		{Method: http.MethodPost, Pattern: "/api/conversations/search", Summary: "The conversations a person takes part in, without their messages, with a reason that is recorded (holders of the system role inspection)", Handler: http.HandlerFunc(h.searchConversations), Request: searchConversationsRequest{}, Response: conversationsAnswer{}},
@@ -511,4 +513,35 @@ func ExpireConversations(db *storage.DB, actor string, now time.Time) (days, con
 		db.Audit.Record(audit.Entry{Event: audit.ConversationsExpired, Actor: actor, Detail: detail})
 	}
 	return days, conversations, err
+}
+
+// conversationPeople finds the accounts one may open a conversation with
+// by part of their username, prefixes first. Unlike /api/users/search it
+// is open to everyone signed in, since writing to someone needs no role
+// in a room; it names usernames only, as /api/users/names does.
+func (h authHandlers) conversationPeople(w http.ResponseWriter, r *http.Request) {
+	p, ok := PrincipalFrom(r.Context())
+	if !ok || p.User == "" {
+		writeError(w, http.StatusUnauthorized, "sign in first")
+		return
+	}
+	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	var prefix, inner []userJSON
+	for _, u := range h.d.DB.Accounts.Users() {
+		if u.Suspended || u.ID == p.User {
+			continue
+		}
+		name := strings.ToLower(u.Username)
+		switch {
+		case strings.HasPrefix(name, q):
+			prefix = append(prefix, userJSON{ID: u.ID, Username: u.Username})
+		case strings.Contains(name, q):
+			inner = append(inner, userJSON{ID: u.ID, Username: u.Username})
+		}
+	}
+	out := append(prefix, inner...)
+	if out == nil {
+		out = []userJSON{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"users": out[:min(len(out), searchLimit)]})
 }

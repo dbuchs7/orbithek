@@ -87,6 +87,10 @@ Each tile wears the symbol of its module, the same as behind the nine dots:
 
 **Notifications**: what changed in what you watch.
 
+![](img/icons/conversations.png "5 left")
+
+**Conversations**: your direct messages.
+
 ![](img/icons/album.png "5 left")
 
 **Album**: pictures, drawings and videos.
@@ -306,6 +310,20 @@ Select a passage while reading and choose **Note** to keep a note on it that onl
 A daily note is a page of your own for one day: only you read and edit it. **Today** in the top bar, **My journal** on the start page and in the module switcher, Alt+Shift+D or the command palette opens today's note; it is made the first time you open it, in the **Room for daily notes** you choose once, among the rooms where you may create pages. Until a room is chosen, the choice stands in the note's place; later you change the room in the column at the side, which its arrow folds away and shows again. Notes already made stay where they are.
 
 The note's text is edited in place. **Previous day** and **Next day** move between days, and the month beside marks the days that have a note; a day without one offers **Start this day's note**. Beside the note, **Notifications** shows your newest notifications, the unread ones marked, without marking them read, and leads to all of them; **In the calendar this day** lists the items whose dates fall on that day, and **Created or changed this day** the items you may read that were created that day or last changed on it. **Open as a page** shows the note as an item, with its comments, history and fields. Daily notes carry the label `daily-note`, so a query by that label lists them all.
+
+### Direct messages {#conversations}
+
+**Conversations** in the module switcher and on the start page lists your conversations with other people, outside every room, the most recently active first; only the people in a conversation read it; administrators do not.
+**New conversation** finds people by part of their username; **Open conversation** opens the conversation with exactly those people, or the one you already have with them.
+A conversation shows one day at a time, the newest first, and the list above the messages chooses another day.
+Write in the field below and press Enter or **Send**; Shift+Enter starts a new line.
+Your own messages offer **Edit** and **Delete**; a deleted message keeps its place without its text.
+The + under a message adds a reaction, and a reaction you gave is taken back by choosing it again.
+While the page is open, new messages appear on their own, and a conversation that changed elsewhere is marked in the list.
+
+Holders of the system role **inspection** find **Inspection** in the module switcher.
+There they read a conversation they take no part in only with a reason, which is kept with every search and every reading in the event log and the audit trail; the people in the conversation are not told.
+They find a person's conversations; **Read** shows one, **Hold** keeps it from the retention rules and **Release** lets them apply again.
 
 ### Editing at the same time
 
@@ -757,6 +775,7 @@ Administrators find under **Administration**:
 - **Item types**: create and change types in a form — name, text, fields with their kind and options, workflow with states and transitions (or simply *open → done*), start text and **Number the headings of new items** — for the whole installation or for one room; the type as JSON stays under **Advanced**. Types are also made from the ready-made templates;
 - **Backup** (also on a schedule to a directory, WebDAV, S3, FTPS or SFTP) and **Storage**;
 - **Trash: how long it keeps items**: by default the trash keeps everything. With a period of at least seven days and **Remove overdue items for good every day at 04:00 (server time)** turned on, the server removes every night what has lain in a room's trash longer, with everything moved with it; this cannot be undone. The card says how many entries the trash holds and how many would go now, and **Remove overdue items now** starts a run at once. Rooms in the trash are not touched, and a room whose administrators set a period of its own, or none, keeps to that;
+- **Direct messages**: how many days conversations keep their messages and how long a conversation is kept once none of its people has an account any more; 0 keeps them. Every night at 05:00 (server time) the server removes for good what is older, except conversations an inspection holds; the section tells what the saved rules would remove now, and **Remove now** removes it. The system role **inspection** is granted under **Users and system roles**, beside the others;
 - **Calendars of other services**, **Album: older versions**, **File shares**, **Connectors** and **Process engines**.
   Under **File shares** an album folder is bound to a directory the operator allows or to an S3 bucket, read now (**Read now**, **Dry run**) or on its schedule.
   Whoever may read the folder sees every picture the server can read on the share; a run that would withdraw more than half of a share's pictures withdraws none until **Confirm withdrawals**.

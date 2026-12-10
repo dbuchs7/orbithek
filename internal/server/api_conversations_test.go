@@ -20,6 +20,14 @@ import (
 func TestDirectMessagesThroughTheAPI(t *testing.T) {
 	w := newWorld(t)
 	carla := w.ids["carla"]
+	// Everyone signed in finds the people to write to, without themselves.
+	people := fmt.Sprint(w.vera.expect("GET", "/api/conversations/people?q=car", "", http.StatusOK)["users"])
+	if !strings.Contains(people, "carla") || strings.Contains(people, "vera") {
+		t.Fatalf("vera found %s", people)
+	}
+	if mine := fmt.Sprint(w.vera.expect("GET", "/api/conversations/people?q=ver", "", http.StatusOK)["users"]); strings.Contains(mine, "vera") {
+		t.Fatalf("vera found herself: %s", mine)
+	}
 	w.bert.expect("POST", "/api/conversations", `{"people":["nobody"]}`, http.StatusBadRequest)
 	w.bert.expect("POST", "/api/conversations", `{"people":[]}`, http.StatusBadRequest)
 	opened := w.bert.expect("POST", "/api/conversations", `{"people":["`+carla+`"]}`, http.StatusOK)

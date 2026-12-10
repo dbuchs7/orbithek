@@ -4,7 +4,7 @@
 [{"v":"current","seq":4,"at":"2026-10-16T09:00:04Z","actor":"admin","kind":"SpaceCreated","space":"PLAT","spaceName":"PLAT space"}]
 [{"v":"current","seq":5,"at":"2026-10-16T09:00:05Z","actor":"admin","kind":"SpaceCreated","space":"OPS","spaceName":"OPS space"}]
 [{"v":"current","seq":6,"at":"2026-10-16T09:00:06Z","actor":"conversations","kind":"SpaceCreated","batch":6,"space":"DM","spaceName":"Direct messages","purpose":"conversations"}]
-[{"v":"current","seq":7,"at":"2026-10-16T09:00:06Z","actor":"conversations","kind":"TypeDefined","batch":6,"typeDef":{"Name":"conversation","Version":1,"Fields":[{"Name":"date","Kind":"date","Required":false,"Values":null,"Unique":false,"Recommended":false}],"Workflow":null,"Body":false,"Review":null}}]
+[{"v":"current","seq":7,"at":"2026-10-16T09:00:06Z","actor":"conversations","kind":"TypeDefined","batch":6,"typeDef":{"Name":"conversation","Version":1,"Fields":[{"Name":"date","Kind":"date","Required":false,"Values":null,"Unique":false,"Recommended":false}],"Workflow":null,"Body":false,"Review":null,"Space":"DM"}}]
 [{"v":"current","seq":8,"at":"2026-10-16T09:00:06Z","actor":"anna","kind":"ItemCreated","item":"id001","batch":6,"space":"DM","typeName":"conversation","typeVersion":1,"sealed":"c2VhbGVkKGlkMDAxKXsidGl0bGUiOiJDb252ZXJzYXRpb24ifQ=="}]
 [{"v":"current","seq":9,"at":"2026-10-16T09:00:06Z","actor":"anna","kind":"RestrictionSet","item":"id001","batch":6,"restriction":{"Read":["anna","ben"],"Edit":["anna","ben"]}}]
 [{"v":"current","seq":10,"at":"2026-10-16T09:00:06Z","actor":"anna","kind":"Watched","item":"id001","batch":6,"principal":"anna"}]
