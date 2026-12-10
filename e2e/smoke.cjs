@@ -1272,7 +1272,11 @@ function webSource() {
     // them, stays free for the others: an edit elsewhere locked every such
     // item, for everyone else, before.
     await page.click(".ProseMirror .pm-bullet >> nth=1");
+    // The editor reads the click's selection on selectionchange; a Tab
+    // before it lands in the block the caret was in, or leaves the text.
+    await page.waitForTimeout(300);
     await page.keyboard.press("Tab");
+    await page.waitForSelector(".ProseMirror .pm-bullet[data-indent='1']");
     await other.waitForSelector(".ProseMirror .pm-bullet[data-indent='1']");
     await page.click("#details h2");
     await page.waitForSelector(".live[data-pending='0']");
