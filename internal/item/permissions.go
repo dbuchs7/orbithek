@@ -24,6 +24,10 @@ const (
 	// RoleErasure may redact an item at once, bypassing the reference gate
 	// of ADR-0021, with a logged reason.
 	RoleErasure = "erasure"
+	// RoleInspection may read a conversation of direct messages it takes
+	// no part in, each time with a reason that is recorded, and keep one
+	// from the retention rules (ADR-0302).
+	RoleInspection = "inspection"
 )
 
 // Restriction narrows access to an item and everything below it. An empty
@@ -65,7 +69,7 @@ func (s *Store) GroupSize(group string) int { return len(s.groups[strings.TrimPr
 
 // GrantSystemRole gives a principal a system role.
 func (s *Store) GrantSystemRole(actor, principal, role string) error {
-	if role != RoleAdmin && role != RoleErasure {
+	if role != RoleAdmin && role != RoleErasure && role != RoleInspection {
 		return invalid("unknown system role %q", role)
 	}
 	return s.record(actor, Event{Kind: SystemRoleGranted, Principal: principal, SystemRole: role})
@@ -170,6 +174,16 @@ func (s *Store) spaceRole(principal, space string) Role {
 	if sp := s.spaces[space]; sp != nil && sp.state != "" {
 		return 0
 	}
+	// In the room of direct messages everyone signed in is an editor and
+	// nobody an administrator, the installation's administrators
+	// included: only a conversation's participants read it
+	// (ADR-0302).
+	if s.isConversationRoom(space) {
+		if principal == "" {
+			return 0
+		}
+		return Editor
+	}
 	if s.hasSystemRole(principal, RoleAdmin) {
 		return SpaceAdmin
 	}
@@ -220,6 +234,11 @@ func (s *Store) canRead(principal string, it *Item) bool {
 }
 
 func (s *Store) canEdit(principal string, it *Item) bool {
+	// A conversation is changed only by its own commands: its
+	// participants, title and place stay as made (ADR-0302).
+	if s.isConversationRoom(it.Space) {
+		return false
+	}
 	role := s.spaceRole(principal, it.Space)
 	if role == SpaceAdmin {
 		return true
@@ -250,6 +269,20 @@ type Session struct {
 	// known. What was written before it names whoever had the username
 	// then, not them (ADR-0262).
 	since time.Time
+	// read are the events up to which the principal has read each of
+	// their conversations of direct messages (ADR-0303); nil when not
+	// known.
+	read map[ID]int
+}
+
+// ReadConversations returns the session with the marks up to which the
+// principal has read their conversations, kept in the accounts, so that
+// their unread messages and the notifications of messages already read
+// are told apart (ADR-0303).
+func (x *Session) ReadConversations(marks map[ID]int) *Session {
+	y := *x
+	y.read = marks
+	return &y
 }
 
 // Since returns the session with the time the principal's account was
@@ -350,6 +383,9 @@ func (x *Session) canCreateIn(space string, parent ID) error {
 		_, err := x.editable(parent)
 		return err
 	}
+	if x.s.isConversationRoom(space) {
+		return forbidden("%s may not create in %s: conversations are opened, not created", x.who, space)
+	}
 	if x.s.spaceRole(x.who, space) < Editor {
 		return forbidden("%s may not create in %s", x.who, space)
 	}
@@ -385,7 +421,7 @@ func (x *Session) ByKey(key string) (Item, error) {
 // the principal holds a role in it. A space one holds no role in is
 // answered as a space that is not there (D10).
 func (x *Session) knows(space string) bool {
-	return x.s.HasSpace(space) && x.s.spaceRole(x.who, space) >= Viewer
+	return x.s.HasSpace(space) && !x.s.isConversationRoom(space) && x.s.spaceRole(x.who, space) >= Viewer
 }
 
 // Role is the principal's role in a space: Viewer, Editor, SpaceAdmin, or
@@ -396,7 +432,8 @@ func (x *Session) Role(space string) Role { return x.s.spaceRole(x.who, space) }
 func (x *Session) Spaces() []SpaceInfo {
 	var out []SpaceInfo
 	for _, sp := range x.s.Spaces() {
-		if x.s.spaceRole(x.who, sp.Key) >= Viewer {
+		// The room of direct messages is in nobody's list of rooms.
+		if !x.s.isConversationRoom(sp.Key) && x.s.spaceRole(x.who, sp.Key) >= Viewer {
 			out = append(out, sp)
 		}
 	}

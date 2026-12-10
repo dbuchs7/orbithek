@@ -26,6 +26,7 @@ icons/starmap      app.js#moduleGlyphs app.js#moduleIcon
 icons/spaces       app.js#moduleGlyphs app.js#moduleIcon
 icons/tasks        app.js#moduleGlyphs app.js#moduleIcon
 icons/notes        app.js#moduleGlyphs app.js#moduleIcon
+icons/conversations app.js#moduleGlyphs app.js#moduleIcon
 icons/album        app.js#moduleGlyphs app.js#moduleIcon
 icons/whiteboards  app.js#moduleGlyphs app.js#moduleIcon
 icons/mcp          app.js#moduleGlyphs app.js#moduleIcon

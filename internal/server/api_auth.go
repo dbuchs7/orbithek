@@ -156,6 +156,9 @@ func (h authHandlers) me(w http.ResponseWriter, r *http.Request) {
 		// Whether the caller may erase content for good (ADR-0026), so the
 		// UI offers redaction only to them.
 		"erasure": h.hasSystemRole(p, item.RoleErasure),
+		// Whether the caller may inspect conversations of direct messages
+		// (ADR-0302).
+		"inspection": h.hasSystemRole(p, item.RoleInspection),
 		// avatar names the caller's profile picture's content, or is empty
 		// when they have none (ADR-0050).
 		"avatar": h.avatarTagOf(p.User),

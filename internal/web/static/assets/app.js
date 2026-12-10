@@ -57,6 +57,9 @@ import { fieldInput, fieldView, isRich } from "./fields.js";
 import { typeEditor, roomTypesCard } from "./typeeditor.js";
 import { usableIn, valueText } from "./typeparts.js";
 import { dailyView, installDailyKeys } from "./daily.js";
+import { conversationsView } from "./conversations.js";
+import { countText, hitConversation, notificationConversation } from "./conversationparts.js";
+import { conversationRetentionCard, inspectionView } from "./conversationadmin.js";
 import { installPalette, rememberItem } from "./palette.js";
 import { besidePane, installBeside, openBeside } from "./beside.js";
 import { contextSection } from "./context.js";
@@ -315,6 +318,13 @@ const spaceDecision = (n) => n.kind === "SpaceRequestApproved" || n.kind === "Sp
 // notificationRow is one notification: who did what, a link to what it is
 // about, and when.
 function notificationRow(n) {
+  // A message leads to its conversation, named by its people (ADR-0303).
+  const talk = notificationConversation(n, { gone: t("conv.gone") });
+  if (talk) {
+    return h("li", { class: ["conv-note", n.unread ? "unread" : ""].join(" ").trim() },
+      h("span", { text: `${person(n.actor)} ${n.mentioned ? t("notif.messageMentioned") : t("notif.message")} ` }),
+      link(talk.href, t("notif.conversationWith", { names: talk.name || t("conv.alone") })), h("span", { class: "muted", text: " · " + when(n.at) }));
+  }
   const governance = n.actor === "governance";
   const who = spaceDecision(n) ? t("notif.administration") : governance ? t("gov.title") : person(n.actor);
   // A new request for a room is decided in the administration
@@ -1228,6 +1238,9 @@ const modules = [
   // Today's daily note (ADR-0205), named "My journal" here; on a phone,
   // where the top bar has no room for its button, it is reached here.
   { id: "daily", name: "nav.daily", href: "#/journal", match: ["journal"], icon: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" },
+  // Direct messages (ADR-0302): one's conversations,
+  // outside every room.
+  { id: "conversations", name: "nav.conversations", href: "#/conversations", match: ["conversations"], icon: "M8 10h8M8 14h5M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z" },
   { id: "comments", name: "nav.comments", href: "#/comments", match: ["comments"], icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
   { id: "album", name: "nav.album", href: "#/album", match: ["album"], icon: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 8h.01" },
   { id: "whiteboards", name: "nav.whiteboards", href: "#/whiteboards", match: ["whiteboards", "whiteboard"], icon: "M3 4h18v12H3zM8 20l4-4 4 4M7 8h6M7 12h10" },
@@ -1235,6 +1248,9 @@ const modules = [
   { id: "mcp", name: "nav.mcp", href: "#/mcp", match: ["mcp"], icon: "M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z" },
   { id: "governance", name: "nav.governance", href: "#/governance", match: ["governance"], icon: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" },
   { id: "account", name: "nav.account", href: "#/account", match: ["account"], icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
+  // The inspection of direct messages, for holders of the system role
+  // inspection only (ADR-0302).
+  { id: "inspection", name: "nav.inspection", href: "#/inspection", match: ["inspection"], inspection: true, icon: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5M8 11h6" },
   { id: "admin", name: "nav.admin", href: "#/admin", match: ["admin"], admin: true, icon: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4" },
 ];
 
@@ -1308,9 +1324,11 @@ document.addEventListener("keydown", (ev) => {
 function renderModules(section) {
   switcher.hidden = !me;
   updateHistoryNav();
-  mount(document.getElementById("drawer-apps"), ...modules.filter((m) => !m.admin || me?.admin).map((m) =>
+  mount(document.getElementById("drawer-apps"), ...modules.filter((m) => (!m.admin || me?.admin) && (!m.inspection || me?.inspection)).map((m) =>
     h("a", { href: m.href, "data-module": m.id, class: m.match.includes(section) ? "active" : "", "aria-current": m.match.includes(section) ? "page" : "false" },
-      lineIcon(m.icon), h("span", { text: t(m.name) }))));
+      lineIcon(m.icon), h("span", { text: t(m.name) }),
+      // Conversations with unread messages (ADR-0303).
+      m.id === "conversations" ? drawTalkBadge(h("span", { class: "count module-count", "data-conv-unread": "" })) : null)));
   // "New" is offered to whoever may create somewhere, as in the header.
   const making = document.querySelector("#drawer-apps [data-module=new]");
   if (me && making) createsSomewhere().then((can) => { making.hidden = !can; });
@@ -1339,6 +1357,10 @@ const moduleGlyphs = {
   conversations: [
     ["path", { d: "M5 5.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7.5l-4 3.5v-3.5H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z", fill: "#fff" }],
     ["circle", { cx: "8", cy: "11", r: "1.4", class: "module-ink" }], ["circle", { cx: "12", cy: "11", r: "1.4", class: "module-ink" }], ["circle", { cx: "16", cy: "11", r: "1.4", class: "module-ink" }]],
+  // Direct messages: two speech bubbles, one behind the other.
+  chat: [
+    ["path", { d: "M3.5 5h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h-2A1.5 1.5 0 0 1 2 12.5v-6A1.5 1.5 0 0 1 3.5 5z", fill: "#fff" }],
+    ["path", { d: "M17.5 9h3A1.5 1.5 0 0 1 22 10.5v6a1.5 1.5 0 0 1-1.5 1.5h-1v3l-3.5-3h-4a1.5 1.5 0 0 1-1.5-1.5V15.5", fill: "none", stroke: "#fff", "stroke-width": "1.6", "stroke-linejoin": "round" }]],
   page: [
     ["rect", { x: "6", y: "3.5", width: "12", height: "17", rx: "2", fill: "#fff" }],
     ["rect", { x: "8.5", y: "7", width: "6", height: "2", rx: "1", class: "module-ink" }],
@@ -1501,6 +1523,11 @@ function searchSuggestions(form) {
       // choosing one lists what they made or changed (ADR-0263,
       // ADR-0291).
       const shownPeople = (people || []).slice(0, 4);
+      // A message found leads into its conversation, named by the others
+      // in it (ADR-0305).
+      const talks = hits.map((hit) => [hit, hitConversation(hit, { gone: t("conv.gone"), alone: t("conv.alone") })]);
+      const shownTalks = talks.filter(([, talk]) => talk);
+      const shownHits = talks.filter(([, talk]) => !talk).map(([hit]) => hit);
       list.replaceChildren(
         ...(shownLabels.length ? [group(t("search.labelsGroup")), ...shownLabels.map((l) =>
           option("#/label/" + encodeURIComponent(l.label), { "data-label": l.label },
@@ -1508,10 +1535,15 @@ function searchSuggestions(form) {
         ...(shownPeople.length ? [group(t("search.peopleGroup")), ...shownPeople.map((p) =>
           option(contributorQuery(p.username), { "data-person": p.username },
             h("span", { class: "suggest-person", text: p.username }), h("span", { class: "muted", text: t("search.personItems", { n: p.count }) })))] : []),
-        ...(hits.length ? [group(t("search.itemsGroup")), ...hits.map((hit) =>
+        ...(shownHits.length ? [group(t("search.itemsGroup")), ...shownHits.map((hit) =>
           option("#/item/" + encodeURIComponent(hit.item.key), { "data-item": hit.item.key },
             h("span", { class: "suggest-item" }, h("span", { class: "suggest-key", text: hit.item.key }), " ", h("span", { text: hit.item.title })),
-            h("span", { class: "muted", text: hit.item.type })))] : []));
+            h("span", { class: "muted", text: hit.item.type })))] : []),
+        ...(shownTalks.length ? [group(t("search.conversationsGroup")), ...shownTalks.map(([hit, talk]) =>
+          option(talk.href, { "data-conversation": hit.conversation.id },
+            h("span", { class: "suggest-item suggest-conversation" }, h("span", { text: t("notif.conversationWith", { names: talk.name }) }),
+              hit.snippet ? [" ", h("span", { class: "muted", text: hit.snippet })] : null),
+            h("span", { class: "muted", text: talk.day ? day(talk.day) : "" })))] : []));
       list.hidden = !(shownLabels.length || shownPeople.length || hits.length);
       active = -1;
       input.setAttribute("aria-expanded", String(!list.hidden));
@@ -1557,20 +1589,8 @@ function renderNav() {
   const count = h("span", { class: "count", hidden: true });
   const bell = h("a", { href: "#/notifications", id: "nav-notifications", class: "bell", title: t("nav.notifications"), "aria-label": t("nav.notifications") },
     bellIcon(), count);
-  get("/api/notifications?limit=1").then((n) => {
-    const shown = n.unread >= 100 ? "99+" : String(n.unread);
-    count.textContent = shown;
-    count.hidden = !n.unread;
-    // Open governance findings one is responsible for show as a dot until
-    // they are resolved (ADR-0057); the number counts unread changes.
-    const open = n.findings ? n.findings.sensitive + n.findings.stale + n.findings.implausible + (n.findings.personal || 0) + (n.findings.reviews || 0) : 0;
-    bell.classList.toggle("findings", open > 0);
-    const name = (n.unread ? t("nav.notificationsUnread", { n: shown }) : t("nav.notifications"))
-      + (open ? " · " + t("nav.findingsOpen", { n: open }) : "");
-    bell.title = name;
-    bell.setAttribute("aria-label", name);
-    bell.classList.toggle("unread", n.unread > 0);
-  }).catch(() => {});
+  refreshBell(bell);
+  listenToConversations();
   // The spaces are reached through the logo and the module switcher; the
   // page tree navigates within a space (ADR-0041).
   creating = null;
@@ -1588,6 +1608,78 @@ function renderNav() {
     input.focus();
     input.setSelectionRange(keep.at, keep.at);
   }
+}
+
+// refreshBell counts the unread notifications into the bell in the header,
+// the one given or the one drawn (ADR-0046). A message read in its
+// conversation is not counted (ADR-0303).
+function refreshBell(bell = document.getElementById("nav-notifications")) {
+  if (!bell || !me) return;
+  const count = bell.querySelector(".count");
+  get("/api/notifications?limit=1").then((n) => {
+    const shown = countText(n.unread);
+    count.textContent = shown;
+    count.hidden = !n.unread;
+    // Open governance findings one is responsible for show as a dot until
+    // they are resolved (ADR-0057); the number counts unread changes.
+    const open = n.findings ? n.findings.sensitive + n.findings.stale + n.findings.implausible + (n.findings.personal || 0) + (n.findings.reviews || 0) : 0;
+    bell.classList.toggle("findings", open > 0);
+    const name = (n.unread ? t("nav.notificationsUnread", { n: shown }) : t("nav.notifications"))
+      + (open ? " · " + t("nav.findingsOpen", { n: open }) : "");
+    bell.title = name;
+    bell.setAttribute("aria-label", name);
+    bell.classList.toggle("unread", n.unread > 0);
+  }).catch(() => {});
+  refreshConversationBadges();
+}
+
+// refreshConversationBadges shows how many conversations hold messages
+// one has not read on the module Conversations behind the nine dots and
+// on its tile on the start page (ADR-0303).
+let unreadTalkCount = 0;
+function refreshConversationBadges() {
+  if (!me) return;
+  get("/api/conversations/unread").then((u) => {
+    unreadTalkCount = u.conversations;
+    for (const el of document.querySelectorAll("[data-conv-unread]")) drawTalkBadge(el);
+  }).catch(() => {});
+}
+
+// drawTalkBadge writes the last count of conversations with unread
+// messages into a badge.
+function drawTalkBadge(el) {
+  // Empty when nothing is unread, so the module's name reads as it is.
+  el.textContent = unreadTalkCount ? countText(unreadTalkCount) : "";
+  el.hidden = !unreadTalkCount;
+  if (unreadTalkCount) el.title = t("conv.unreadConversations", { n: unreadTalkCount });
+  else el.removeAttribute("title");
+  return el;
+}
+
+// listenToConversations keeps one stream of server-sent events per page
+// open while someone is signed in: whenever one of their conversations
+// changes, the bell and the badges count again and the window event
+// "orbithek:conversation" tells the view of conversations which one
+// (ADR-0302, ADR-0303). The stream names a conversation, never what was
+// written; the browser reconnects it by itself.
+let conversationStream = null;
+let conversationCount = 0;
+function listenToConversations() {
+  if (!me) {
+    conversationStream?.close();
+    conversationStream = null;
+    return;
+  }
+  if (conversationStream || typeof EventSource === "undefined") return;
+  conversationStream = new EventSource("/api/conversations/live");
+  conversationStream.addEventListener("changed", (ev) => {
+    let id = "";
+    try { id = JSON.parse(ev.data).conversation; } catch { return; }
+    window.dispatchEvent(new CustomEvent("orbithek:conversation", { detail: { conversation: id } }));
+    // A burst of changes counts once.
+    clearTimeout(conversationCount);
+    conversationCount = setTimeout(() => refreshBell(), 400);
+  });
 }
 
 // createsSomewhere says whether the person signed in may create in some
@@ -1829,7 +1921,7 @@ function accountMenu() {
   // administrator show as a dot (ADR-0061, ADR-0286).
   showRequests(button);
   const item = (href, text) => h("a", { href, role: "menuitem", text, tabindex: "-1" });
-  const roles = [me.admin ? t("admin.roleAdmin") : null, me.erasure ? t("admin.roleErasure") : null].filter(Boolean);
+  const roles = [me.admin ? t("admin.roleAdmin") : null, me.erasure ? t("admin.roleErasure") : null, me.inspection ? t("admin.roleInspection") : null].filter(Boolean);
   const menu = h("div", { id: "account-menu", class: "menu", role: "menu", hidden: true, "aria-label": t("nav.account") },
     h("div", { class: "menu-head" }, avatar(me.user.id, me.user.username, me.avatar, 40),
       h("div", {}, h("strong", { text: me.user.username }), roles.length ? h("div", { class: "muted", text: roles.join(", ") }) : null)),
@@ -1839,7 +1931,7 @@ function accountMenu() {
     me.admin ? item("#/admin", me.spaceRequests ? t("nav.adminWaiting", { list: waitingLabel() }) : me.requests ? t("nav.adminRequests", { n: me.requests }) : t("nav.admin")) : null,
     h("hr"),
     h("button", { type: "button", role: "menuitem", tabindex: "-1", class: "link", id: "logout", text: t("nav.logout"),
-      onclick: () => action(async () => { await post("/api/logout"); me = null; location.hash = "#/"; }) }));
+      onclick: () => action(async () => { await post("/api/logout"); me = null; listenToConversations(); location.hash = "#/"; }) }));
   popupMenu(button, menu);
   return h("div", { class: "account" }, button, menu);
 }
@@ -2099,6 +2191,8 @@ async function draw() {
       case "calendar": return await calendarScreen(params);
       case "view": return await viewRoute(params);
       case "journal": return await dailyScreen(arg, params);
+      case "conversations": return await conversationsView(screen(), arg || "", params, { me: me.user.id, onLeave, changed: () => refreshBell() });
+      case "inspection": return await inspectionView(screen(), { inspection: Boolean(me.inspection) });
       case "spaces": return await spacesView();
       case "space": return await spaceView(arg);
       case "board": return await boardView(arg, arg2);
@@ -2424,6 +2518,18 @@ async function searchView(q) {
   const addHits = (page) => {
     for (const hit of page.hits) {
       const it = hit.item;
+      // A message found leads into its conversation, named by the others
+      // in it and its day, never to the item of the hidden room
+      // (ADR-0305).
+      const talk = hitConversation(hit, { gone: t("conv.gone"), alone: t("conv.alone") });
+      if (talk) {
+        list.append(h("li", { class: "hit-conversation", "data-conversation": hit.conversation.id },
+          hit.stars ? stars(hit.stars) : null,
+          link(talk.href, t("notif.conversationWith", { names: talk.name }), "hit-conversation-link"),
+          " ", h("span", { class: "muted", text: [t("nav.conversations"), talk.day ? day(talk.day) : ""].filter(Boolean).join(" · ") }),
+          hit.snippet ? h("p", { class: "snippet", text: hit.comment ? t("search.inMessage", { text: hit.snippet }) : hit.snippet }) : null));
+        continue;
+      }
       list.append(h("li", {},
         hit.stars ? stars(hit.stars) : null,
         link("#/item/" + encodeURIComponent(it.key), it.key), " ", h("strong", { text: it.title }),
@@ -2637,15 +2743,23 @@ function roleText(role) {
 // mayEdit says whether a role lets one create and change pages.
 const mayEdit = (role) => role === "editor" || role === "space-admin";
 
+// unreadTalks is the chip of the tile Conversations: how many messages
+// one has not read, none when there are none (ADR-0303).
+function unreadTalks(conversations) {
+  const messages = conversations.reduce((sum, c) => sum + (c.unread > 0 ? c.unread : 0), 0);
+  return messages ? h("span", { class: "chip unread-chip", id: "home-conversations-unread", text: t("home.conversationsUnread", { n: messages }) }) : null;
+}
+
 async function homeView() {
   const show = screen();
   if (me.admin) await loadTypeTemplates();
-  const [{ spaces }, { types }, notes, brand, { requests }, mine, storage, boards] = await Promise.all([get("/api/spaces"), get("/api/types"),
+  const [{ spaces }, { types }, notes, brand, { requests }, mine, storage, boards, talks] = await Promise.all([get("/api/spaces"), get("/api/types"),
     get("/api/notifications?limit=1").catch(() => ({ unread: 0 })), get("/branding.json").catch(() => ({})),
     me.admin ? get("/api/account-requests").catch(() => ({ requests: [] })) : { requests: [] },
     get("/api/notes").catch(() => ({ notes: [] })),
     me.admin ? get("/api/storage").catch(() => null) : null,
-    get("/api/whiteboards").catch(() => ({ whiteboards: [] }))]);
+    get("/api/whiteboards").catch(() => ({ whiteboards: [] })),
+    get("/api/conversations").catch(() => ({ conversations: [] }))]);
   if (me.admin) setRequests(requests.length);
   const anyEditable = spaces.some((s) => mayEdit(s.role));
   // A greeting by the time of day, the reader's own clock.
@@ -2716,6 +2830,11 @@ async function homeView() {
         requests.length ? h("span", { class: "chip", text: t("nav.requestsWaiting", { n: requests.length }) }) : null, "tasks"),
       quick("#/notifications", t("nav.notifications"), notes.unread ? t("home.notesUnread", { n: notes.unread }) : t("home.notesNone"), t("home.tip.notifications"), "home-notes",
         findings ? h("span", { class: "chip", text: t("nav.findingsOpen", { n: findings }) }) : null, "conversations"),
+      // Direct messages (ADR-0302), and how many
+      // conversations one has.
+      // Those with unread messages say so (ADR-0303).
+      quick("#/conversations", t("nav.conversations"), talks.conversations.length ? t("home.conversationsText", { n: talks.conversations.length }) : t("home.conversationsNone"),
+        t("home.tip.conversations"), "home-conversations", unreadTalks(talks.conversations), "chat"),
       quick("#/album", t("nav.album"), t("home.albumText"), t("home.tip.album"), "home-album", null, "pictures"),
       // The whiteboards, and how many are in use now (ADR-0169).
       quick("#/whiteboards", t("nav.whiteboards"), boards.whiteboards.length ? t("home.whiteboardsLive", { n: boards.whiteboards.length }) : t("home.whiteboardsText"),
@@ -4754,7 +4873,7 @@ async function paletteCommands() {
     { id: "today", name: t("palette.today"), hint: "Alt+Shift+D", run: go("#/journal") },
     { id: "query", name: t("palette.query"), run: go("#/query") },
     { id: "calendar", name: t("palette.calendar"), run: go("#/calendar") },
-    ...modules.filter((m) => m.id !== "new" && m.id !== "daily" && (!m.admin || me.admin)).map((m) => ({ id: "module-" + m.id, name: t("palette.goTo", { name: t(m.name) }), run: go(m.href) })),
+    ...modules.filter((m) => m.id !== "new" && m.id !== "daily" && (!m.admin || me.admin) && (!m.inspection || me.inspection)).map((m) => ({ id: "module-" + m.id, name: t("palette.goTo", { name: t(m.name) }), run: go(m.href) })),
     { id: "look", name: t("palette.look"), run: () => document.getElementById("theme-toggle")?.click() },
     { id: "reading", name: t("palette.reading"), hint: "Ctrl+Shift+F", run: () => readingMode.set(true) },
     { id: "manual", name: t("palette.manual"), run: go("#/manual") },
@@ -6979,11 +7098,13 @@ async function adminView(params) {
   const userOptions = () => users.map((u) => h("option", { value: u.id, text: u.username }));
   const rolesOf = (id) => holders.find((x) => x.principal === id)?.roles || [];
   const ghostHolders = holders.filter((x) => x.unknown);
+  // roleLabel names a system role in the UI language.
+  const roleLabel = (role) => ({ admin: t("admin.roleAdmin"), erasure: t("admin.roleErasure"), inspection: t("admin.roleInspection") })[role] || role;
 
   // The table of contents scrolls to a section; the hash stays the route.
   const sections = [];
   // Sections the manual has a chapter of their own for link to it.
-  const helpFor = { engines: "process-engines" };
+  const helpFor = { engines: "process-engines", connectors: "connectors" };
   const section = (id, title, ...content) => {
     const el = h("section", { class: "card", id: "admin-" + id }, h("h2", {}, title, helpFor[id] ? [" ", helpLink(helpFor[id])] : null), ...content);
     sections.push([el, title]);
@@ -7180,13 +7301,14 @@ async function adminView(params) {
     h("p", { class: "muted", text: t("admin.usersHelp") }),
     h("p", { class: "muted", id: "users-lifecycle-help", text: t("admin.usersLifecycleHelp") }),
     filtered(h("table", { id: "users" }, users.map((u) => h("tr", { "data-filter-text": `${u.username} ${u.email || ""}`, class: u.suspended ? "suspended" : null,
-      "data-f-role": [rolesOf(u.id).includes("admin") ? t("admin.roleAdmin") : "", rolesOf(u.id).includes("erasure") ? t("admin.roleErasure") : ""].filter(Boolean).join("|"),
+      "data-f-role": rolesOf(u.id).map(roleLabel).join("|"),
       "data-f-status": u.suspended ? t("admin.suspended") : t("admin.active") },
       h("td", {}, h("span", { text: u.username }), u.suspended ? [" ", h("span", { class: "badge danger", text: t("admin.suspended") })] : null),
       emailCell(u),
       identitiesCell(u),
       h("td", {}, sysToggle(u, "admin", t("admin.roleAdmin"))),
       h("td", {}, sysToggle(u, "erasure", t("admin.roleErasure"))),
+      h("td", {}, sysToggle(u, "inspection", t("admin.roleInspection"))),
       resetCell(u),
       lifecycleCell(u)))), { id: "admin-users", label: t("admin.users"), choices: [{ key: "role", label: t("admin.role") }, { key: "status", label: t("admin.status") }] }),
     // Holders without an account, stored before ADR-0256, are listed
@@ -7198,8 +7320,8 @@ async function adminView(params) {
       h("table", {}, ghostHolders.map((x) => h("tr", { "data-principal": x.principal },
         h("td", {}, h("span", { text: x.principal }), " ", h("span", { class: "badge danger", text: t("admin.noAccount") })),
         h("td", {}, x.roles.map((role) => h("button", { type: "button", class: "link danger",
-          text: t("admin.revokeSystemRole", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure") }),
-          onclick: async () => (await askConfirm(t("admin.revokeSystemRoleConfirm", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure"), name: x.principal }), { ok: t("admin.revokeSystemRole", { role: role === "admin" ? t("admin.roleAdmin") : t("admin.roleErasure") }), danger: true }))
+          text: t("admin.revokeSystemRole", { role: roleLabel(role) }),
+          onclick: async () => (await askConfirm(t("admin.revokeSystemRoleConfirm", { role: roleLabel(role), name: x.principal }), { ok: t("admin.revokeSystemRole", { role: roleLabel(role) }), danger: true }))
             && action(() => del(`/api/system-roles/${encodeURIComponent(role)}/${encodeURIComponent(x.principal)}`), status) }))))))) : null,
     form({ id: "new-user" }, [
       h("h3", { text: t("admin.newUser") }),
@@ -7261,6 +7383,8 @@ async function adminView(params) {
 
   const storageSection = section("storage", t("storage.title"), await storageCard());
   const trashSection = section("trash", t("trashkeep.title"), await trashRetentionCard());
+  // How long direct messages are kept (ADR-0302).
+  const conversationsSection = section("conversations", t("convkeep.title"), await conversationRetentionCard());
   const calendarsSection = section("calendars", t("extcal.adminTitle"), await calendarsCard());
   const albumSection = section("album", t("retention.title"), await retentionCard(), await placesCard(), await facesCard(), await sharesCard(), await linksCard());
   const catalogSection = section("connectors", t("connector.title"), connectorsCard(spaces, users));
@@ -7352,7 +7476,7 @@ async function adminView(params) {
     h("div", { class: "admin-layout" },
       h("nav", { class: "admin-toc", "aria-label": t("admin.contents") }, ...tocLinks),
       h("div", { class: "admin-sections" },
-        spacesSection, typesSection, usersSection, requestsSection, groupsSection, grantSection, storageSection, trashSection, calendarsSection, backupSection, albumSection, catalogSection, enginesSection, designSection, wordTemplatesSection, regulationsSection, importSection, auditSection)),
+        spacesSection, typesSection, usersSection, requestsSection, groupsSection, grantSection, storageSection, trashSection, conversationsSection, calendarsSection, backupSection, albumSection, catalogSection, enginesSection, designSection, wordTemplatesSection, regulationsSection, importSection, auditSection)),
   );
   // A link may lead straight to one section.
   const wanted = params?.get("section");
@@ -8205,8 +8329,11 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
       x.key ? link("#/item/" + encodeURIComponent(x.key), `${x.key} ${x.title}`) : x.title))) : "",
     r.problems.length ? filtered(h("ul", { class: "catalog-problems" }, r.problems.map((p) => h("li", { class: "muted", text: p }))),
       { id: "run-problems-" + Date.parse(r.started), label: t("catalog.problems") }) : "");
+  // The manual's section about the connector's kind.
+  const helpSection = a ? "connectors-atlassian" : j ? (j.spec !== undefined ? "connectors-openapi" : "connectors-json")
+    : g ? "connectors-git" : hl ? "connectors-highlights" : "connectors-ckan";
   editor.replaceChildren(
-    h("h3", { text: c.isNew ? t("connector.newTitle") : c.name }),
+    h("h3", {}, c.isNew ? t("connector.newTitle") : c.name, " ", helpLink(helpSection)),
     h("p", { class: "muted", text: a ? t("atlassian.note") : j ? t("json.note") : g ? t("git.note") : hl ? t("highlights.note") : t("catalog.note") }),
     h("p", { class: "muted", text: t("connector.publicOnly") }),
     form({ id: "connector-settings" }, [
@@ -8216,6 +8343,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
       h("label", { class: "check" }, h("input", { type: "checkbox", name: "enabled", checked: c.enabled }), " ", t("catalog.enabled")),
       a ? "" : field(t("catalog.space"), h("select", { name: "space", required: true }, h("option", { value: "", text: "—" }),
         favouritesFirst(spaces).map((sp) => h("option", { value: sp.key, text: `${sp.name} (${sp.key})`, selected: sp.key === c.space })))),
+      a ? "" : h("p", { class: "muted", text: t("connector.spaceHelp") }),
       a ? atlassianSource() : j ? jsonSource() : g ? gitSource() : hl ? highlightsSource() : ckanSource(),
       a ? "" : h("fieldset", { class: "connector-target" }, h("legend", { text: t("connector.target") }),
         field(t("connector.type"), typeSelect),
@@ -8226,6 +8354,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
         users.map((u) => h("option", { value: u.id, text: u.username, selected: u.id === c.steward })))),
       a ? "" : h("p", { class: "muted", text: t("catalog.stewardHelp") }),
       field(t("catalog.interval"), h("input", { name: "intervalHours", type: "number", min: 1, max: 744, required: true, value: c.intervalHours })),
+      h("p", { class: "muted", text: t("connector.intervalHelp") }),
       j || a || g || hl ? "" : h("details", {}, h("summary", { text: t("catalog.source") }),
         field(t("catalog.baseURL"), h("input", { name: "baseURL", type: "url", required: true, value: k.baseURL })),
         field(t("catalog.portalURL"), h("input", { name: "portalURL", type: "url", required: true, value: k.portalURL }))),
@@ -8274,6 +8403,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
     c.isNew ? "" : h("div", { class: "actions-row" }, run(true, "connector-dry-run", t("catalog.dryRunNow")), run(false, "connector-run-now", t("catalog.runNow")),
       j?.since || hl ? run(false, "connector-run-full", t("since.runFull"), true) : "",
       c.space ? link("#/space/" + encodeURIComponent(c.space), t("catalog.openSpace"), "button") : "", a ? release() : ""),
+    c.isNew ? "" : h("p", { class: "muted", id: "connector-run-help", text: t("connector.runHelp") }),
     c.isNew || !a ? "" : h("p", { class: "muted", text: t("atlassian.releaseHelp") }),
     runStatus,
     c.isNew ? "" : st.history.length ? filtered(h("div", { id: "connector-history" }, st.history.map(result)),

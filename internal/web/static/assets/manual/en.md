@@ -87,6 +87,10 @@ Each tile wears the symbol of its module, the same as behind the nine dots:
 
 **Notifications**: what changed in what you watch.
 
+![](img/icons/conversations.png "5 left")
+
+**Conversations**: your direct messages.
+
 ![](img/icons/album.png "5 left")
 
 **Album**: pictures, drawings and videos.
@@ -307,6 +311,28 @@ A daily note is a page of your own for one day: only you read and edit it. **Tod
 
 The note's text is edited in place. **Previous day** and **Next day** move between days, and the month beside marks the days that have a note; a day without one offers **Start this day's note**. Beside the note, **Notifications** shows your newest notifications, the unread ones marked, without marking them read, and leads to all of them; **In the calendar this day** lists the items whose dates fall on that day, and **Created or changed this day** the items you may read that were created that day or last changed on it. **Open as a page** shows the note as an item, with its comments, history and fields. Daily notes carry the label `daily-note`, so a query by that label lists them all.
 
+### Direct messages {#conversations}
+
+**Conversations** in the module switcher and on the start page lists your conversations with other people, outside every room, the most recently active first; only the people in a conversation read it; administrators do not.
+**New conversation** finds people by part of their username; **Open conversation** opens the conversation with exactly those people, or the one you already have with them.
+A conversation shows one day at a time, the newest first, and the list above the messages chooses another day.
+Write in the field below and press Enter or **Send**; Shift+Enter starts a new line.
+The paperclip beside the field refers to a page, a task, an album, a picture or a whiteboard: **Refer to content** searches what you may read by part of its title, key or file name, and what you choose is written into the message where the cursor stands.
+The references in a message not yet sent stand below the field, each with its × to take it out again.
+In the conversation a reference shows what it names and opens it: a picture with its thumbnail, a whiteboard as a whiteboard, an album as its folder.
+Each person sees only what they may read; what someone may not read, or what is gone, shows to them as *not available*, without its name.
+Your own messages offer **Edit** and **Delete**; a deleted message keeps its place without its text.
+The + under a message adds a reaction, and a reaction you gave is taken back by choosing it again.
+While the page is open, new messages appear on their own.
+Unread messages are counted for you alone and stay so after a reload and on other devices: the list names for each conversation how many messages you have not read, the tile **Conversations** on the start page how many messages are new, and the module switcher how many conversations hold unread messages.
+An open conversation counts as read while the page is in view, also when new messages arrive; **Mark as unread** above the messages makes the newest message by someone else unread again and returns to the list, and **Read** or **Unread** beside a conversation in the list marks it without opening it.
+Every new message also appears in the bell at once, naming who wrote it, and leads to the conversation; once read there, it no longer counts as unread in the bell.
+The search at the top finds the messages of your conversations as well, for you alone, and leads to the message found in its conversation, as described under *Search*.
+
+Holders of the system role **inspection** find **Inspection** in the module switcher.
+There they read a conversation they take no part in only with a reason, which is kept with every search and every reading in the event log and the audit trail; the people in the conversation are not told.
+They find a person's conversations; **Read** shows one, **Hold** keeps it from the retention rules and **Release** lets them apply again.
+
 ### Editing at the same time
 
 Several people can edit a text at once. Each block someone is working on is locked for the others; the line above the text names who is in the text right now and who is editing which block. If the connection is lost, the editor reconnects on its own.
@@ -317,6 +343,7 @@ Several people can edit a text at once. Each block someone is working on is lock
 
 Type words of a title, a text or a comment, or a key such as `PLAT-12`, into the search field. Suggestions appear while you type; **Enter** shows all results, ordered by relevance (one to five stars). The search finds only what you may read.
 Upper and lower case and accents do not matter: `zurich` finds *Zürich*, `cafe` finds *Café*, and `strasse` finds *Straße*.
+The search also finds the messages of your own direct messages, and only yours: in the suggestions they stand under **Conversations**, in the results as *Conversation with …* with the day; choosing one opens the conversation on that day with the message found marked.
 
 A word of a username finds the items that person created or changed, too: usernames only, never mail addresses or display names.
 Under **People**, the suggestions name the people who created or changed items you may read, with how many; choosing one lists what that person created or changed, the last changed first, as a query (`contributor = "…"`).
@@ -757,6 +784,7 @@ Administrators find under **Administration**:
 - **Item types**: create and change types in a form — name, text, fields with their kind and options, workflow with states and transitions (or simply *open → done*), start text and **Number the headings of new items** — for the whole installation or for one room; the type as JSON stays under **Advanced**. Types are also made from the ready-made templates;
 - **Backup** (also on a schedule to a directory, WebDAV, S3, FTPS or SFTP) and **Storage**;
 - **Trash: how long it keeps items**: by default the trash keeps everything. With a period of at least seven days and **Remove overdue items for good every day at 04:00 (server time)** turned on, the server removes every night what has lain in a room's trash longer, with everything moved with it; this cannot be undone. The card says how many entries the trash holds and how many would go now, and **Remove overdue items now** starts a run at once. Rooms in the trash are not touched, and a room whose administrators set a period of its own, or none, keeps to that;
+- **Direct messages**: how many days conversations keep their messages and how long a conversation is kept once none of its people has an account any more; 0 keeps them. Every night at 05:00 (server time) the server removes for good what is older, except conversations an inspection holds; the section tells what the saved rules would remove now, and **Remove now** removes it. The system role **inspection** is granted under **Users and system roles**, beside the others;
 - **Calendars of other services**, **Album: older versions**, **File shares**, **Connectors** and **Process engines**.
   Under **File shares** an album folder is bound to a directory the operator allows or to an S3 bucket, read now (**Read now**, **Dry run**) or on its schedule.
   Whoever may read the folder sees every picture the server can read on the share; a run that would withdraw more than half of a share's pictures withdraws none until **Confirm withdrawals**.
@@ -789,6 +817,96 @@ Its content and history stay and name it as **Deleted account**.
 Neither is offered for one's own account, nor for the last administrator who can sign in;
 a suspended administrator does not count as one.
 Earlier records of the accounts journal and backups still hold what they held until they are replaced.
+
+## Connectors {#connectors}
+
+Connectors keep rooms in step with external sources. Administrators set them up under **Administration → Connectors**; each source is a connector of its own, at most 20 per installation. The question mark beside a connector's heading opens the section of this chapter about its kind.
+
+### Setting up a connector {#connectors-setup}
+
+1. Start with **New connector** and the kind wanted (in brackets on the button). The kind's template fills in the settings.
+2. Give an **ID**: lower-case letters, digits, dots and hyphens, at most 40 characters. It names the source in the origin of every entry and cannot be changed later.
+3. Choose a **Name** under which the connector is listed.
+4. Choose the **Room of the catalog** the connector writes into. Without a room it can neither run nor sync automatically (except for the Atlassian import, which names its rooms itself).
+5. Set up the source as its kind needs (see the sections below).
+6. Under **What the connector writes**, choose the **Type of the items** and map its fields to the source's values.
+7. Optionally choose a person under **Watches new pages**, and set the interval under **Sync every … hours** (1 to 744 hours).
+8. **Save**, then **Dry run**. Only once the dry run's report is right, use **Sync now** or switch on **Sync automatically**.
+
+Credentials are never kept in the settings. Where a source needs a token, the operators set it in the server's environment, in a variable `OT_CONNECTOR_<ID>_TOKEN`; the ID is written in capitals, every character other than letters and digits as `_`. The connector `opendata.swiss` thus reads `OT_CONNECTOR_OPENDATA_SWISS_TOKEN`. The connector's page shows the variable's name and whether it is set, never its value.
+
+A connector reaches only addresses on the public internet. For sources in the server's own network, the operators must set `OT_CONNECTOR_ALLOW_PRIVATE=on`.
+
+### Syncs, dry runs and reports {#connectors-runs}
+
+- Every ten minutes the server checks which connectors with **Sync automatically** are due and runs them. A connector never runs twice at once; different connectors run independently.
+- A **Dry run** reads the source and reports what a sync would write, without changing anything. **Sync now** runs a sync at once, also when the schedule is switched off.
+- Each run's report names the data sets and entries read, what is new, changed, unchanged and withdrawn, a few examples with links, and the **Problems of the run**, such as values that do not fit a field. The last ten runs stay visible until the server next restarts.
+- An entry the source no longer lists gets the label “withdrawn”; it is not deleted. When the source delivers far fewer entries than the room holds, the run withdraws nothing, so that a disturbed source does not empty the room.
+- A connector's pages are written anew from the source on every run. Remarks therefore belong in comments, which stay. Fields mapped to no value of the source keep what people set.
+- **Remove connector** removes only the settings; its entries stay in the room. A running connector cannot be removed.
+
+A run that writes nothing says why in its report, for instance when the source finds data sets but none of them has a format of the list, or when a publisher is unknown to the source. When a run fails, the source's message stands in the run's summary.
+
+### Type and fields {#connectors-fields}
+
+Each entry of the source becomes an item of the chosen type. The type needs a text, and every required field must be mapped to a value of the source. In the table under **What the connector writes**, choose a **Value of the source** for each field or leave it empty (—). A value that does not fit the field is reported and left out. Once the connector has written entries, the type can no longer be changed.
+
+### Open data from a CKAN portal {#connectors-ckan}
+
+The template *opendata.swiss* reads a CKAN portal. Each data set with at least one resource in a format that counts as an interface becomes a page, linked to the data set on the portal.
+
+- **Formats that count as an interface**: separated by commas; the default is API, WMS, WFS, WCS, WMTS and SPARQL. Downloads such as CSV do not count. **Show the source's formats** asks the portal for its formats with the number of data sets; formats ticked are taken into the list.
+- **Only these publishers (optional)**: the publishers' short names as in their address on the portal, such as `bundesamt-fur-statistik-bfs`, not their full names. Empty takes all.
+- **Language of the pages**: the source's texts in this language, where it has them.
+- Under **Source** stand the **CKAN API** and the **Address of the data sets on the portal**; for a CKAN portal other than opendata.swiss, both are changed.
+
+### Any JSON source {#connectors-json}
+
+The template *JSON* reads a list from an interface that answers with JSON.
+
+- **Address of the list**: the address that delivers the list. If a token is set, it is sent as a bearer token.
+- Paths name keys and list positions joined by dots, such as `result.items` or `data.0.rows`. An empty **Path to the list in the answer** means the answer itself is the list. **Path to an entry's ID** and **Path to an entry's title** are required; an entry's address and text are optional.
+- **Reading a long list**: by the next page's address in the answer, by a page number or by an offset in the address. The connector always stops at a page that brings nothing new and after 500 pages; without the number of all entries, also at an empty page or one shorter than the ones before.
+- **Reading only what changed (optional)**: with a parameter, each run asks only for what changed since the last run. Such a run withdraws nothing; a full run does, at least every so many days or with **Sync in full now**.
+- **Further values, one per line as name = path**, such as `owner = contact.name`. They appear as a table on each page and can be chosen when mapping the fields.
+
+### From an API description (OpenAPI) {#connectors-openapi}
+
+The template *OpenAPI* is a JSON source whose settings are taken from an API description in OpenAPI 3 or Swagger 2.0 (JSON or YAML).
+
+1. Enter the **Address of the description** and choose **Show the lists**.
+2. Pick one of the lists offered. It fills in the address, paths, paging and further values; operations that do not fit are listed with the reason.
+3. Check the settings taken over, change them where needed, and save.
+
+The connector then reads the API itself, no longer the description. Everything else is as for a JSON source.
+
+### A folder of a Git repository {#connectors-git}
+
+The template *Git* mirrors a folder or a file of a repository as a tree of pages.
+
+- **Address of the folder or file**: as the host shows it in the browser, with branch, tag or commit, such as `https://github.com/owner/repository/tree/main/docs`. A branch is followed, a commit stays fixed. GitHub, GitLab, Bitbucket, Gitea and Forgejo are read, also on servers of one's own.
+- Each Markdown file becomes a page below its folder's page; `README.md`, `index.md` or `_index.md` is the text of the folder's page. Links between the files lead to their pages, pictures are attached.
+- A page is written anew only when its file changes; when the commit has not changed since the last run, the run reads nothing further. Text edited here stays until the file next changes and is then in the version history.
+- Without a token only public repositories are read; a token also raises the host's request limit. The template syncs every hour.
+
+### Importing highlights from a reading service {#connectors-highlights}
+
+The template *Readwise* reads one account's highlights through the service's export API; what readers see is described in the section *Importing highlights*.
+
+- **Address of the service**: the address at which the export API answers; by default `https://readwise.io`.
+- The operators set the account's token in the variable the connector's page names. Without a token the connector reads nothing.
+- **Full run every … days**: an ordinary run reads only what changed and does not notice when a book was removed at the service; a full run marks it as withdrawn. **Sync in full now** starts one at once.
+
+### Import from Atlassian Cloud {#connectors-atlassian}
+
+The template *Atlassian Cloud* imports spaces and projects of an Atlassian Cloud site as the import does, and keeps them up to date. It has no room, type or field mapping of its own: each space and each project becomes a room with the same key.
+
+- **Address of the site**, **Spaces to import (keys)** and **Projects to import (keys)**, separated by commas.
+- Accounts are mapped by hand, one per line with account ID and local username, because the source hides e-mail addresses. An account left unmapped becomes a placeholder, so that a restriction never admits more people than in the source.
+- Groups are mapped one per line to a local group (`@name`); roles in every imported room are granted one per line as `username=role` or `@group=role` (viewer, editor, space-admin). A run only adds roles; it never lowers or takes one away.
+- Credentials: the operators set `OT_CONNECTOR_<ID>_EMAIL` to an account's e-mail address and `OT_CONNECTOR_<ID>_TOKEN` to its API token.
+- While the connector syncs, the imported items are only read, since every run would overwrite changes. **Cut over** ends the sync: the items become ordinary items and the schedule is switched off. A later run would take them over again.
 
 ## Keyboard shortcuts
 

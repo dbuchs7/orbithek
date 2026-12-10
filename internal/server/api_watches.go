@@ -63,13 +63,16 @@ type watchJSON struct {
 }
 
 func (h itemHandlers) listWatches(w http.ResponseWriter, r *http.Request) {
-	h.read(w, r, func(x *item.Session) (any, error) {
+	h.readStore(w, r, func(x *item.Session, s *item.Store) (any, error) {
 		out := []watchJSON{}
 		for _, wt := range x.Watches() {
 			j := watchJSON{Item: wt.Item, Space: wt.Space}
 			if wt.Item != "" {
 				it, err := x.Get(wt.Item)
-				if err != nil {
+				// A conversation and its days are watched so that their
+				// messages reach the bell; they are read in the view of
+				// conversations, not listed as items (ADR-0303).
+				if err != nil || s.IsConversationRoom(it.Space) {
 					continue
 				}
 				j.Key, j.Title, j.Space = it.Key, it.Title, it.Space
@@ -93,6 +96,17 @@ type notificationJSON struct {
 	// Mentioned: the comment names the reader by @username.
 	Mentioned bool `json:"mentioned,omitempty"`
 	Unread    bool `json:"unread,omitempty"`
+	// Conversation names the conversation of direct messages of a
+	// message, so the notification leads there (ADR-0303).
+	Conversation *notificationConversationJSON `json:"conversation,omitempty"`
+}
+
+// notificationConversationJSON is the conversation of a message: its ID
+// and the usernames of its other people, empty for an account that is no
+// more.
+type notificationConversationJSON struct {
+	ID     item.ID  `json:"id"`
+	People []string `json:"people"`
 }
 
 // unreadCap bounds the unread count the navigation shows ("99+").
@@ -171,18 +185,28 @@ func (h itemHandlers) notifications(w http.ResponseWriter, r *http.Request) {
 		before = n
 	}
 	seen := h.d.DB.Accounts.Seen(auth.UserID(who(r)))
-	keep, ok := h.notificationFilter(w, q, seen)
+	// A message read in its conversation is seen (ADR-0303); the session
+	// that knows the marks is made below.
+	var reader *item.Session
+	isSeen := func(n item.Notification) bool { return reader.IsSeen(n, seen) }
+	keep, ok := h.notificationFilter(w, q, isSeen)
 	if !ok {
 		return
 	}
 	p, _ := PrincipalFrom(r.Context())
-	h.read(w, r, func(x *item.Session) (any, error) {
-		x = x.Named(p.Username).Since(h.d.DB.Accounts.Made(p.User))
+	marks := h.readMarks(r)
+	h.readStore(w, r, func(x *item.Session, s *item.Store) (any, error) {
+		x = x.Named(p.Username).Since(h.d.DB.Accounts.Made(p.User)).ReadConversations(marks)
+		reader = x
 		list, more := x.NotificationsWhere(before, limit, keep)
 		out := []notificationJSON{}
 		for _, n := range list {
-			out = append(out, notificationJSON{Seq: n.Seq, At: n.At, Actor: n.Actor, Kind: n.Kind, Item: n.Item, Key: n.Key,
-				Title: n.Title, Space: n.Space, Created: n.Created, Mentioned: n.Mentioned, Unread: n.Seq > seen})
+			j := notificationJSON{Seq: n.Seq, At: n.At, Actor: n.Actor, Kind: n.Kind, Item: n.Item, Key: n.Key,
+				Title: n.Title, Space: n.Space, Created: n.Created, Mentioned: n.Mentioned, Unread: !x.IsSeen(n, seen)}
+			if n.Conversation != "" {
+				j.Conversation = h.notificationConversation(s, n.Conversation, p.User)
+			}
+			out = append(out, j)
 		}
 		res := map[string]any{"notifications": out, "unread": x.Unread(seen, unreadCap), "seen": seen,
 			"findings": findingsOf(x.Findings(time.Now(), defaultStale), q.Get("findings") != "")}
@@ -193,10 +217,32 @@ func (h itemHandlers) notifications(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// notificationConversation names a message's conversation and its people
+// other than the reader; conv is the conversation or one of its days.
+func (h itemHandlers) notificationConversation(s *item.Store, conv item.ID, reader auth.UserID) *notificationConversationJSON {
+	conv, people, ok := s.ConversationOf(conv)
+	if !ok {
+		return nil
+	}
+	var ids []auth.UserID
+	for _, p := range people {
+		if auth.UserID(p) != reader {
+			ids = append(ids, auth.UserID(p))
+		}
+	}
+	names := h.d.DB.Accounts.Usernames(ids)
+	out := &notificationConversationJSON{ID: conv, People: make([]string, len(ids))}
+	for i, id := range ids {
+		out.People[i] = names[id]
+	}
+	return out
+}
+
 // notificationFilter narrows the notifications as the list's filter asks
 // (ADR-0098): q, words of the key, title, space or who acted; unread; and
-// kind, one of mentions, comments, changes or governance.
-func (h itemHandlers) notificationFilter(w http.ResponseWriter, q url.Values, seen int) (func(item.Notification) bool, bool) {
+// kind, one of mentions, comments, changes or governance. seen tells
+// whether a notification counts as seen.
+func (h itemHandlers) notificationFilter(w http.ResponseWriter, q url.Values, seen func(item.Notification) bool) (func(item.Notification) bool, bool) {
 	text, unread, kind := q.Get("q"), q.Get("unread") != "", q.Get("kind")
 	switch kind {
 	case "", "mentions", "comments", "changes", "governance":
@@ -219,7 +265,7 @@ func (h itemHandlers) notificationFilter(w http.ResponseWriter, q url.Values, se
 	return func(n item.Notification) bool {
 		governance := n.Actor == item.GovernanceActor
 		switch {
-		case unread && n.Seq <= seen:
+		case unread && seen(n):
 			return false
 		case kind == "mentions" && !n.Mentioned,
 			kind == "comments" && (n.Mentioned || n.Kind != item.CommentAdded),

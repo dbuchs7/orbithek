@@ -1487,8 +1487,10 @@ section.hold .chip, #governance .chip { font-size: 11px; padding: 1px 8px; borde
 .module-day { --module: #ef4444; }
 .module-whiteboard { --module: #ec4899; }
 .module-cart { --module: #ea580c; }
+.module-chat { --module: #0891b2; }
 .module-page { --module: linear-gradient(135deg, #0b5cff, #7c5cff); --module-ink: #3f5cf0; background: linear-gradient(135deg, #0b5cff, #7c5cff); box-shadow: 0 2px 6px rgba(63, 92, 240, .35); }
 .home-tile .chip { align-self: flex-start; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: #fff4e5; color: #8a5300; }
+.home-tile .chip.unread-chip { background: var(--accent); color: #fff; font-weight: 600; }
 .space-tiles { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .space-key { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
 .space-tile .badge { align-self: flex-start; }
@@ -3324,3 +3326,81 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .comment > p:last-child { margin: 4px 0 0; }
 .comments.replies:empty { margin: 0; }
 .comment-gone:empty { display: none; }
+
+/* Direct messages (ADR-0302): the list of one's
+   conversations beside the open one; on a narrow screen one of the two at
+   a time, the open conversation when there is one. */
+.conv-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.conv-head h1 { margin-right: auto; }
+.conv-new { margin: 0 0 16px; max-width: 520px; }
+.conv-new input[type=search] { width: 100%; }
+.conv-found { list-style: none; margin: 6px 0; padding: 0; }
+.conv-found li { padding: 2px 0; }
+.conv-layout { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 16px; align-items: start; }
+.conv-list ul { list-style: none; margin: 0; padding: 0; }
+.conv-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 8px 10px; border-radius: var(--radius); color: var(--text); }
+.conv-row:hover { background: var(--accent-soft); text-decoration: none; }
+.conv-row.active { background: var(--accent-soft); }
+.conv-row.unread .conv-row-name { font-weight: 600; }
+.conv-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv-row-day { grid-column: 1; font-size: 12px; }
+/* A conversation's unread messages, counted by the server, and the
+   button that marks it read or unread (ADR-0303). */
+.conv-item { position: relative; }
+.conv-badge { grid-column: 2; grid-row: 1 / span 2; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+  background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+.conv-row.unread .conv-row-day { color: var(--text); }
+.conv-mark { display: block; margin: -4px 10px 4px auto; font-size: 12px; opacity: 0; }
+.conv-item:hover .conv-mark, .conv-mark:focus-visible { opacity: 1; }
+@media (hover: none) { .conv-mark { opacity: 1; } }
+.conv-mark-unread { font-size: 13px; white-space: nowrap; }
+/* Conversations with unread messages, behind the nine dots. */
+#drawer-apps a .module-count { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.conv-main { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; min-height: 240px; display: flex; flex-direction: column; }
+.conv-title { display: flex; align-items: center; gap: 10px; }
+.conv-title h2 { margin: 0 auto 0 0; font-size: 17px; }
+.conv-back { display: none; font-size: 18px; }
+.conv-messages { list-style: none; margin: 12px 0; padding: 0; max-height: 60vh; overflow-y: auto; flex: 1; }
+.conv-message { padding: 6px 8px; border-radius: var(--radius); }
+.conv-message:hover { background: var(--accent-soft); }
+.conv-message.continued { padding-top: 0; }
+/* The message a search led to (ADR-0305). */
+.conv-message.conv-found { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.conv-meta time { font-size: 12px; }
+.conv-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.conv-edited { font-size: 12px; }
+.conv-actions { display: none; gap: 10px; font-size: 12px; }
+.conv-message:hover .conv-actions, .conv-message:focus-within .conv-actions { display: flex; }
+.conv-reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
+.conv-reaction { padding: 0 6px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 13px; line-height: 22px; }
+.conv-reaction.mine { border-color: var(--accent); background: var(--accent-soft); }
+.conv-palette { display: flex; flex-wrap: wrap; gap: 4px; }
+.conv-palette[hidden] { display: none; }
+.conv-edit, .conv-composer { width: 100%; resize: vertical; font: inherit; }
+.conv-write { display: flex; gap: 8px; align-items: flex-end; }
+/* References to content in a message (ADR-0304). */
+.conv-attach { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
+.conv-ref { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); white-space: normal; }
+.conv-ref-kind { color: var(--muted); font-size: 12px; }
+.conv-ref.gone, .conv-ref.loading { color: var(--muted); font-style: italic; }
+.conv-ref-picture { flex-direction: column; align-items: flex-start; padding: 4px; vertical-align: top; }
+.conv-ref-picture img { width: 160px; height: 120px; object-fit: cover; border-radius: var(--radius); }
+.conv-drafted { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; }
+.conv-drafted:empty { display: none; }
+.conv-drafted .conv-ref-picture img { width: 48px; height: 36px; }
+.conv-ref-dialog { width: min(640px, 94vw); }
+.conv-ref-dialog input[type=search] { width: 100%; }
+.conv-ref-results { max-height: 60vh; overflow-y: auto; margin-top: 8px; }
+.conv-ref-section h3 { margin: 10px 0 4px; font-size: 14px; }
+.conv-ref-section ul { list-style: none; margin: 0; padding: 0; }
+.conv-ref-choice { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; background: none; text-align: left; font: inherit; color: var(--text); border-radius: var(--radius); }
+.conv-ref-choice:hover, .conv-ref-choice:focus-visible { background: var(--accent-soft); }
+.conv-ref-choice img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius); flex: none; }
+@media (max-width: 800px) {
+  .conv-layout { grid-template-columns: 1fr; }
+  .conv-layout.open .conv-side { display: none; }
+  .conv-layout:not(.open) .conv-main { display: none; }
+  .conv-back { display: inline; }
+  .conv-actions { display: flex; }
+}

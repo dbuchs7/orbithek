@@ -78,7 +78,7 @@ func TestAChangeThatIsNotPersistedDoesNotHappen(t *testing.T) {
 
 func TestDecodeRejectsWhatItCannotReadExactly(t *testing.T) {
 	cases := map[string]string{
-		"newer format":       `[{"v":78,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
+		"newer format":       `[{"v":79,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
 		"no format version":  `[{"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated"}]`,
 		"unknown field":      `[{"v":1,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"SpaceCreated","colour":"red"}]`,
 		"unknown role":       `[{"v":1,"seq":1,"at":"2026-01-01T00:00:00Z","kind":"RoleGranted","role":"owner"}]`,
@@ -213,9 +213,10 @@ func TestPersistedFormatIsStable(t *testing.T) {
 	searches := searchBlockLog(t)
 	retyped := retypeLog(t)
 	requests := spaceRequestLog(t)
+	conversations := conversationLog(t)
 	indented := indentLog(t)
 	kinds := map[EventKind]bool{}
-	for _, e := range slices.Concat(log, rich, comments, tree, blocks, labels, files, watches, inline, access, provenance, sizes, holds, layout, kanbans, spaces, catalog, columns, names, secrets, erasure, album, removal, video, retention, tasklist, lists, diagrams, look, lanes, views, engines, sketches, starts, linked, queried, sections, tasks, moments, templates, series, drawingComments, notes, photos, places, renames, geotags, moves, albumVideos, faces, slideOrders, fingerprints, times, turned, highlights, itemViews, kinds55, styledTables, shareFiles, sounds, depths, deepLists, numbered, numberedTypes, hidden, starmaps, decks, searches, retyped, indented, requests) {
+	for _, e := range slices.Concat(log, rich, comments, tree, blocks, labels, files, watches, inline, access, provenance, sizes, holds, layout, kanbans, spaces, catalog, columns, names, secrets, erasure, album, removal, video, retention, tasklist, lists, diagrams, look, lanes, views, engines, sketches, starts, linked, queried, sections, tasks, moments, templates, series, drawingComments, notes, photos, places, renames, geotags, moves, albumVideos, faces, slideOrders, fingerprints, times, turned, highlights, itemViews, kinds55, styledTables, shareFiles, sounds, depths, deepLists, numbered, numberedTypes, hidden, starmaps, decks, searches, retyped, indented, requests, conversations) {
 		kinds[e.Kind] = true
 	}
 	for _, k := range allEventKinds {
@@ -348,6 +349,8 @@ func TestPersistedFormatIsStable(t *testing.T) {
 		{"events.current.retype.plain.golden.jsonl", nil, retyped},
 		{"events.current.spacerequests.golden.jsonl", fakeSealer{}, requests},
 		{"events.current.spacerequests.plain.golden.jsonl", nil, requests},
+		{"events.current.conversations.golden.jsonl", fakeSealer{}, conversations},
+		{"events.current.conversations.plain.golden.jsonl", nil, conversations},
 		{"events.current.indent.golden.jsonl", fakeSealer{}, indented},
 		{"events.current.indent.plain.golden.jsonl", nil, indented},
 	}
@@ -1988,6 +1991,33 @@ func indentLog(t *testing.T) []Event {
 	return s.Log()
 }
 
+// conversationLog opens a conversation, writes in it, inspects it, holds
+// and releases it, so the golden files pin the field purpose and the
+// kinds of direct messages (ADR-0302).
+func conversationLog(t *testing.T) []Event {
+	s := setup(t)
+	anna := s.As("anna")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	m, err := anna.Say(c.ID, "Hallo Ben")
+	noErr(t, err)
+	_, err = s.As("ben").React(c.ID, m.ID, "👍", true)
+	noErr(t, err)
+	_, err = s.As("ben").React(c.ID, m.ID, "👍", false)
+	noErr(t, err)
+	_, err = anna.EditMessage(c.ID, m.ID, "Hallo Ben!")
+	noErr(t, err)
+	noErr(t, s.GrantSystemRole("admin", "ines", RoleInspection))
+	ines := s.As("ines")
+	_, err = ines.FindConversationsOf("ben", "Case 17")
+	noErr(t, err)
+	_, _, err = ines.InspectConversation(c.ID, "Case 17")
+	noErr(t, err)
+	noErr(t, ines.HoldConversation(c.ID, "Case 17"))
+	noErr(t, ines.ReleaseConversation(c.ID))
+	return s.Log()
+}
+
 // spaceRequestLog asks for three rooms and approves, rejects and
 // withdraws one each, so the golden files pin the kinds of a request for
 // a room and the field request (ADR-0286).
@@ -2653,6 +2683,7 @@ func (failingSealer) Seal(ID, []byte, []byte) ([]byte, error) { return nil, erro
 func (failingSealer) Open(ID, []byte, []byte) ([]byte, error) { return nil, errors.New("no") }
 
 var allEventKinds = []EventKind{
+	ConversationInspected, ConversationHeld, ConversationReleased, MessageReactionAdded, MessageReactionRemoved,
 	ItemRetyped, SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn,
 	TypeDefined, TypeRemoved, SpaceCreated, ItemCreated, TitleSet, PropertySet, Transitioned, ItemMoved,
 	BodyCommitted, RelationAdded, RelationRemoved, ItemTrashed, ItemRestored, ItemPurged,

@@ -47,12 +47,12 @@ func itemRoutes(d Deps) []Route {
 		{Method: del, Pattern: "/api/spaces/{space}/favourite", Summary: "Unmark a space as one's favourite", Handler: http.HandlerFunc(h.unmarkFavourite)},
 		{Method: put, Pattern: "/api/spaces/{space}/roles/{principal}", Summary: "Grant a space role to a user ID or @group (space administrators)", Handler: http.HandlerFunc(h.grantRole), Request: grantRoleRequest{}},
 		{Method: put, Pattern: "/api/groups/{group}/members/{principal}", Summary: "Add a member to a group (administrators)", Handler: http.HandlerFunc(h.addMember)},
-		{Method: put, Pattern: "/api/system-roles/{role}/{principal}", Summary: "Grant a system role, admin or erasure (administrators)", Handler: http.HandlerFunc(h.grantSystemRole)},
+		{Method: put, Pattern: "/api/system-roles/{role}/{principal}", Summary: "Grant a system role, admin, erasure or inspection (administrators)", Handler: http.HandlerFunc(h.grantSystemRole)},
 		{Method: get, Pattern: "/api/spaces/{space}/roles", Summary: "The roles granted in a space (space administrators)", Handler: http.HandlerFunc(h.listGrants), Response: listGrantsAnswer2{}},
 		{Method: del, Pattern: "/api/spaces/{space}/roles/{principal}", Summary: "Take back a role in a space (space administrators)", Handler: http.HandlerFunc(h.revokeRole)},
 		{Method: get, Pattern: "/api/groups", Summary: "The groups and their members (administrators)", Handler: http.HandlerFunc(h.listGroups), Response: listGroupsAnswer{}},
 		{Method: del, Pattern: "/api/groups/{group}/members/{principal}", Summary: "Take a member out of a group (administrators)", Handler: http.HandlerFunc(h.removeMember)},
-		{Method: get, Pattern: "/api/system-roles", Summary: "Who holds the system roles admin and erasure (administrators)", Handler: http.HandlerFunc(h.listSystemRoles), Response: listSystemRolesAnswer{}},
+		{Method: get, Pattern: "/api/system-roles", Summary: "Who holds the system roles admin, erasure and inspection (administrators)", Handler: http.HandlerFunc(h.listSystemRoles), Response: listSystemRolesAnswer{}},
 		{Method: del, Pattern: "/api/system-roles/{role}/{principal}", Summary: "Take back a system role; the last administrator keeps it (administrators)", Handler: http.HandlerFunc(h.revokeSystemRole)},
 
 		{Method: get, Pattern: "/api/audit", Summary: "The security audit trail, newest first, paged; filtered by q, event and actor (administrators)", Handler: http.HandlerFunc(h.listAudit), Response: listAuditAnswer{}},
@@ -110,6 +110,7 @@ func itemRoutes(d Deps) []Route {
 	routes = append(routes, duplicateRoutes(h)...)
 	routes = append(routes, retentionRoutes(h)...)
 	routes = append(routes, trashRetentionRoutes(h)...)
+	routes = append(routes, conversationRoutes(h)...)
 	routes = append(routes, noteRoutes(h)...)
 	routes = append(routes, noteImportRoutes(h)...)
 	routes = append(routes, watchRoutes(h)...)
@@ -226,6 +227,9 @@ func (h itemHandlers) write(w http.ResponseWriter, r *http.Request, status int, 
 	}
 	if err == nil && h.d.Whiteboards != nil {
 		h.d.Whiteboards.Revalidate()
+	}
+	if err == nil && h.d.Conversations != nil {
+		h.d.Conversations.Notice(h.d.DB)
 	}
 	switch {
 	case err != nil:
@@ -537,8 +541,8 @@ func (h itemHandlers) addMember(w http.ResponseWriter, r *http.Request) {
 
 func (h itemHandlers) grantSystemRole(w http.ResponseWriter, r *http.Request) {
 	role := r.PathValue("role")
-	if role != item.RoleAdmin && role != item.RoleErasure {
-		writeError(w, http.StatusBadRequest, "role must be admin or erasure")
+	if role != item.RoleAdmin && role != item.RoleErasure && role != item.RoleInspection {
+		writeError(w, http.StatusBadRequest, "role must be admin, erasure or inspection")
 		return
 	}
 	h.write(w, r, 0, func(_ *item.Session, s *item.Store) (any, error) {
@@ -998,7 +1002,8 @@ func (h itemHandlers) searchItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	query := item.Query{Space: q.Get("space"), Type: q.Get("type"), State: q.Get("state"), Label: q.Get("label"), WhereText: where, Names: h.usernames(), Scope: q.Get("scope")}
-	h.read(w, r, func(x *item.Session) (any, error) {
+	p, _ := PrincipalFrom(r.Context())
+	h.readStore(w, r, func(x *item.Session, s *item.Store) (any, error) {
 		// A search field in a text narrows to a page, named by its ID or
 		// key (ADR-0264); one the caller does
 		// not read is not found (D10).
@@ -1024,7 +1029,7 @@ func (h itemHandlers) searchItems(w http.ResponseWriter, r *http.Request) {
 		out := make([]hitJSON, len(page))
 		for i, hit := range page {
 			out[i] = hitJSON{Item: toItemJSON(hit.Item), Score: hit.Score, Stars: hit.Stars, Snippet: hit.Snippet, Comment: hit.Comment,
-				Matched: nonNil(hit.Matched), Missing: nonNil(hit.Missing)}
+				Matched: nonNil(hit.Matched), Missing: nonNil(hit.Missing), Conversation: h.hitConversation(s, hit.Item, p.User)}
 		}
 		res["hits"] = out
 		return res, nil
@@ -1043,6 +1048,39 @@ type hitJSON struct {
 	// does not, as typed (ADR-0083).
 	Matched []string `json:"matched"`
 	Missing []string `json:"missing"`
+	// Conversation names the conversation of direct messages a hit
+	// belongs to, so the hit leads into it (ADR-0305).
+	Conversation *hitConversationJSON `json:"conversation,omitempty"`
+}
+
+// hitConversationJSON is the conversation of a hit: its ID, its people
+// other than the reader, by username, and, for a day's messages, the day.
+type hitConversationJSON struct {
+	ID     item.ID  `json:"id"`
+	People []string `json:"people"`
+	Day    string   `json:"day,omitempty"`
+}
+
+// hitConversation names the conversation a hit of the room of direct
+// messages belongs to, nil for any other hit. The search itself stays
+// the same for every item (D6); only its answer says where a message is
+// read, as a notification does (ADR-0303). The reader takes part in the
+// conversation, else the search would not have found it (D10).
+func (h itemHandlers) hitConversation(s *item.Store, it item.Item, reader auth.UserID) *hitConversationJSON {
+	if !s.IsConversationRoom(it.Space) {
+		return nil
+	}
+	named := h.notificationConversation(s, it.ID, reader)
+	if named == nil {
+		return nil
+	}
+	out := &hitConversationJSON{ID: named.ID, People: named.People}
+	if it.Parent != "" {
+		if day, ok := item.DayOf(it.Properties[item.ConversationField]); ok {
+			out.Day = day.Format(time.DateOnly)
+		}
+	}
+	return out
 }
 
 func nonNil(s []string) []string {

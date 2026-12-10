@@ -87,6 +87,10 @@ Jede Kachel trägt das Symbol ihres Moduls, dasselbe wie hinter den neun Punkten
 
 **Benachrichtigungen**: was sich an Beobachtetem geändert hat.
 
+![](img/icons/conversations.png "5 left")
+
+**Unterhaltungen**: Ihre Direktnachrichten.
+
 ![](img/icons/album.png "5 left")
 
 **Album**: Bilder, Zeichnungen und Videos.
@@ -307,6 +311,28 @@ Eine Tagesnotiz ist eine eigene Seite für einen Tag: Nur man selbst liest und b
 
 Der Text der Notiz wird an Ort und Stelle bearbeitet. **Vorheriger Tag** und **Nächster Tag** wechseln den Tag, und der Monat daneben markiert die Tage mit Notiz; ein Tag ohne Notiz bietet **Notiz für diesen Tag beginnen** an. Neben der Notiz zeigt **Benachrichtigungen** die neuesten Benachrichtigungen, die ungelesenen hervorgehoben, ohne sie als gelesen zu markieren, und führt zu allen; **Im Kalender an diesem Tag** zeigt die Einträge, deren Daten auf diesen Tag fallen, und **An diesem Tag erstellt oder geändert** die lesbaren Einträge, die an diesem Tag erstellt oder zuletzt geändert wurden. **Als Seite öffnen** zeigt die Notiz als Eintrag, mit Kommentaren, Verlauf und Feldern. Tagesnotizen tragen das Label `daily-note`; eine Abfrage nach diesem Label listet sie alle.
 
+### Direktnachrichten {#conversations}
+
+**Unterhaltungen** im Modulwechsler und auf der Startseite listet Ihre Unterhaltungen mit anderen Personen, ausserhalb aller Räume, die zuletzt aktive zuerst; nur die Beteiligten lesen eine Unterhaltung; Administratoren lesen sie nicht.
+**Neue Unterhaltung** findet Personen nach einem Teil ihres Benutzernamens; **Unterhaltung öffnen** öffnet die Unterhaltung mit genau diesen Personen oder die, die Sie mit ihnen schon haben.
+Eine Unterhaltung zeigt einen Tag auf einmal, zuerst den neuesten; die Liste über den Nachrichten wählt einen anderen Tag.
+Schreiben Sie im Feld unten und drücken Sie Enter oder **Senden**; Umschalt+Enter beginnt eine neue Zeile.
+Die Büroklammer neben dem Feld verweist auf eine Seite, eine Aufgabe, ein Album, ein Bild oder ein Whiteboard: **Auf Inhalt verweisen** sucht, was Sie lesen dürfen, nach einem Teil des Titels, des Schlüssels oder des Dateinamens, und was Sie wählen, wird dort in die Nachricht geschrieben, wo der Cursor steht.
+Die Verweise einer noch nicht gesendeten Nachricht stehen unter dem Feld, jeder mit seinem ×, um ihn wieder herauszunehmen.
+In der Unterhaltung zeigt ein Verweis, was er nennt, und öffnet es: ein Bild mit seinem Vorschaubild, ein Whiteboard als Whiteboard, ein Album als seinen Ordner.
+Jede Person sieht nur, was sie lesen darf; was jemand nicht lesen darf oder was nicht mehr besteht, erscheint für diese Person als *nicht verfügbar*, ohne seinen Namen.
+Ihre eigenen Nachrichten bieten **Bearbeiten** und **Löschen**; eine gelöschte Nachricht bleibt ohne Text an ihrer Stelle.
+Das + unter einer Nachricht fügt eine Reaktion hinzu; eine gegebene Reaktion nehmen Sie zurück, indem Sie sie nochmals wählen.
+Solange die Seite offen ist, erscheinen neue Nachrichten von selbst.
+Ungelesene Nachrichten werden für Sie allein gezählt und bleiben auch nach dem Neuladen und auf anderen Geräten erhalten: die Liste nennt bei jeder Unterhaltung, wie viele Nachrichten Sie noch nicht gelesen haben, die Kachel **Unterhaltungen** auf der Startseite, wie viele Nachrichten neu sind, und der Modulwechsler, wie viele Unterhaltungen ungelesene Nachrichten enthalten.
+Eine geöffnete Unterhaltung gilt als gelesen, solange die Seite sichtbar ist, auch wenn dabei neue Nachrichten eintreffen; **Als ungelesen markieren** über den Nachrichten macht die neueste Nachricht einer anderen Person wieder ungelesen und kehrt zur Liste zurück, und **Gelesen** oder **Ungelesen** neben einer Unterhaltung in der Liste markiert sie, ohne sie zu öffnen.
+Jede neue Nachricht erscheint zudem sofort unter der Glocke, mit dem Namen der Person, die geschrieben hat, und führt zur Unterhaltung; ist sie dort gelesen, zählt sie unter der Glocke nicht mehr als ungelesen.
+Die Suche oben findet auch die Nachrichten Ihrer Unterhaltungen, für Sie allein, und führt zur gefundenen Nachricht in ihrer Unterhaltung, wie unter *Suche* beschrieben.
+
+Inhaber der Systemrolle **Einsicht** finden **Einsicht** im Modulwechsler.
+Dort lesen sie eine Unterhaltung, an der sie nicht beteiligt sind, nur mit Begründung, die bei jeder Suche und jeder Einsicht im Ereignisprotokoll und im Audit-Trail festgehalten wird; die Beteiligten werden nicht benachrichtigt.
+Sie finden die Unterhaltungen einer Person; **Einsehen** zeigt eine an, **Sperren** nimmt sie von den Aufbewahrungsregeln aus, **Freigeben** hebt die Sperre auf.
+
 ### Gleichzeitig bearbeiten
 
 Mehrere Personen können einen Text gleichzeitig bearbeiten. Jeder Block, an dem jemand arbeitet, ist für die anderen gesperrt; die Zeile über dem Text nennt, wer gerade im Text ist und wer welchen Block bearbeitet. Bricht die Verbindung ab, stellt der Editor sie selbständig wieder her.
@@ -317,6 +343,7 @@ Mehrere Personen können einen Text gleichzeitig bearbeiten. Jeder Block, an dem
 
 Man gibt Wörter aus Titel, Text oder Kommentar oder einen Schlüssel wie `PLAT-12` in das Suchfeld ein. Während der Eingabe erscheinen Vorschläge; **Enter** zeigt alle Treffer, geordnet nach Relevanz (ein bis fünf Sterne). Die Suche findet nur, was man lesen darf.
 Gross- und Kleinschreibung und Akzente spielen keine Rolle: `zurich` findet *Zürich*, `cafe` findet *Café*, und `strasse` findet auch die Schreibweise mit Eszett.
+Die Suche findet auch die Nachrichten der eigenen Direktnachrichten, und nur die eigenen: in den Vorschlägen stehen sie unter **Unterhaltungen**, in den Treffern als *Unterhaltung mit …* mit dem Tag; wählt man einen, öffnet sich die Unterhaltung an diesem Tag, die gefundene Nachricht hervorgehoben.
 
 Ein Wort eines Benutzernamens findet auch die Einträge, die diese Person erstellt oder geändert hat: nur Benutzernamen, nie E-Mail-Adressen oder Anzeigenamen.
 Unter **Personen** nennen die Vorschläge die Personen, die Einträge erstellt oder geändert haben, die man lesen darf, mit deren Anzahl; wählt man eine, erscheint als Abfrage, was diese Person erstellt oder geändert hat, das zuletzt Geänderte zuerst (`contributor = "…"`).
@@ -757,6 +784,7 @@ Die Administration findet unter **Administration**:
 - **Typen**: Typen in einem Formular anlegen und ändern — Name, Text, Felder mit ihrer Art und ihren Optionen, Workflow mit Status und Übergängen (oder einfach *offen → erledigt*), Starttext und **Überschriften neuer Einträge nummerieren** — für die ganze Installation oder für einen Raum; der Typ als JSON bleibt unter **Erweitert**. Typen entstehen auch aus den Vorlagen;
 - **Backup** (auch zeitgesteuert in ein Verzeichnis, per WebDAV, S3, FTPS oder SFTP) und **Speicher**;
 - **Papierkorb: Aufbewahrungsfrist**: Ohne Einstellung bewahrt der Papierkorb alles auf. Mit einer Frist von mindestens sieben Tagen und eingeschaltetem **Überfällige Einträge jeden Tag um 04:00 Uhr (Serverzeit) endgültig entfernen** entfernt der Server jede Nacht, was länger im Papierkorb eines Raums liegt, mit allem, was mitverschoben wurde; das lässt sich nicht rückgängig machen. Die Karte zeigt, wie viele Einträge der Papierkorb enthält und wie viele jetzt entfernt würden, und **Überfällige Einträge jetzt entfernen** startet einen Lauf sofort. Räume im Papierkorb werden nicht berührt, und ein Raum, dessen Administratoren eine eigene Frist oder keine festgelegt haben, hält sich an diese;
+- **Direktnachrichten**: wie viele Tage Unterhaltungen ihre Nachrichten behalten und wie lange eine Unterhaltung erhalten bleibt, wenn keiner ihrer Beteiligten mehr ein Konto hat; 0 behält sie. Jede Nacht um 05:00 (Serverzeit) entfernt der Server endgültig, was älter ist, ausser durch eine Einsicht gesperrte Unterhaltungen; der Abschnitt nennt, was die gespeicherten Regeln jetzt entfernen würden, und **Jetzt entfernen** entfernt es. Die Systemrolle **Einsicht** wird unter **Benutzer und Systemrollen** neben den anderen vergeben;
 - **Kalender anderer Dienste**, **Album: ältere Versionen**, **Fileshares**, **Konnektoren** und **Prozess-Engines**.
   Unter **Fileshares** wird ein Album-Ordner an ein vom Betrieb freigegebenes Verzeichnis oder an einen S3-Bucket gebunden und sofort (**Jetzt lesen**, **Probelauf**) oder nach Zeitplan gelesen.
   Wer den Ordner lesen darf, sieht jedes Bild, das der Server auf dem Share lesen kann; ein Lauf, der mehr als die Hälfte der Bilder eines Shares zurückziehen würde, zieht keines zurück bis **Rückzug bestätigen**.
@@ -789,6 +817,96 @@ Inhalte und Verlauf bleiben und nennen es als **Gelöschtes Konto**.
 Beides wird weder für das eigene Konto noch für die letzte Administratorin oder den letzten Administrator angeboten, die sich anmelden können;
 eine gesperrte Administratorin oder ein gesperrter Administrator zählt nicht.
 Frühere Einträge des Kontenjournals und Sicherungen enthalten weiterhin, was sie enthielten, bis sie ersetzt werden.
+
+## Konnektoren {#connectors}
+
+Konnektoren halten Räume mit externen Quellen aktuell. Sie werden unter **Administration → Konnektoren** von der Administration eingerichtet; jede Quelle ist ein eigener Konnektor, höchstens 20 je Installation. Das Fragezeichen neben der Überschrift eines Konnektors öffnet den Abschnitt dieses Kapitels zu seiner Art.
+
+### Einen Konnektor einrichten {#connectors-setup}
+
+1. Mit **Neuer Konnektor** und der gewünschten Art (in Klammern auf der Schaltfläche) beginnen. Die Vorlage der Art füllt die Einstellungen vor.
+2. Eine **Kennung** vergeben: Kleinbuchstaben, Ziffern, Punkte und Bindestriche, höchstens 40 Zeichen. Sie nennt die Quelle in der Herkunft jedes Eintrags und lässt sich später nicht ändern.
+3. Einen **Name** wählen, unter dem der Konnektor in der Liste erscheint.
+4. Den **Raum des Katalogs** wählen, in den der Konnektor schreibt. Ohne Raum lässt er sich weder ausführen noch automatisch abgleichen (ausser beim Atlassian-Import, der seine Räume selbst bestimmt).
+5. Die Quelle einstellen, wie es die Art verlangt (siehe die folgenden Abschnitte).
+6. Unter **Was der Konnektor schreibt** den **Typ der Einträge** wählen und dessen Felder den Werten der Quelle zuordnen.
+7. Optional eine Person unter **Beobachtet neue Seiten** wählen und unter **Abgleich alle … Stunden** das Intervall festlegen (1 bis 744 Stunden).
+8. **Speichern**, dann **Probelauf**. Erst wenn der Bericht des Probelaufs stimmt, **Jetzt abgleichen** oder **Automatisch abgleichen** einschalten.
+
+Zugangsdaten werden nie in den Einstellungen gespeichert. Braucht eine Quelle ein Token, setzt der Betrieb es in der Umgebung des Servers, in einer Variable `OT_CONNECTOR_<KENNUNG>_TOKEN`; die Kennung steht darin in Grossbuchstaben, jedes andere Zeichen als Ziffern und Buchstaben als `_`. Der Konnektor `opendata.swiss` liest also `OT_CONNECTOR_OPENDATA_SWISS_TOKEN`. Die Seite des Konnektors zeigt den Namen der Variable und ob sie gesetzt ist, nie ihren Wert.
+
+Ein Konnektor erreicht nur Adressen im öffentlichen Internet. Für Quellen im eigenen Netz des Servers muss der Betrieb `OT_CONNECTOR_ALLOW_PRIVATE=on` setzen.
+
+### Abgleich, Probelauf und Bericht {#connectors-runs}
+
+- Der Server prüft alle zehn Minuten, welche Konnektoren mit **Automatisch abgleichen** fällig sind, und führt sie aus. Ein Konnektor läuft nie zweimal gleichzeitig; verschiedene Konnektoren laufen unabhängig.
+- Ein **Probelauf** liest die Quelle und berichtet, was ein Abgleich schreiben würde, ohne etwas zu ändern. **Jetzt abgleichen** führt einen Abgleich sofort aus, auch wenn der Zeitplan ausgeschaltet ist.
+- Der Bericht jedes Laufs nennt die gelesenen Datensätze und Einträge, was neu, geändert, unverändert und zurückgezogen ist, einige Beispiele mit Link und die **Probleme des Laufs**, etwa Werte, die nicht zu einem Feld passen. Die letzten zehn Läufe bleiben bis zum nächsten Neustart des Servers sichtbar.
+- Ein Eintrag, den die Quelle nicht mehr führt, erhält das Label «withdrawn»; er wird nicht gelöscht. Liefert die Quelle weit weniger Einträge, als der Raum enthält, zieht der Lauf nichts zurück, damit eine gestörte Quelle den Raum nicht leert.
+- Die Seiten eines Konnektors werden bei jedem Lauf aus der Quelle neu geschrieben. Anmerkungen gehören deshalb in Kommentare; diese bleiben erhalten. Felder, die keinem Wert der Quelle zugeordnet sind, behalten, was Personen gesetzt haben.
+- **Konnektor entfernen** löscht nur die Einstellungen; seine Einträge bleiben im Raum. Ein laufender Konnektor lässt sich nicht entfernen.
+
+Ein Lauf, der nichts schreibt, nennt den Grund im Bericht, etwa wenn die Quelle Datensätze findet, aber keiner davon ein Format der Liste hat, oder wenn ein Herausgeber der Quelle unbekannt ist. Bei einem Fehlschlag steht die Meldung der Quelle in der Zusammenfassung des Laufs.
+
+### Typ und Felder {#connectors-fields}
+
+Jeder Eintrag der Quelle wird ein Eintrag des gewählten Typs. Der Typ braucht einen Text, und jedes Pflichtfeld muss einem Wert der Quelle zugeordnet sein. In der Tabelle unter **Was der Konnektor schreibt** wählt man für jedes Feld einen **Wert der Quelle** oder lässt es leer (—). Ein Wert, der nicht zum Feld passt, wird im Bericht gemeldet und ausgelassen. Hat der Konnektor Einträge geschrieben, lässt sich der Typ nicht mehr ändern.
+
+### Offene Daten aus einem CKAN-Portal {#connectors-ckan}
+
+Die Vorlage *opendata.swiss* liest ein CKAN-Portal. Jeder Datensatz mit mindestens einer Ressource in einem Format, das als Schnittstelle gilt, wird eine Seite, verlinkt mit dem Datensatz im Portal.
+
+- **Formate, die als Schnittstelle gelten**: durch Komma getrennt; die Vorgabe ist API, WMS, WFS, WCS, WMTS und SPARQL. Downloads wie CSV gehören nicht dazu. **Formate der Quelle anzeigen** fragt das Portal nach seinen Formaten mit der Zahl der Datensätze; angekreuzte Formate werden in die Liste übernommen.
+- **Nur diese Herausgeber (optional)**: die Kürzel der Herausgeber, wie sie in ihrer Adresse im Portal stehen, etwa `bundesamt-fur-statistik-bfs`, nicht ihr ausgeschriebener Name. Leer übernimmt alle.
+- **Sprache der Seiten**: die Texte der Quelle in dieser Sprache, wo vorhanden.
+- Unter **Quelle** stehen die **CKAN-API** und die **Adresse der Datensätze im Portal**; für ein anderes CKAN-Portal als opendata.swiss werden beide angepasst.
+
+### Eine beliebige JSON-Quelle {#connectors-json}
+
+Die Vorlage *JSON* liest eine Liste aus einer Schnittstelle, die mit JSON antwortet.
+
+- **Adresse der Liste**: die Adresse, die die Liste liefert. Ist ein Token gesetzt, wird es als Bearer-Token mitgesendet.
+- Die Pfade nennen Schlüssel und Listenpositionen, durch Punkte verbunden, etwa `result.items` oder `data.0.rows`. **Pfad zur Liste in der Antwort** leer bedeutet: Die Antwort selbst ist die Liste. **Pfad zur Kennung eines Eintrags** und **Pfad zum Titel eines Eintrags** sind Pflicht; Adresse und Text eines Eintrags sind optional.
+- **Lesen einer langen Liste**: über die Adresse der nächsten Seite in der Antwort, über eine Seitenzahl oder über einen Offset in der Adresse. Der Konnektor hört immer bei einer Seite auf, die nichts Neues bringt, und nach 500 Seiten; nennt die Antwort die Anzahl aller Einträge nicht, auch bei einer leeren oder kürzeren Seite.
+- **Nur Geändertes lesen (optional)**: Mit einem Parameter fragt jeder Lauf nur nach dem seit dem letzten Lauf Geänderten. Ein solcher Lauf zieht nichts zurück; das tut ein vollständiger Lauf, mindestens alle so vielen Tage oder mit **Jetzt vollständig abgleichen**.
+- **Weitere Werte, je Zeile als Name = Pfad**, etwa `owner = contact.name`. Sie erscheinen als Tabelle auf jeder Seite und stehen in der Zuordnung der Felder zur Wahl.
+
+### Aus einer API-Beschreibung (OpenAPI) {#connectors-openapi}
+
+Die Vorlage *OpenAPI* ist eine JSON-Quelle, deren Einstellungen aus einer API-Beschreibung nach OpenAPI 3 oder Swagger 2.0 (JSON oder YAML) übernommen werden.
+
+1. Die **Adresse der Beschreibung** eintragen und **Listen anzeigen** wählen.
+2. Eine der angebotenen Listen wählen. Sie füllt Adresse, Pfade, Blättern und weitere Werte vor; Operationen, die sich nicht eignen, werden mit Begründung aufgeführt.
+3. Die übernommenen Einstellungen prüfen, bei Bedarf anpassen und speichern.
+
+Der Konnektor liest danach die API selbst, nicht mehr die Beschreibung. Alles Weitere gilt wie bei einer JSON-Quelle.
+
+### Ein Ordner eines Git-Repositorys {#connectors-git}
+
+Die Vorlage *Git* spiegelt einen Ordner oder eine Datei eines Repositorys als Baum von Seiten.
+
+- **Adresse des Ordners oder der Datei**: so, wie der Host sie im Browser zeigt, mit Branch, Tag oder Commit, etwa `https://github.com/owner/repository/tree/main/docs`. Einem Branch wird gefolgt, ein Commit bleibt fest. Gelesen werden GitHub, GitLab, Bitbucket, Gitea und Forgejo, auch auf eigenen Servern.
+- Jede Markdown-Datei wird eine Seite unter der Seite ihres Ordners; `README.md`, `index.md` oder `_index.md` ist der Text der Ordnerseite. Links zwischen den Dateien führen zu ihren Seiten, Bilder werden angehängt.
+- Eine Seite wird nur neu geschrieben, wenn sich ihre Datei ändert; hat sich der Commit seit dem letzten Lauf nicht geändert, liest der Lauf nichts weiter. Hier bearbeiteter Text bleibt bis zur nächsten Änderung der Datei und steht danach in der Versionsgeschichte.
+- Ohne Token werden nur öffentliche Repositories gelesen; ein Token erhöht zudem das Anfragelimit des Hosts. Die Vorlage gleicht stündlich ab.
+
+### Markierungen eines Lesedienstes importieren {#connectors-highlights}
+
+Die Vorlage *Readwise* liest die Markierungen eines Kontos über die Export-API des Dienstes; die Wirkung für Leserinnen und Leser beschreibt der Abschnitt *Markierungen importieren*.
+
+- **Adresse des Dienstes**: die Adresse, unter der die Export-API antwortet; Vorgabe `https://readwise.io`.
+- Das Token des Kontos setzt der Betrieb in der Variable, die die Seite des Konnektors nennt. Ohne Token liest der Konnektor nichts.
+- **Vollständiger Lauf alle … Tage**: Ein gewöhnlicher Lauf liest nur Geändertes und bemerkt nicht, wenn ein Buch beim Dienst entfernt wurde; ein vollständiger Lauf kennzeichnet es als zurückgezogen. **Jetzt vollständig abgleichen** startet einen sofort.
+
+### Import aus Atlassian Cloud {#connectors-atlassian}
+
+Die Vorlage *Atlassian Cloud* übernimmt Bereiche und Projekte einer Atlassian-Cloud-Site wie der Import und hält sie aktuell. Sie hat keinen eigenen Raum, Typ oder Feldzuordnung: Jeder Bereich und jedes Projekt wird ein Raum mit demselben Schlüssel.
+
+- **Adresse der Site**, **Zu übernehmende Bereiche (Schlüssel)** und **Zu übernehmende Projekte (Schlüssel)**, durch Komma getrennt.
+- Konten werden von Hand zugeordnet, je Zeile Konto-ID und lokaler Benutzername, weil die Quelle E-Mail-Adressen verbirgt. Ein nicht zugeordnetes Konto wird ein Platzhalter, sodass eine Einschränkung nie mehr Personen zulässt als in der Quelle.
+- Gruppen werden je Zeile einer lokalen Gruppe (`@name`) zugeordnet; Rollen in jedem übernommenen Raum je Zeile als `Benutzername=Rolle` oder `@Gruppe=Rolle` vergeben (viewer, editor, space-admin). Ein Lauf ergänzt Rollen nur, er senkt oder entzieht nie eine.
+- Zugangsdaten: der Betrieb setzt `OT_CONNECTOR_<KENNUNG>_EMAIL` auf die E-Mail-Adresse eines Kontos und `OT_CONNECTOR_<KENNUNG>_TOKEN` auf dessen API-Token.
+- Solange der Konnektor abgleicht, liest man die übernommenen Einträge nur, da jeder Lauf Änderungen überschreiben würde. **Umstellen** beendet den Abgleich: Die Einträge werden gewöhnliche Einträge, und der Zeitplan wird ausgeschaltet. Ein späterer Lauf würde sie wieder übernehmen.
 
 ## Tastenkürzel
 
