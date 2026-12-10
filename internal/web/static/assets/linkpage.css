@@ -1,0 +1,19 @@
+/* The page of a link to an album folder (ADR-0295). */
+.share-page { margin: 0; background: var(--bg, #f4f5f7); color: var(--text, #1b1f24); }
+#share { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.share-head h1 { margin: 0 0 .25rem; font-size: 1.6rem; overflow-wrap: anywhere; }
+.share-grid { list-style: none; margin: 1.25rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .6rem; }
+.share-tile { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--border, #d8dce2); cursor: zoom-in; }
+.share-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.share-tile:focus-visible { outline: 3px solid var(--accent, #3b82f6); outline-offset: 2px; }
+.share-video { position: absolute; left: .4rem; bottom: .4rem; padding: .1rem .45rem; border-radius: 4px; background: rgba(0, 0, 0, .65); color: #fff; font-size: .8rem; }
+.share-password { max-width: 26rem; margin-top: 1.5rem; display: flex; flex-direction: column; gap: .6rem; }
+dialog.share-viewer { width: min(1400px, 98vw); max-height: 98vh; padding: 0; border: 0; border-radius: 8px; background: #111; color: #fff; }
+dialog.share-viewer::backdrop { background: rgba(0, 0, 0, .8); }
+.share-viewer-bar { display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem; }
+.share-viewer-bar .share-pos { margin-right: auto; }
+.share-viewer-bar a { color: #fff; }
+.share-viewer-stage { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: 0 .5rem .75rem; }
+.share-viewer-stage img { max-width: 100%; max-height: 82vh; object-fit: contain; }
+.share-nav { flex: none; width: 2.5rem; height: 3.5rem; border: 0; border-radius: 6px; background: rgba(255, 255, 255, .12); color: #fff; font-size: 1.6rem; cursor: pointer; }
+.share-nav:disabled { opacity: .25; cursor: default; }

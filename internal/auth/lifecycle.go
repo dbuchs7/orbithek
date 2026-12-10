@@ -76,6 +76,13 @@ func (a *Accounts) forget(u *user) {
 			delete(a.feeds, h)
 		}
 	}
+	// A deleted account's album links end with it (ADR-0295).
+	for lid, l := range a.links {
+		if l.Owner == id {
+			delete(a.linkHashes, l.hash)
+			delete(a.links, lid)
+		}
+	}
 	s := a.oauth()
 	for k, g := range s.grants {
 		if g.User == id {

@@ -126,6 +126,10 @@ type Accounts struct {
 	sessions map[string]*session // by secret hash
 	external map[string]UserID   // issuer + "\x00" + subject -> user (ADR-0030)
 	feeds    map[string]feedRef  // calendar feeds by secret hash (ADR-0168)
+	// links are the album links by ID, linkHashes their IDs by secret
+	// hash (ADR-0295).
+	links      map[string]*albumLink
+	linkHashes map[string]string
 	// deleted are the IDs of deleted accounts, kept so that what refers
 	// to them can say so (ADR-0262).
 	deleted  map[UserID]bool
@@ -214,6 +218,7 @@ func New(records [][]byte, j Journal, opts ...Option) (*Accounts, error) {
 		tokens: map[string]*token{}, tokenIDs: map[string]*token{}, sessions: map[string]*session{},
 		external: map[string]UserID{}, requests: map[string]*request{}, resets: map[UserID]*reset{},
 		feeds: map[string]feedRef{}, deleted: map[UserID]bool{},
+		links: map[string]*albumLink{}, linkHashes: map[string]string{},
 	}
 	for _, o := range opts {
 		o(a)
@@ -274,6 +279,9 @@ type event struct {
 	// Folder is the album folder of a FolderHiddenSet, On whether it is
 	// now hidden (ADR-0297).
 	Folder string `json:"folder,omitempty"`
+	// Link is the album link of an AlbumLinkCreated, AlbumLinkRevoked or
+	// AlbumLinkOpened (ADR-0295).
+	Link *linkRecord `json:"link,omitempty"`
 	// Room is the space of a DailyRoomSet, empty to clear it (ADR-0205).
 	Room string `json:"room,omitempty"`
 	// DisplayName is the name of a DisplayNameSet, empty to clear it
@@ -326,6 +334,12 @@ const (
 	// timeline, memories, map and people, or shows it there again
 	// (ADR-0292).
 	pictureHiddenSet = "PictureHiddenSet"
+	// albumLinkCreated records a link that shows an album folder or
+	// collection to whoever holds it, albumLinkRevoked its end before its
+	// time, albumLinkOpened the day it was last opened (ADR-0295).
+	albumLinkCreated = "AlbumLinkCreated"
+	albumLinkRevoked = "AlbumLinkRevoked"
+	albumLinkOpened  = "AlbumLinkOpened"
 	// folderHiddenSet hides an album folder, with what lies below it,
 	// from a user's timeline, memories, map, places and people, or shows
 	// it there again (ADR-0297).
@@ -423,6 +437,8 @@ func (a *Accounts) apply(e event) error {
 		return a.applyPictureHidden(e)
 	case folderHiddenSet:
 		return a.applyFolderHidden(e)
+	case albumLinkCreated, albumLinkRevoked, albumLinkOpened:
+		return a.applyAlbumLink(e)
 	case accountSuspended, accountReactivated, accountDeleted:
 		return a.applyLifecycle(e)
 	case digestSent:

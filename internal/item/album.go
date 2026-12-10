@@ -235,3 +235,20 @@ func (x *Session) InFolders(id ID, folders map[ID]bool) bool {
 	}
 	return false
 }
+
+// Subtree returns an item and all its descendants, as they are trashed
+// together: the album's links to any of them end with them (ADR-0295).
+func (s *Store) Subtree(root ID) []ID { return s.subtree(root) }
+
+// FileProtected reports whether a file of an item the principal may read
+// is protected by a Secret (ADR-0160), whether or not the principal reads
+// it: what a link shows people without an account never holds a protected
+// picture (ADR-0295).
+func (x *Session) FileProtected(id, file ID) bool {
+	it, err := x.readable(id)
+	if err != nil {
+		return true
+	}
+	_, ok := it.fileSecret(file)
+	return ok
+}

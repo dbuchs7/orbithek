@@ -106,6 +106,13 @@ var publicAPI = map[string]bool{
 	// account (ADR-0174), bound by its state cookie as the engine's is.
 	"/api/calendar-accounts/google/callback": true,
 	"/api/album/google/callback":             true, // back from signing in at Google for an import (ADR-0177)
+	// What a link to an album folder shows to whoever holds its secret
+	// (ADR-0295): read-only, pictures alone, nothing unless
+	// OT_ALBUM_LINKS=on.
+	"/api/public/album/{secret}":                  true,
+	"/api/public/album/{secret}/unlock":           true,
+	"/api/public/album/{secret}/{file}/thumbnail": true,
+	"/api/public/album/{secret}/{file}/original":  true,
 }
 
 func TestEveryAPIRouteButLoginNeedsAPrincipal(t *testing.T) {

@@ -2819,6 +2819,40 @@ function webSource() {
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.waitForSelector("#album .album-folder:has-text('Edits')");
 
+    step("album link: who may edit a folder shows it by a link; whoever holds the address sees its pictures without signing in, until the link is ended (ADR-0295)");
+    await page.click("#album .album-folder:has-text('Edits')");
+    await page.waitForSelector("#album-links");
+    await page.click("#album-links");
+    await page.waitForSelector("dialog.album-links-dialog[open] #album-links-none");
+    await page.fill("#album-link-name", "Shown to guests");
+    await page.click("#album-link-make");
+    await page.waitForSelector("#album-link-address");
+    const linkURL = await page.inputValue("#album-link-address");
+    check(/\/s\/otalb_[A-Za-z0-9_-]{40,}$/.test(linkURL), "the link's address carries its secret: " + linkURL.replace(/otalb_.*/, "otalb_…"));
+    await page.waitForSelector("#album-link-list li.album-link");
+    // A browser nobody is signed in with.
+    const linkGuests = await browser.newContext();
+    const linkGuest = await linkGuests.newPage();
+    await linkGuest.goto(base + new URL(linkURL).pathname);
+    await linkGuest.waitForSelector("#share-grid .share-tile img");
+    check((await linkGuest.textContent("#share-name")) === "Shown to guests", "the page is headed as the link is named");
+    check(await linkGuest.locator("#share-grid .share-tile").count() === 2, "the page shows the folder's pictures");
+    const linkGuestText = await linkGuest.textContent("body");
+    check(!linkGuestText.includes("sunset") && !linkGuestText.includes("Edits"), "the page names neither the pictures nor the folder");
+    await linkGuest.click("#share-grid .share-tile >> nth=0");
+    await linkGuest.waitForSelector("dialog.share-viewer[open] img");
+    check(await linkGuest.isHidden("#share-original"), "a link without the files offers none");
+    await linkGuest.click("#share-viewer-close");
+    answer = true;
+    await page.click("#album-link-list .album-link-end");
+    await page.waitForSelector("#album-links-none");
+    check((await linkGuest.goto(base + new URL(linkURL).pathname)).status() === 404, "an ended link's address shows nothing");
+    await linkGuests.close();
+    await page.click("#album-links-close");
+    await page.waitForSelector("dialog.album-links-dialog", { state: "detached" });
+    await page.click("#album .album-trail button:has-text('All pictures')");
+    await page.waitForSelector("#album .album-folder:has-text('Edits')");
+
     step("album presentation: a folder's pictures are slides by name, with speaker's notes, a presentation window, laser pointer, zoom and stepping (ADR-0176)");
     // A picture of 160 by 90 pixels, so the slides have a size to fit.
     const slidePng = await page.evaluate(async () => {

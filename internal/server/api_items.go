@@ -106,6 +106,7 @@ func itemRoutes(d Deps) []Route {
 	routes = append(routes, faceRoutes(h)...)
 	routes = append(routes, originalRoutes(h)...)
 	routes = append(routes, photoRoutes(h)...)
+	routes = append(routes, albumLinkRoutes(h)...)
 	routes = append(routes, duplicateRoutes(h)...)
 	routes = append(routes, retentionRoutes(h)...)
 	routes = append(routes, trashRetentionRoutes(h)...)
@@ -1814,14 +1815,23 @@ func (h itemHandlers) restrict(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h itemHandlers) trash(w http.ResponseWriter, r *http.Request) {
+	var gone []item.ID
 	h.change(w, r, func(x *item.Session, s *item.Store, it item.Item) error {
 		// A folder of a file share goes when the share is removed or its
 		// directory is gone (ADR-0197).
 		if sh, ok := shareTree(s, h.d.DB.Site, it.ID); ok {
 			return treeRefusal(sh)
 		}
-		return x.Trash(it.ID)
+		below := s.Subtree(it.ID)
+		if err := x.Trash(it.ID); err != nil {
+			return err
+		}
+		gone = below
+		return nil
 	})
+	// The links to a folder end with it, and to what went with it
+	// (ADR-0295).
+	h.endLinksTo(r, gone)
 }
 
 func (h itemHandlers) restore(w http.ResponseWriter, r *http.Request) {
