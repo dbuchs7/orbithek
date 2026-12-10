@@ -328,6 +328,7 @@ Solange die Seite offen ist, erscheinen neue Nachrichten von selbst.
 Ungelesene Nachrichten werden für Sie allein gezählt und bleiben auch nach dem Neuladen und auf anderen Geräten erhalten: die Liste nennt bei jeder Unterhaltung, wie viele Nachrichten Sie noch nicht gelesen haben, die Kachel **Unterhaltungen** auf der Startseite, wie viele Nachrichten neu sind, und der Modulwechsler, wie viele Unterhaltungen ungelesene Nachrichten enthalten.
 Eine geöffnete Unterhaltung gilt als gelesen, solange die Seite sichtbar ist, auch wenn dabei neue Nachrichten eintreffen; **Als ungelesen markieren** über den Nachrichten macht die neueste Nachricht einer anderen Person wieder ungelesen und kehrt zur Liste zurück, und **Gelesen** oder **Ungelesen** neben einer Unterhaltung in der Liste markiert sie, ohne sie zu öffnen.
 Jede neue Nachricht erscheint zudem sofort unter der Glocke, mit dem Namen der Person, die geschrieben hat, und führt zur Unterhaltung; ist sie dort gelesen, zählt sie unter der Glocke nicht mehr als ungelesen.
+Die Suche oben findet auch die Nachrichten Ihrer Unterhaltungen, für Sie allein, und führt zur gefundenen Nachricht in ihrer Unterhaltung, wie unter *Suche* beschrieben.
 
 Inhaber der Systemrolle **Einsicht** finden **Einsicht** im Modulwechsler.
 Dort lesen sie eine Unterhaltung, an der sie nicht beteiligt sind, nur mit Begründung, die bei jeder Suche und jeder Einsicht im Ereignisprotokoll und im Audit-Trail festgehalten wird; die Beteiligten werden nicht benachrichtigt.
@@ -343,6 +344,7 @@ Mehrere Personen können einen Text gleichzeitig bearbeiten. Jeder Block, an dem
 
 Man gibt Wörter aus Titel, Text oder Kommentar oder einen Schlüssel wie `PLAT-12` in das Suchfeld ein. Während der Eingabe erscheinen Vorschläge; **Enter** zeigt alle Treffer, geordnet nach Relevanz (ein bis fünf Sterne). Die Suche findet nur, was man lesen darf.
 Gross- und Kleinschreibung und Akzente spielen keine Rolle: `zurich` findet *Zürich*, `cafe` findet *Café*, und `strasse` findet auch die Schreibweise mit Eszett.
+Die Suche findet auch die Nachrichten der eigenen Direktnachrichten, und nur die eigenen: in den Vorschlägen stehen sie unter **Unterhaltungen**, in den Treffern als *Unterhaltung mit …* mit dem Tag; wählt man einen, öffnet sich die Unterhaltung an diesem Tag, die gefundene Nachricht hervorgehoben.
 
 Ein Wort eines Benutzernamens findet auch die Einträge, die diese Person erstellt oder geändert hat: nur Benutzernamen, nie E-Mail-Adressen oder Anzeigenamen.
 Unter **Personen** nennen die Vorschläge die Personen, die Einträge erstellt oder geändert haben, die man lesen darf, mit deren Anzahl; wählt man eine, erscheint als Abfrage, was diese Person erstellt oder geändert hat, das zuletzt Geänderte zuerst (`contributor = "…"`).

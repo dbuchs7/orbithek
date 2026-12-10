@@ -54,6 +54,7 @@ export default {
   "login.with": "Sign in with {name}",
 
   "search.inComment": "In a comment: {text}",
+  "search.inMessage": "In a message: {text}",
   "search.none": "Nothing found among the items you may read.",
   "search.stars": "{n} of 5 stars",
   "search.starsHint": "Relevance {n} of 5: 5 the key or the whole title, 4 every term in the title, 3 some in the title or the words as typed in the text, 2 every term in one paragraph, 1 the terms spread over the page",
@@ -64,6 +65,7 @@ export default {
   "search.peopleGroup": "People",
   "search.personItems": {"one": "made or changed {n} item", "other": "made or changed {n} items"},
   "search.itemsGroup": "Items",
+  "search.conversationsGroup": "Conversations",
   "search.labels": "Labels:",
   "search.matched": "Found:",
   "search.missing": "Not found:",
@@ -3511,6 +3513,7 @@ export default {
   "palette.results": "Results",
   "palette.hint": "↑ ↓ to choose, Enter to open, Esc to close",
   "palette.items": "Items",
+  "palette.conversations": "Conversations",
   "palette.recent": "Recently opened",
   "palette.commands": "Commands",
   "palette.none": "Nothing found.",

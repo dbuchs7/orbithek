@@ -328,6 +328,7 @@ While the page is open, new messages appear on their own.
 Unread messages are counted for you alone and stay so after a reload and on other devices: the list names for each conversation how many messages you have not read, the tile **Conversations** on the start page how many messages are new, and the module switcher how many conversations hold unread messages.
 An open conversation counts as read while the page is in view, also when new messages arrive; **Mark as unread** above the messages makes the newest message by someone else unread again and returns to the list, and **Read** or **Unread** beside a conversation in the list marks it without opening it.
 Every new message also appears in the bell at once, naming who wrote it, and leads to the conversation; once read there, it no longer counts as unread in the bell.
+The search at the top finds the messages of your conversations as well, for you alone, and leads to the message found in its conversation, as described under *Search*.
 
 Holders of the system role **inspection** find **Inspection** in the module switcher.
 There they read a conversation they take no part in only with a reason, which is kept with every search and every reading in the event log and the audit trail; the people in the conversation are not told.
@@ -343,6 +344,7 @@ Several people can edit a text at once. Each block someone is working on is lock
 
 Type words of a title, a text or a comment, or a key such as `PLAT-12`, into the search field. Suggestions appear while you type; **Enter** shows all results, ordered by relevance (one to five stars). The search finds only what you may read.
 Upper and lower case and accents do not matter: `zurich` finds *Zürich*, `cafe` finds *Café*, and `strasse` finds *Straße*.
+The search also finds the messages of your own direct messages, and only yours: in the suggestions they stand under **Conversations**, in the results as *Conversation with …* with the day; choosing one opens the conversation on that day with the message found marked.
 
 A word of a username finds the items that person created or changed, too: usernames only, never mail addresses or display names.
 Under **People**, the suggestions name the people who created or changed items you may read, with how many; choosing one lists what that person created or changed, the last changed first, as a query (`contributor = "…"`).

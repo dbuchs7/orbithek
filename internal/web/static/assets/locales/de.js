@@ -52,6 +52,7 @@ export default {
   "login.with": "Anmelden mit {name}",
 
   "search.inComment": "In einem Kommentar: {text}",
+  "search.inMessage": "In einer Nachricht: {text}",
   "search.none": "Unter den Einträgen, die Sie lesen dürfen, wurde nichts gefunden.",
   "search.stars": "{n} von 5 Sternen",
   "search.starsHint": "Relevanz {n} von 5: 5 Schlüssel oder ganzer Titel, 4 alle Begriffe im Titel, 3 einige im Titel oder die Wörter wie eingegeben im Text, 2 alle Begriffe in einem Absatz, 1 die Begriffe über die Seite verteilt",
@@ -62,6 +63,7 @@ export default {
   "search.peopleGroup": "Personen",
   "search.personItems": {"one": "{n} Eintrag erstellt oder geändert", "other": "{n} Einträge erstellt oder geändert"},
   "search.itemsGroup": "Einträge",
+  "search.conversationsGroup": "Unterhaltungen",
   "search.labels": "Labels:",
   "search.matched": "Gefunden:",
   "search.missing": "Nicht gefunden:",
@@ -3509,6 +3511,7 @@ export default {
   "palette.results": "Ergebnisse",
   "palette.hint": "↑ ↓ zum Wählen, Enter zum Öffnen, Esc zum Schliessen",
   "palette.items": "Einträge",
+  "palette.conversations": "Unterhaltungen",
   "palette.recent": "Zuletzt geöffnet",
   "palette.commands": "Befehle",
   "palette.none": "Nichts gefunden.",

@@ -59,7 +59,7 @@ import { typeEditor, roomTypesCard } from "./typeeditor.js";
 import { usableIn, valueText } from "./typeparts.js";
 import { dailyView, installDailyKeys } from "./daily.js";
 import { conversationsView } from "./conversations.js";
-import { countText, notificationConversation } from "./conversationparts.js";
+import { countText, hitConversation, notificationConversation } from "./conversationparts.js";
 import { conversationRetentionCard, inspectionView } from "./conversationadmin.js";
 import { installPalette, rememberItem } from "./palette.js";
 import { besidePane, installBeside, openBeside } from "./beside.js";
@@ -1527,6 +1527,11 @@ function searchSuggestions(form) {
       // choosing one lists what they made or changed (ADR-0263,
       // ADR-0291).
       const shownPeople = (people || []).slice(0, 4);
+      // A message found leads into its conversation, named by the others
+      // in it (ADR-0305).
+      const talks = hits.map((hit) => [hit, hitConversation(hit, { gone: t("conv.gone"), alone: t("conv.alone") })]);
+      const shownTalks = talks.filter(([, talk]) => talk);
+      const shownHits = talks.filter(([, talk]) => !talk).map(([hit]) => hit);
       list.replaceChildren(
         ...(shownLabels.length ? [group(t("search.labelsGroup")), ...shownLabels.map((l) =>
           option("#/label/" + encodeURIComponent(l.label), { "data-label": l.label },
@@ -1534,10 +1539,15 @@ function searchSuggestions(form) {
         ...(shownPeople.length ? [group(t("search.peopleGroup")), ...shownPeople.map((p) =>
           option(contributorQuery(p.username), { "data-person": p.username },
             h("span", { class: "suggest-person", text: p.username }), h("span", { class: "muted", text: t("search.personItems", { n: p.count }) })))] : []),
-        ...(hits.length ? [group(t("search.itemsGroup")), ...hits.map((hit) =>
+        ...(shownHits.length ? [group(t("search.itemsGroup")), ...shownHits.map((hit) =>
           option("#/item/" + encodeURIComponent(hit.item.key), { "data-item": hit.item.key },
             h("span", { class: "suggest-item" }, h("span", { class: "suggest-key", text: hit.item.key }), " ", h("span", { text: hit.item.title })),
-            h("span", { class: "muted", text: hit.item.type })))] : []));
+            h("span", { class: "muted", text: hit.item.type })))] : []),
+        ...(shownTalks.length ? [group(t("search.conversationsGroup")), ...shownTalks.map(([hit, talk]) =>
+          option(talk.href, { "data-conversation": hit.conversation.id },
+            h("span", { class: "suggest-item suggest-conversation" }, h("span", { text: t("notif.conversationWith", { names: talk.name }) }),
+              hit.snippet ? [" ", h("span", { class: "muted", text: hit.snippet })] : null),
+            h("span", { class: "muted", text: talk.day ? day(talk.day) : "" })))] : []));
       list.hidden = !(shownLabels.length || shownPeople.length || hits.length);
       active = -1;
       input.setAttribute("aria-expanded", String(!list.hidden));
@@ -2512,6 +2522,18 @@ async function searchView(q) {
   const addHits = (page) => {
     for (const hit of page.hits) {
       const it = hit.item;
+      // A message found leads into its conversation, named by the others
+      // in it and its day, never to the item of the hidden room
+      // (ADR-0305).
+      const talk = hitConversation(hit, { gone: t("conv.gone"), alone: t("conv.alone") });
+      if (talk) {
+        list.append(h("li", { class: "hit-conversation", "data-conversation": hit.conversation.id },
+          hit.stars ? stars(hit.stars) : null,
+          link(talk.href, t("notif.conversationWith", { names: talk.name }), "hit-conversation-link"),
+          " ", h("span", { class: "muted", text: [t("nav.conversations"), talk.day ? day(talk.day) : ""].filter(Boolean).join(" · ") }),
+          hit.snippet ? h("p", { class: "snippet", text: hit.comment ? t("search.inMessage", { text: hit.snippet }) : hit.snippet }) : null));
+        continue;
+      }
       list.append(h("li", {},
         hit.stars ? stars(hit.stars) : null,
         link("#/item/" + encodeURIComponent(it.key), it.key), " ", h("strong", { text: it.title }),

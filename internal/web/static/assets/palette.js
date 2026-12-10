@@ -13,6 +13,7 @@
 import { get } from "./api.js";
 import { h } from "./dom.js";
 import { showDialog } from "./dialogs.js";
+import { hitConversation } from "./conversationparts.js";
 import { t } from "./i18n.js";
 import { opens, rank, remember } from "./paletteparts.js";
 
@@ -106,7 +107,10 @@ export function openPalette(commands) {
     const recent = rank(typed, recentItems(), (e) => `${e.title} ${e.key}`).slice(0, typed ? 4 : 6);
     const cmds = rank(typed, commands, (c) => `${c.name} ${c.hint || ""}`).slice(0, typed ? 8 : 12);
     const seen = new Set(recent.map((e) => e.key));
-    const items = found.filter((it) => !seen.has(it.key));
+    // A message found leads into its conversation
+    // (ADR-0305).
+    const talks = found.filter((x) => x.talk);
+    const items = found.filter((x) => !x.talk).map((x) => x.item).filter((it) => !seen.has(it.key));
     options = [];
     let n = 0;
     const option = (run, kind, ...children) => {
@@ -122,6 +126,8 @@ export function openPalette(commands) {
     list.replaceChildren(
       ...group("items", t("palette.items"), items.map((it) => option(go(it.key), "item",
         h("span", { class: "palette-name", text: it.title || it.key }), h("span", { class: "palette-meta muted", text: `${it.key} · ${it.type}` })))),
+      ...group("conversations", t("palette.conversations"), talks.map(({ talk }) => option(() => { location.hash = talk.href; }, "conversation",
+        h("span", { class: "palette-name", text: t("notif.conversationWith", { names: talk.name }) }), h("span", { class: "palette-meta muted", text: talk.snippet })))),
       ...group("recent", t("palette.recent"), recent.map((e) => option(go(e.key), "recent",
         h("span", { class: "palette-name", text: e.title || e.key }), h("span", { class: "palette-meta muted", text: e.key })))),
       ...group("commands", t("palette.commands"), cmds.map((c) => option(c.run, "command",
@@ -142,7 +148,10 @@ export function openPalette(commands) {
       const mine = ++asked;
       const res = await get("/api/search?limit=8&q=" + encodeURIComponent(typed)).catch(() => ({ hits: [] }));
       if (mine !== asked || !open) return;
-      found = (res.hits || []).map((x) => x.item);
+      found = (res.hits || []).map((x) => {
+        const talk = hitConversation(x, { gone: t("conv.gone"), alone: t("conv.alone") });
+        return { item: x.item, talk: talk && { ...talk, snippet: x.snippet || "" } };
+      });
       draw();
     }, 150);
   };
