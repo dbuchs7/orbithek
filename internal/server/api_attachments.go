@@ -488,7 +488,7 @@ type collectionRuleJSON struct {
 	// Items: the labels of a picture's item count as its own.
 	Items bool `json:"items"`
 	// Towns are the keys of towns a picture must have been taken in, one
-	// of them (ADR-draft-places-in-the-readers-language).
+	// of them (ADR-0300).
 	Towns []string `json:"towns,omitempty"`
 }
 

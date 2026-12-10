@@ -30,7 +30,7 @@ const (
 	// a folder, so a type defined earlier needs nothing.
 	fieldFolder = "folder"
 	// fieldTowns are the towns a collection gathers the pictures of, by
-	// their keys (ADR-draft-places-in-the-readers-language). The type
+	// their keys (ADR-0300). The type
 	// gains the field when a collection first names a town.
 	fieldTowns = "towns"
 
@@ -59,7 +59,7 @@ func folderField() FieldDef {
 
 // townsField is the field a collection's type gains, as its next
 // version, when a collection first names a town
-// (ADR-draft-places-in-the-readers-language).
+// (ADR-0300).
 func townsField() FieldDef {
 	return FieldDef{Name: fieldTowns, Kind: KindText}
 }
@@ -108,7 +108,7 @@ type CollectionRule struct {
 	Items bool
 	// Towns are the keys of the towns, as the gazetteer names them
 	// (ADR-0293), a picture must have been taken in, one of them; none
-	// asks nothing of the place (ADR-draft-places-in-the-readers-language).
+	// asks nothing of the place (ADR-0300).
 	Towns []string
 }
 
@@ -363,7 +363,7 @@ func (x *Session) SetCollectionRule(id ID, rule CollectionRule) error {
 		}
 	}
 	// The towns, written where they changed; none clears them
-	// (ADR-draft-places-in-the-readers-language).
+	// (ADR-0300).
 	nowTowns, _ := now[fieldTowns].(string)
 	wantTowns, _ := want[fieldTowns].(string)
 	if nowTowns == wantTowns {

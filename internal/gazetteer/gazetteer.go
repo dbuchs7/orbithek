@@ -50,7 +50,7 @@ type Town struct {
 	Country string `json:"country"`
 	Key     string `json:"key"`
 	// RegionKey names the town's region, "CH/BE", by which the album
-	// narrows to a region (ADR-draft-places-in-the-readers-language).
+	// narrows to a region (ADR-0300).
 	RegionKey string `json:"regionKey"`
 	// names and regionNames are the names of the town and its region in
 	// the languages of Languages, where they differ from the list's own.
@@ -58,7 +58,7 @@ type Town struct {
 }
 
 // Languages are the languages the list names larger towns and regions in
-// besides its own names (ADR-draft-places-in-the-readers-language).
+// besides its own names (ADR-0300).
 var Languages = []string{"de", "en", "fr", "it"}
 
 // In is the town named in a language of Languages: its own names where

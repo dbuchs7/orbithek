@@ -186,7 +186,7 @@ func TestTheNoticeNamesTheEmbeddedListsDate(t *testing.T) {
 // in a language of Languages, their own names where the list holds none,
 // and every name is offered to the search; ReadNames takes the preferred
 // name of a language, else the first that is neither colloquial nor
-// historic (ADR-draft-places-in-the-readers-language).
+// historic (ADR-0300).
 func TestTownsAreNamedInTheReadersLanguage(t *testing.T) {
 	cities := strings.Join([]string{
 		strings.Join([]string{"2661552", "Bern", "", "", "46.94809", "7.44744", "P", "PPLC", "CH", "", "BE", "", "", "", "121631", "", "", "", ""}, "\t"),

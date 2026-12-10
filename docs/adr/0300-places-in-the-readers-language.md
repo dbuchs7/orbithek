@@ -1,4 +1,4 @@
-# ADR-DRAFT: Places in the reader's language, by region, in collections, with the list's date
+# ADR-0300: Places in the reader's language, by region, in collections, with the list's date
 
 - **Status:** Proposed
 - **Implementation:** Partial

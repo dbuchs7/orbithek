@@ -363,7 +363,7 @@ type albumFilter struct {
 	// town is the key of the town the pictures were taken in, as the
 	// gazetteer names their place (ADR-0293), "" for any; region the key
 	// of their region, "CH/BE", and lang the language towns are named in
-	// (ADR-draft-places-in-the-readers-language).
+	// (ADR-0300).
 	town, region, lang string
 	// collection is the collection inRule is of, "" for none.
 	collection item.ID
@@ -587,7 +587,7 @@ func townOf(p *item.Photo) gazetteer.Town {
 
 // townText is the town and region of a photo in every language the list
 // names them in, searched with the album's words
-// (ADR-draft-places-in-the-readers-language).
+// (ADR-0300).
 func townText(p *item.Photo) string {
 	t := townOf(p)
 	if t.Key == "" {

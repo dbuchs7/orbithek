@@ -52,7 +52,7 @@ func FromGeoNames(cities, admin1 io.Reader) (List, error) {
 		pop, _ := strconv.ParseUint(f[14], 10, 32) // unknown counts as none
 		e := Entry{Name: name, Lat: int32(math.Round(lat * 1e5)), Lon: int32(math.Round(lon * 1e5)), Country: strings.ToUpper(f[8]), Region: f[10], Population: uint32(pop)}
 		// Larger towns and seats are named in more languages
-		// (ADR-draft-places-in-the-readers-language).
+		// (ADR-0300).
 		if pop >= namedPopulation || named[f[7]] {
 			e.id = f[0]
 		}

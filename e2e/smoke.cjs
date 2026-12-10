@@ -2573,7 +2573,7 @@ function webSource() {
     check((await page.textContent("#album-towns .album-towns-credit")).includes("GeoNames"), "the names are credited");
     check(/list of /.test(await page.textContent("#album-towns .album-towns-credit")), "the credit names the list's date");
     // The towns stand by region; a region shows all its towns' pictures
-    // (ADR-draft-places-in-the-readers-language).
+    // (ADR-0300).
     await page.click("#album-towns .album-region-open[data-region='CH/BE']");
     await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))");
     check((await page.textContent("#album-town-name")).startsWith("Canton of Bern · "), "a region's pictures are headed by its name");

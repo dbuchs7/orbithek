@@ -83,7 +83,7 @@ func TestPicturesAreGroupedByTheTownTheyWereTakenIn(t *testing.T) {
 // regions are named in the language asked, the search finds a town by a
 // name in any language, the album narrows to a region, the list tells
 // its date, and a collection gathers the pictures of the towns its rule
-// names, also without labels (ADR-draft-places-in-the-readers-language).
+// names, also without labels (ADR-0300).
 func TestTownsAreNamedInTheReadersLanguageAndGroupedByRegion(t *testing.T) {
 	w := newPhotoWorld(t)
 	w.put(t, "jetdeau.jpg", exifJPEG(t, "2024:05:01 13:22:10", 46.2044, 6.1432, 64))

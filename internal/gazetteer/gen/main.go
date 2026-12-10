@@ -7,7 +7,7 @@
 //	go run ./internal/gazetteer/gen -cities cities1000.txt -admin1 admin1CodesASCII.txt -alternate alternateNamesV2.txt -out internal/gazetteer/places.gz
 //
 // (alternateNamesV2.txt, from alternateNamesV2.zip, names larger towns and
-// regions in more languages, ADR-draft-places-in-the-readers-language),
+// regions in more languages, ADR-0300),
 // which refuses a list much smaller than the one it replaces. Every
 // release runs:
 //

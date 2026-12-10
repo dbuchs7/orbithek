@@ -241,7 +241,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   // (ADR-0293).
   const townsBox = h("div", { class: "album-towns", id: "album-towns" });
   // A region chosen in the view Places: its pictures, all its towns'
-  // (ADR-draft-places-in-the-readers-language).
+  // (ADR-0300).
   let region = null;
   // The folders one hid, shown again from the view Hidden
   // (ADR-0297).
@@ -843,7 +843,7 @@ export function albumBrowser({ pick, pickText } = {}) {
     const items = h("input", { type: "checkbox", id: id + "-items", checked: Boolean(rule?.items) });
     // The towns a picture must have been taken in, one of them, chosen
     // from the towns of the album; labels may then be left out
-    // (ADR-draft-places-in-the-readers-language).
+    // (ADR-0300).
     const towns = h("select", { id: id + "-towns", multiple: true, size: "4", "aria-label": t("album.ruleTowns"), title: t("album.ruleTownsTitle") });
     const kept = new Set(rule?.towns || []);
     const fillTowns = async () => {
@@ -1253,7 +1253,7 @@ export function albumBrowser({ pick, pickText } = {}) {
     if (view === "towns" && town) q.set("town", town.key);
     if (view === "towns" && region && !town) q.set("region", region.key);
     // Towns are named in the reader's language where the list knows it
-    // (ADR-draft-places-in-the-readers-language).
+    // (ADR-0300).
     if (PLACE_LANGS.includes(document.documentElement.lang)) q.set("lang", document.documentElement.lang);
     if (view === "memories") {
       const today = new Date();
@@ -1496,7 +1496,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       };
       // Under each country its regions, the regions with the most
       // pictures first; a region's name shows all its pictures
-      // (ADR-draft-places-in-the-readers-language).
+      // (ADR-0300).
       const regionsOf = (list) => {
         const by = new Map();
         for (const x of list) {

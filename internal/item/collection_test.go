@@ -234,7 +234,7 @@ func TestACollectionKeepsTheFolderOfItsNewPictures(t *testing.T) {
 // TestARuleNamesTowns: a rule names towns by their keys, with or without
 // labels; their keys are trimmed, sorted and kept once, a key that is no
 // key and too many towns are refused, and the towns are kept as the
-// collection's property (ADR-draft-places-in-the-readers-language).
+// collection's property (ADR-0300).
 func TestARuleNamesTowns(t *testing.T) {
 	r, err := CollectionRule{Towns: []string{" CH/GE/Geneva ", "CH/BE/Bern", "CH/GE/Geneva", ""}}.normal()
 	if err != nil || len(r.Towns) != 2 || r.Towns[0] != "CH/BE/Bern" {
