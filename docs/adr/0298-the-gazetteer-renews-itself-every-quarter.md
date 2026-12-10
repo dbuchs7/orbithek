@@ -1,10 +1,9 @@
 # ADR-0298: The list of places renews itself every quarter
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-12-10
-- **Deciders:** Requested on 2026-12-10 by a contributor who asked that the open questions of the album's records be settled; for ADR-0296 they chose that the workflow runs by itself and opens its pull request. Drafted for the maintainer's decision.
-
+- **Deciders:** Requested on 2026-12-10 by a contributor who asked that the open questions of the album's records be settled; for ADR-0296 they chose that the workflow runs by itself and opens its pull request. Drafted for the maintainer's decision. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then.
 ## Context and problem statement
 
 ADR-0296 checks the list of places at every release and renews it with the workflow *Gazetteer*, run by hand.

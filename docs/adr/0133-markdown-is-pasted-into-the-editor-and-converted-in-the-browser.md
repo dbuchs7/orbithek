@@ -1,9 +1,9 @@
 # ADR-0133: Markdown is pasted into the editor and converted in the browser
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (requested 2026-10-26: Markdown written or copied elsewhere — by an assistant, in a code editor, from a README — goes into a new or existing page as formatted, editable text); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (requested 2026-10-26: Markdown written or copied elsewhere — by an assistant, in a code editor, from a README — goes into a new or existing page as formatted, editable text); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** a numbered list starts at 1 in every run of numbered items, so its own start number and its numbering across a block between its items (a code block inside an item) are lost; keeping them needs a model change (a start number on an item, or nested lists, ADR-0032). Is the loss acceptable?
 - **Question checked:** 2026-10
 

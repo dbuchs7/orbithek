@@ -1,9 +1,9 @@
 # ADR-0231: Pictures and drawings turned by hand, and the orientation written into the files given out
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-16
-- **Deciders:** Project initiators (request of 2026-11-16 that photos and drawings in the album can be turned by 90°; asked where, how it is kept and what happens to a drawing, the requester chose the viewer and the bar of chosen pictures, the turn kept in the photo data and written into every file as it is given out, the stored file unchanged, and drawings turned like photos while the drawing editor shows a drawing as it was drawn)
+- **Deciders:** Project initiators (request of 2026-11-16 that photos and drawings in the album can be turned by 90°; asked where, how it is kept and what happens to a drawing, the requester chose the viewer and the bar of chosen pictures, the turn kept in the photo data and written into every file as it is given out, the stored file unchanged, and drawings turned like photos while the drawing editor shows a drawing as it was drawn). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether an entry of a file share (ADR-0197) should be turned, which needs the orientation its preview was made in; whether a new version of a picture or drawing should take over the turn of the version before; whether the album should also mirror pictures; whether a picture turned by hand should be compared with its unturned twin when duplicates are looked for (ADR-0196)
 - **Question checked:** 2026-11
 

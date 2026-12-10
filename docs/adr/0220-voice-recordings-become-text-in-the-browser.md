@@ -1,9 +1,9 @@
 # ADR-0220: Voice recordings become text in the browser, the recording kept only on request
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Not started
 - **Date:** 2026-11-12
-- **Deciders:** Project initiators. Request of 2026-11-12: voice recordings as content of pages and tasks, the transcript as the content and the recording as an optional source ("variant C"), everything processed locally, and the function available in **Today**, the daily note (ADR-0205). The rest are defaults proposed in this record, to be confirmed by the requester.
+- **Deciders:** Project initiators. Request of 2026-11-12: voice recordings as content of pages and tasks, the transcript as the content and the recording as an optional source ("variant C"), everything processed locally, and the function available in **Today**, the daily note (ADR-0205). The rest are defaults proposed in this record, to be confirmed by the requester. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** which Whisper model and size is the default, measured on phones and on Swiss German before it is built; whether browsers apply the worker's own content security policy, or the UI's policy must admit `'wasm-unsafe-eval'`; whether an installation-local speech service should later transcribe for devices too slow to do it themselves; whether paragraphs of a transcript should link to their time in the recording; whether recordings of several people (meetings) need a consent step; whether agents should be able to transcribe over MCP
 - **Question checked:** 2026-11
 

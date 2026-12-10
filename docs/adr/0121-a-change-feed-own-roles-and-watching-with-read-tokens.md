@@ -1,9 +1,9 @@
 # ADR-0121: A change feed, one's own roles, and watching with read tokens
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (requested for an external catalogue that copies service descriptions from pages, 2026-10-26); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (requested for an external catalogue that copies service descriptions from pages, 2026-10-26); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** an item watched by its own watch keeps producing anonymous entries after the caller lost the right to read it, until the caller ends the watch; is that timing signal acceptable, or should a watch end by itself when its item becomes unreadable (which apply cannot do without an event of its own)?
 - **Question checked:** 2026-10
 

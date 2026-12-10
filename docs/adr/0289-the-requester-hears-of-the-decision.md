@@ -1,9 +1,9 @@
 # ADR-0289: The requester hears of the decision about a request for a room
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-30
-- **Deciders:** Requested on 2026-11-30 by a contributor who asked that the requester be told when an administrator decides about their request for a room; drafted for the maintainer's decision.
+- **Deciders:** Requested on 2026-11-30 by a contributor who asked that the requester be told when an administrator decides about their request for a room; drafted for the maintainer's decision. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the digest's words, which speak of changes on what one watches, should name the kinds of notification it counts
 - **Question checked:** 2026-11
 

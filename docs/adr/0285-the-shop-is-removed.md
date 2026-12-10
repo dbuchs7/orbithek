@@ -1,9 +1,9 @@
 # ADR-0285: The shop is removed, and Atlas reads its texts from the pages again
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-30
-- **Deciders:** the maintainer, who asked for the shop in ADR-0251, decided on 2026-11-30 after reviewing it against the stories of product owner and product manager that the shop is not to be in Orbithek: the module, its types and its functions are removed, and Atlas reads the texts of its shop from the wiki's pages as before (atlas ADR-0491)
+- **Deciders:** the maintainer, who asked for the shop in ADR-0251, decided on 2026-11-30 after reviewing it against the stories of product owner and product manager that the shop is not to be in Orbithek: the module, its types and its functions are removed, and Atlas reads the texts of its shop from the wiki's pages as before (atlas ADR-0491). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the catalogues an Atlas installation holds as maintained in Orbithek should be handed back there by an administrator at once, and whether atlas should withdraw the person's resource `…/shop` and the mark `maintainedIn` (atlas ADR-0565), which no system uses once Orbithek no longer publishes; and whether a person's grant made for the shop, which reaches more at the engine than the tasks Orbithek still works, should be ended so that it is asked for again for the tasks alone
 - **Question checked:** 2026-11
 

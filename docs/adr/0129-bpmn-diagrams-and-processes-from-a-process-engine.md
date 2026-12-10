@@ -1,9 +1,9 @@
 # ADR-0129: BPMN diagrams in the text, and processes from a process engine with their operations
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (requested 2026-10-26: a viewer for BPMN processes built on bpmn.io, as the atlas project uses; BPMN files stored with a page and new ones drawn; processes of an atlas instance shown in their newest version; and their operations view switched on. The requester chose a credential held by the server, counts only in the operations view, and a narrow token scope on the atlas side); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (requested 2026-10-26: a viewer for BPMN processes built on bpmn.io, as the atlas project uses; BPMN files stored with a page and new ones drawn; processes of an atlas instance shown in their newest version; and their operations view switched on. The requester chose a credential held by the server, counts only in the operations view, and a narrow token scope on the atlas side); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** bpmn-js is under the bpmn.io license, the MIT terms plus the condition that the bpmn.io watermark stays visible and unchanged in every rendered diagram. This record assumes that condition is a preserved author attribution as AGPL-3.0 section 7(b) allows; does the maintainer accept that reading, or should it be checked by counsel?
 - **Question checked:** 2026-10
 

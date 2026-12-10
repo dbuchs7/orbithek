@@ -1,9 +1,9 @@
 # ADR-0219: Recording sound into an item's files
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-12
-- **Deciders:** Project initiators. Request of 2026-11-12: for now only recording sound, attached as a file of the page or task and played from it where possible; no transcription for the time being. The rest are defaults proposed with the implementation, to be confirmed by the requester.
+- **Deciders:** Project initiators. Request of 2026-11-12: for now only recording sound, attached as a file of the page or task and played from it where possible; no transcription for the time being. The rest are defaults proposed with the implementation, to be confirmed by the requester. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a recording should also be placed in the text as a block of its own, so that the daily view (ADR-0205), which shows no file list, plays it too; whether the longest recording should follow the installation's size of a file instead of a fixed 30 minutes; whether recordings should be transcribed later (ADR-0220)
 - **Question checked:** 2026-11
 

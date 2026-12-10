@@ -1,9 +1,9 @@
 # ADR-0144: Forms and decisions from a process engine in the text
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (requested 2026-10-26: forms and decisions of an atlas instance embedded in a page, as its processes are since ADR-0129); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (requested 2026-10-26: forms and decisions of an atlas instance embedded in a page, as its processes are since ADR-0129); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** dmn-js places its bpmn.io watermark, and the notice the watermark opens, with style attributes, which the UI's content security policy drops; the browser reports each drop on its console. This record keeps the policy as it is and puts the watermark in place with the UI's own stylesheet. Should the policy instead allow exactly the two style values of the watermark by their hashes (`style-src 'self' 'unsafe-hashes' 'sha256-…'`), so that dmn-js places it itself and nothing is reported? The licence condition on the watermark is ADR-0129's open question, which this record shares for form-js and dmn-js.
 - **Question checked:** 2026-10
 

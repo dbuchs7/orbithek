@@ -1,9 +1,9 @@
 # ADR-0276: A room's trash keeps its own time, and says what goes soon
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. ADR-0270 left open whether a room should have a period of its own and whether people should be told before an item goes; asked on 2026-11-29, the maintainer decided for both.
+- **Deciders:** Project initiators. ADR-0270 left open whether a room should have a period of its own and whether people should be told before an item goes; asked on 2026-11-29, the maintainer decided for both. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the site should be able to bound what a room sets — a longest period that no room may exceed, for a site that must not keep deleted content; whether the person who moved an item to the trash should get a message before it goes, which needs a record of what was already announced; and whether the days of warning should be a setting.
 - **Question checked:** 2026-11
 

@@ -1,9 +1,9 @@
 # ADR-0290: Administrators hear of a new request for a room
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-30
-- **Deciders:** Requested on 2026-11-30 by a contributor who asked that the administration be told when someone asks for a room; drafted for the maintainer's decision.
+- **Deciders:** Requested on 2026-11-30 by a contributor who asked that the administration be told when someone asks for a room; drafted for the maintainer's decision. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a request decided by another administrator should still count as unread for the others
 - **Question checked:** 2026-11
 

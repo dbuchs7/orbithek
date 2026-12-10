@@ -1,9 +1,9 @@
 # ADR-0217: Golden files of the current format carry no version number
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-12
-- **Deciders:** Project initiators. Request of 2026-11-12: avoid the merge conflicts that parallel pull requests keep having.
+- **Deciders:** Project initiators. Request of 2026-11-12: avoid the merge conflicts that parallel pull requests keep having. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether raising `CodecVersion` should again freeze the files of the format it replaces as `events.vNN.*` for `TestOlderVersionsStillReplay`, as was done up to version 53 and not for versions 54 to 58
 - **Question checked:** 2026-11
 

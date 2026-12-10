@@ -1,9 +1,9 @@
 # ADR-0253: Pictures of the UI in the manual, and help links that open its chapters
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-26
-- **Deciders:** the maintainer asked for the manual to show current screenshots and icons, so that readers recognise what they read about, and for the UI to jump to a topic of the manual where needed (2026-11-26)
+- **Deciders:** the maintainer asked for the manual to show current screenshots and icons, so that readers recognise what they read about, and for the UI to jump to a topic of the manual where needed (2026-11-26). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** which further chapters should show a picture; how a stale picture gets noticed is answered by ADR-0254
 - **Question checked:** 2026-11
 

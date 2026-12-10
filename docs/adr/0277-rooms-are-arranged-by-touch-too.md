@@ -1,9 +1,9 @@
 # ADR-0277: Rooms are arranged by touch too, and the order can be dropped
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. ADR-0268 left open whether the order should be set on a touch screen and whether a button should go back to the order the rooms come in; asked on 2026-11-29, the maintainer decided for both.
+- **Deciders:** Project initiators. ADR-0268 left open whether the order should be set on a touch screen and whether a button should go back to the order the rooms come in; asked on 2026-11-29, the maintainer decided for both. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a favourite moved among the others should stop being a favourite instead of staying among the favourites (still open from ADR-0268); and whether dragging with a finger should be built on pointer events once the arrows have been in use for a while.
 - **Question checked:** 2026-11
 

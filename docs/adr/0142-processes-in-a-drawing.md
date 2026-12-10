@@ -1,9 +1,9 @@
 # ADR-0142: Processes in a drawing, live over its picture where they come from an engine
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (requested 2026-10-26: what a page offers for processes since ADR-0129, offered in a drawing too. A process can be drawn anew as a BPMN model, shown from an existing BPMN file, or taken from an atlas instance, with its moving operations view in the drawing. On the same day they asked for the bpmn.io watermark over a drawing to be sized in proportion to the process it marks); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (requested 2026-10-26: what a page offers for processes since ADR-0129, offered in a drawing too. A process can be drawn anew as a BPMN model, shown from an existing BPMN file, or taken from an atlas instance, with its moving operations view in the drawing. On the same day they asked for the bpmn.io watermark over a drawing to be sized in proportion to the process it marks); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** A process in a drawing is pictured by bpmn-js's own SVG export (`saveSVG`), which carries no bpmn.io watermark. Where bpmn-js draws a process live over a drawing, the watermark shows, as ADR-0129 requires. This record assumes that the license's condition binds diagrams rendered by bpmn-js, not pictures exported from it, as bpmn.io's own demo exports SVG without the watermark. Over a drawing, the watermark is drawn at the process's scale (see the revision below). This record also assumes that the condition, which forbids changing the code that displays the watermark and asks that it stay fully visible and not overlapped, sets no size, so a watermark scaled with the diagram it marks still keeps it. Neither reading has been confirmed by bpmn.io's authors. Does the maintainer accept both, or should bpmn.io be asked?
 - **Question checked:** 2026-10
 

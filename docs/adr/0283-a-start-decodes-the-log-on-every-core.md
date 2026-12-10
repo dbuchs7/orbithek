@@ -1,9 +1,9 @@
 # ADR-0283: A start decodes the log on every core; snapshots and compaction wait for a decision
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. ADR-0008 and ADR-0025 defer snapshots and compaction "until startup time or memory use require them"; asked on 2026-11-29, the maintainer decided to build them directly. This record reports what a measurement found before anything was built, builds what the measurement supports, and puts the rest before the maintainer again.
+- **Deciders:** Project initiators. ADR-0008 and ADR-0025 defer snapshots and compaction "until startup time or memory use require them"; asked on 2026-11-29, the maintainer decided to build them directly. This record reports what a measurement found before anything was built, builds what the measurement supports, and puts the rest before the maintainer again. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a snapshot of the folded state should be built for the share of a start it can save; whether the log should stop being held in memory — the change that would make a snapshot worth it and that compaction needs; and whether anything may ever be removed from the log, given what reads it.
 - **Question checked:** 2026-11
 

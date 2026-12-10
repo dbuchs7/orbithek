@@ -1,10 +1,9 @@
 # ADR-0299: The picture editor straightens, offers looks, keeps faces and saves large pictures whole
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-12-10
-- **Deciders:** Requested on 2026-12-10 by a contributor who asked that the open questions of the album's records be settled; for ADR-0294 they chose straightening, looks, faces that move with a cut, and large pictures saved whole where the browser can draw them. Drafted for the maintainer's decision.
-
+- **Deciders:** Requested on 2026-12-10 by a contributor who asked that the open questions of the album's records be settled; for ADR-0294 they chose straightening, looks, faces that move with a cut, and large pictures saved whole where the browser can draw them. Drafted for the maintainer's decision. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then.
 ## Context and problem statement
 
 ADR-0294 edits a picture in the browser and saves it as a new version.

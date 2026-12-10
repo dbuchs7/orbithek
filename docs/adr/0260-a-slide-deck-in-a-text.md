@@ -1,9 +1,9 @@
 # ADR-0260: A slide deck in a text, kept as it was saved and presented from the text
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-26
-- **Deciders:** Project initiators. Request of 2026-11-26: a page holds a slide deck that is presented from the page itself. The requester first chose a block that names an album folder and follows it (option 1 below, landed with #403). The same day, after #403, the requester decided that a deck keeps the slides as they were when it was saved (option 2), and chose:
+- **Deciders:** Project initiators. Request of 2026-11-26: a page holds a slide deck that is presented from the page itself. The requester first chose a block that names an album folder and follows it (option 1 below, landed with #403). The same day, after #403, the requester decided that a deck keeps the slides as they were when it was saved (option 2), and chose:. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
   - the slides, their order and their speaker's notes are kept;
   - a button updates a deck from its folder;
   - only kept decks remain, and decks written by #403 keep their slides on their next edit;

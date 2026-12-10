@@ -1,9 +1,9 @@
 # ADR-0216: ADR numbers are assigned by the pull request's last commit
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-12
-- **Deciders:** Project initiators. Request of 2026-11-12: avoid the merge conflicts that parallel pull requests keep having. This answers the open question of ADR-0007 with its option 3; who runs the numbering in practice is a default proposed with the implementation.
+- **Deciders:** Project initiators. Request of 2026-11-12: avoid the merge conflicts that parallel pull requests keep having. This answers the open question of ADR-0007 with its option 3; who runs the numbering in practice is a default proposed with the implementation. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the numbering should later move into a workflow that pushes to `main` (option 2 of ADR-0007), should the ruleset of ADR-0003 ever admit one bypass actor
 - **Question checked:** 2026-11
 

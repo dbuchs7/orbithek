@@ -133,7 +133,7 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0118](0118-spaces-are-called-rooms.md) | Spaces are called rooms | Accepted | Landed |
 | [0119](0119-lists-of-figures-and-tables.md) | Lists of figures and tables, and the table of contents by its name | Accepted | Landed |
 | [0120](0120-the-swiss-theme-follows-the-confederations-design-system.md) | The Swiss theme follows the Confederation's design system | Accepted | Landed |
-| [0121](0121-a-change-feed-own-roles-and-watching-with-read-tokens.md) | A change feed, one's own roles, and watching with read tokens | Proposed | Partial |
+| [0121](0121-a-change-feed-own-roles-and-watching-with-read-tokens.md) | A change feed, one's own roles, and watching with read tokens | Accepted | Partial |
 | [0122](0122-the-audit-listing-reaches-the-whole-journal.md) | The audit listing reaches the whole journal | Accepted | Landed |
 | [0123](0123-the-audit-trail-is-a-hash-chain.md) | The audit trail is a hash chain | Accepted | Landed |
 | [0124](0124-restoring-spaces-from-a-backup.md) | Restoring spaces from a backup | Accepted | Landed |
@@ -141,29 +141,29 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0126](0126-excalidraw-0-18.md) | The drawing editor runs on Excalidraw 0.18 | Accepted | Landed |
 | [0127](0127-connectors-read-any-json-source-into-a-type-of-ones-own.md) | Connectors read any JSON source into a type of one's own | Accepted | Landed |
 | [0128](0128-the-atlassian-import-as-a-connector.md) | The Atlassian import as a connector | Accepted | Landed |
-| [0129](0129-bpmn-diagrams-and-processes-from-a-process-engine.md) | BPMN diagrams in the text, and processes from a process engine with their operations | Proposed | Partial |
+| [0129](0129-bpmn-diagrams-and-processes-from-a-process-engine.md) | BPMN diagrams in the text, and processes from a process engine with their operations | Accepted | Partial |
 | [0130](0130-an-api-description-fills-a-json-source.md) | An API description fills a JSON source | Accepted | Landed |
-| [0131](0131-pages-export-as-markdown-and-agents-read-them-so.md) | Pages export as Markdown, and agents read them so | Proposed | Partial |
+| [0131](0131-pages-export-as-markdown-and-agents-read-them-so.md) | Pages export as Markdown, and agents read them so | Accepted | Partial |
 | [0132](0132-kanban-cards-columns-and-the-status-at-a-glance.md) | Kanban cards, columns and the status, readable at a glance | Accepted | Landed |
-| [0133](0133-markdown-is-pasted-into-the-editor-and-converted-in-the-browser.md) | Markdown is pasted into the editor and converted in the browser | Proposed | Partial |
+| [0133](0133-markdown-is-pasted-into-the-editor-and-converted-in-the-browser.md) | Markdown is pasted into the editor and converted in the browser | Accepted | Partial |
 | [0134](0134-kanban-filter-limits-colours-and-finished-cards-by-day.md) | A kanban filters its cards, limits its columns, colours cards by a task's field and lists finished cards by day | Accepted | Landed |
 | [0135](0135-a-json-source-is-read-by-page-numbers-or-offsets.md) | A JSON source is read by page numbers or offsets | Accepted | Landed |
-| [0136](0136-a-query-language-selects-items-by-their-fields.md) | A query language selects items by their fields | Proposed | Partial |
+| [0136](0136-a-query-language-selects-items-by-their-fields.md) | A query language selects items by their fields | Accepted | Partial |
 | [0137](0137-kanban-swimlanes-by-a-task-field-and-relations-on-cards.md) | Kanban swimlanes by a field of the task, and relations on the cards | Accepted | Landed |
-| [0138](0138-markdown-from-git-repositories.md) | Markdown from Git repositories: folders as page trees, files in a text | Proposed | Partial |
+| [0138](0138-markdown-from-git-repositories.md) | Markdown from Git repositories: folders as page trees, files in a text | Accepted | Partial |
 | [0139](0139-the-boards-of-a-type-and-a-label-show-the-cards-of-a-kanban.md) | The boards of a type and of a label show the cards of a kanban | Accepted | Landed |
 | [0140](0140-a-json-source-is-read-for-what-changed.md) | A JSON source is read for what changed | Accepted | Landed |
 | [0141](0141-a-board-remembers-its-view-in-the-browser.md) | A board remembers its view in the browser | Accepted | Landed |
-| [0142](0142-processes-in-a-drawing.md) | Processes in a drawing, live over its picture where they come from an engine | Proposed | Partial |
-| [0143](0143-a-diagram-describes-its-tasks-and-decisions.md) | A diagram describes its tasks and decisions below it, or in its place | Proposed | Partial |
-| [0144](0144-forms-and-decisions-from-a-process-engine.md) | Forms and decisions from a process engine in the text | Proposed | Partial |
+| [0142](0142-processes-in-a-drawing.md) | Processes in a drawing, live over its picture where they come from an engine | Accepted | Partial |
+| [0143](0143-a-diagram-describes-its-tasks-and-decisions.md) | A diagram describes its tasks and decisions below it, or in its place | Accepted | Partial |
+| [0144](0144-forms-and-decisions-from-a-process-engine.md) | Forms and decisions from a process engine in the text | Accepted | Partial |
 | [0145](0145-favourite-spaces-come-first-on-the-start-page.md) | Favourite spaces come first on the start page | Accepted | Landed |
-| [0146](0146-architecture-sketches-of-releases-from-an-engine.md) | Architecture sketches of releases from an engine in the text | Proposed | Partial |
+| [0146](0146-architecture-sketches-of-releases-from-an-engine.md) | Architecture sketches of releases from an engine in the text | Accepted | Partial |
 | [0147](0147-favourite-spaces-come-first-in-every-choice-of-a-space.md) | Favourite spaces come first in every choice of a space | Accepted | Landed |
-| [0148](0148-start-forms-and-the-forms-of-a-process.md) | The forms of a process's steps, and start forms that start a process from a page | Proposed | Partial |
+| [0148](0148-start-forms-and-the-forms-of-a-process.md) | The forms of a process's steps, and start forms that start a process from a page | Accepted | Partial |
 | [0149](0149-the-editors-toolbar-follows-the-cursor-and-stays-in-view.md) | The editor's toolbar follows the cursor and stays in view | Accepted | Landed |
 | [0150](0150-the-wiki-watches-its-storage.md) | The wiki watches its storage | Accepted | Landed |
-| [0151](0151-user-tasks-of-an-engine-become-linked-tasks.md) | User tasks of a process engine become linked tasks, and the engine decides who completes them | Proposed | Partial |
+| [0151](0151-user-tasks-of-an-engine-become-linked-tasks.md) | User tasks of a process engine become linked tasks, and the engine decides who completes them | Accepted | Partial |
 | [0152](0152-a-process-engine-is-connected-with-one-approval.md) | A process engine is connected with one approval, and its people follow without a step of their own | Accepted | Landed |
 | [0153](0153-the-product-is-renamed-orbithek.md) | The product is renamed Orbithek | Accepted | Landed |
 | [0154](0154-the-mark-is-a-library-in-orbit.md) | The mark is a library in orbit | Accepted | Landed |
@@ -176,8 +176,8 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0161](0161-access-requests-are-answered-from-the-task-list.md) | Access requests are answered from the task list | Superseded by ADR-0162 | Superseded |
 | [0162](0162-an-access-request-becomes-a-task-for-the-pages-owner.md) | An access request becomes a task for the page's owner | Accepted | Landed |
 | [0163](0163-at-critical-storage-nothing-new-is-created.md) | At critical storage nothing new is created | Accepted | Landed |
-| [0164](0164-a-roadmap-by-label-and-a-gantt-chart.md) | A roadmap by label and a Gantt chart | Proposed | Partial |
-| [0165](0165-a-starmap-of-the-labels.md) | A starmap of the labels | Proposed | Partial |
+| [0164](0164-a-roadmap-by-label-and-a-gantt-chart.md) | A roadmap by label and a Gantt chart | Accepted | Partial |
+| [0165](0165-a-starmap-of-the-labels.md) | A starmap of the labels | Accepted | Partial |
 | [0166](0166-a-calendar-of-the-items-dates-and-a-field-kind-for-a-point-in-time.md) | A calendar of the items' dates, and a field kind for a point in time | Accepted | Landed |
 | [0167](0167-word-templates-give-a-type-its-document.md) | Word templates give a type its document | Accepted | Landed |
 | [0168](0168-saved-calendar-views-repeating-dates-and-a-calendar-feed.md) | Saved calendar views, repeating dates with exceptions, and a calendar feed | Accepted | Landed |
@@ -208,10 +208,10 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0193](0193-a-collection-is-deleted-from-the-album.md) | A collection is deleted from the album, its pictures staying where they are | Accepted | Landed |
 | [0194](0194-faces-and-person-albums.md) | Faces found in the browser, named by people, and recognised only where administrators allow it | Accepted | Landed |
 | [0195](0195-the-slides-of-a-folder-or-collection-are-ordered-by-hand.md) | The slides of a folder or collection are ordered by hand, by dragging | Accepted | Landed |
-| [0196](0196-duplicates-in-the-album.md) | Duplicates in the album, found by the file and by how a picture looks | Proposed | Partial |
+| [0196](0196-duplicates-in-the-album.md) | Duplicates in the album, found by the file and by how a picture looks | Accepted | Partial |
 | [0197](0197-album-folders-that-show-a-file-share.md) | Album folders that show a file share, as previews, with the share as master | Accepted | Landed |
-| [0198](0198-a-photos-time-set-by-hand-and-written-into-the-files-given-out.md) | A photo's time set by hand, and written into the files given out | Proposed | Partial |
-| [0199](0199-faces-searched-again-and-suggested-for-a-person.md) | Faces searched again until they can be recognised, and suggested for a person across the album | Proposed | Partial |
+| [0198](0198-a-photos-time-set-by-hand-and-written-into-the-files-given-out.md) | A photo's time set by hand, and written into the files given out | Accepted | Partial |
+| [0199](0199-faces-searched-again-and-suggested-for-a-person.md) | Faces searched again until they can be recognised, and suggested for a person across the album | Accepted | Partial |
 | [0200](0200-a-folder-is-moved-from-the-album.md) | A folder is moved from the album, with what it holds | Accepted | Landed |
 | [0201](0201-types-of-a-room-defined-by-its-administrators-in-a-type-editor.md) | Types of a room, defined by its administrators in a type editor | Accepted | Landed |
 | [0202](0202-field-kinds-for-an-item-several-values-a-rating-and-a-file.md) | Field kinds for an item, several values, a rating and a file | Accepted | Landed |
@@ -228,32 +228,32 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0213](0213-the-capacity-theme-a-quiet-look-for-notes.md) | The Capacity theme, a quiet look for notes in light and dark | Accepted | Landed |
 | [0214](0214-tables-with-formatted-cells-sizes-and-colours.md) | Tables with formatted cells, sized columns and rows, and coloured cells | Accepted | Landed |
 | [0215](0215-pictures-on-the-starmap-of-all-rooms.md) | Pictures and drawings on the starmap of all rooms, joined to the items that use them | Accepted | Landed |
-| [0216](0216-adr-numbers-assigned-by-the-pull-requests-last-commit.md) | ADR numbers are assigned by the pull request's last commit | Proposed | Partial |
-| [0217](0217-golden-files-of-the-current-format-carry-no-version-number.md) | Golden files of the current format carry no version number | Proposed | Partial |
+| [0216](0216-adr-numbers-assigned-by-the-pull-requests-last-commit.md) | ADR numbers are assigned by the pull request's last commit | Accepted | Partial |
+| [0217](0217-golden-files-of-the-current-format-carry-no-version-number.md) | Golden files of the current format carry no version number | Accepted | Partial |
 | [0218](0218-roadmap-one-listing-and-pictures.md) | The roadmap and the Gantt chart read their items in one listing and export as PNG and JPEG | Accepted | Landed |
-| [0219](0219-recording-sound-into-an-items-files.md) | Recording sound into an item's files | Proposed | Partial |
-| [0220](0220-voice-recordings-become-text-in-the-browser.md) | Voice recordings become text in the browser, the recording kept only on request | Proposed | Not started |
+| [0219](0219-recording-sound-into-an-items-files.md) | Recording sound into an item's files | Accepted | Partial |
+| [0220](0220-voice-recordings-become-text-in-the-browser.md) | Voice recordings become text in the browser, the recording kept only on request | Accepted | Not started |
 | [0221](0221-a-collection-keeps-the-folder-of-its-new-pictures.md) | A collection keeps the folder of its new pictures, for everyone | Accepted | Landed |
 | [0222](0222-pictures-added-from-the-album-to-a-folder-are-copied-or-moved.md) | Pictures added from the album to a folder are copied or moved, as one chooses | Accepted | Landed |
 | [0223](0223-signed-links-to-a-shares-originals-and-previews-of-raw-and-webp.md) | Signed links to an S3 share's originals, and previews of RAW and WebP | Accepted | Landed |
-| [0224](0224-sound-in-the-text.md) | Sound in the text | Proposed | Partial |
+| [0224](0224-sound-in-the-text.md) | Sound in the text | Accepted | Partial |
 | [0225](0225-album-labels-on-the-starmap.md) | A picture's own labels on the starmap | Accepted | Landed |
 | [0226](0226-pictures-dropped-onto-a-folder-are-moved-or-copied-as-a-menu-asks.md) | Pictures dropped onto a folder are moved or copied, as a menu asks | Accepted | Landed |
-| [0227](0227-radar-and-waterfall-charts-are-drawn-in-an-imported-presentation.md) | Radar and waterfall charts are drawn in an imported presentation | Proposed | Partial |
+| [0227](0227-radar-and-waterfall-charts-are-drawn-in-an-imported-presentation.md) | Radar and waterfall charts are drawn in an imported presentation | Accepted | Partial |
 | [0228](0228-starmap-opens-on-every-room.md) | The starmap opens on every room, and a double-click opens a bubble's room | Accepted | Landed |
 | [0229](0229-linking-an-account-to-a-sign-in-elsewhere-and-its-calendar.md) | Linking an existing account to a sign-in at Google or Microsoft, and showing that account's calendar | Accepted | Landed |
 | [0230](0230-groups-are-drawn-as-clouds.md) | The groups of the starmap of all rooms are drawn as clouds | Accepted | Landed |
-| [0231](0231-pictures-turned-by-hand.md) | Pictures and drawings turned by hand, and the orientation written into the files given out | Proposed | Partial |
+| [0231](0231-pictures-turned-by-hand.md) | Pictures and drawings turned by hand, and the orientation written into the files given out | Accepted | Partial |
 | [0232](0232-clouds-take-the-tone-of-their-room.md) | The clouds of the starmap of all rooms take the tone of their room | Accepted | Landed |
 | [0233](0233-the-clouds-of-a-room-are-outlined.md) | The clouds of a room lie together and are outlined | Accepted | Landed |
 | [0234](0234-a-cloud-collides-by-its-size.md) | A cloud keeps other nodes off by its own size | Accepted | Landed |
 | [0235](0235-rooms-keep-apart.md) | Rooms on the starmap of all rooms keep apart as wholes | Accepted | Landed |
-| [0236](0236-a-table-is-copied-and-pasted-with-its-formats.md) | A table is copied and pasted with its formats | Proposed | Partial |
+| [0236](0236-a-table-is-copied-and-pasted-with-its-formats.md) | A table is copied and pasted with its formats | Accepted | Partial |
 | [0237](0237-embedded-text-alone-and-toc-depth.md) | An embed may show its item's text alone, and a table of contents lists headings down to a chosen level | Accepted | Landed |
 | [0238](0238-text-colour-and-size-in-table-cells.md) | Text colour and size in table cells | Accepted | Landed |
 | [0239](0239-child-pages-to-a-chosen-depth.md) | A list of child pages shows the levels chosen | Accepted | Landed |
 | [0240](0240-child-pages-leave-out-types.md) | A list of child pages leaves out the types chosen | Accepted | Landed |
-| [0241](0241-numbered-headings.md) | Headings numbered by their level, switched per text | Proposed | Partial |
+| [0241](0241-numbered-headings.md) | Headings numbered by their level, switched per text | Accepted | Partial |
 | [0242](0242-tls-in-the-binary.md) | TLS in the binary, with certificates from files chosen by the name asked for | Accepted | Landed |
 | [0243](0243-hsts-and-redirect.md) | A transport policy on request and a redirect from plain HTTP | Accepted | Landed |
 | [0244](0244-ca-bundle.md) | The commands that call a server trust an organisation's own certificate authority on request | Accepted | Landed |
@@ -262,17 +262,17 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0247](0247-a-page-tree-that-widens-by-dragging.md) | A page tree that widens by dragging | Accepted | Landed |
 | [0248](0248-the-provider-names-a-first-display-name.md) | The sign-in provider names a first display name | Accepted | Landed |
 | [0249](0249-module-addresses-follow-their-names.md) | Planning and My journal are reached at #/planning and #/journal; the old addresses send on | Accepted | Landed |
-| [0250](0250-starmap-items-show-the-page-trees-symbols.md) | Items on the starmap show the page tree's symbols, finished tasks in green | Proposed | Partial |
+| [0250](0250-starmap-items-show-the-page-trees-symbols.md) | Items on the starmap show the page tree's symbols, finished tasks in green | Accepted | Partial |
 | [0251](0251-a-shop-and-catalogues-from-an-engine.md) | A process engine's shop in the wiki, and its catalogues maintained as items | Superseded by ADR-0285 | Superseded |
-| [0252](0252-a-starmap-in-a-text.md) | A starmap in a text, narrowed at first, a click opening the item | Proposed | Partial |
-| [0253](0253-pictures-and-help-links-in-the-manual.md) | Pictures of the UI in the manual, and help links that open its chapters | Proposed | Partial |
+| [0252](0252-a-starmap-in-a-text.md) | A starmap in a text, narrowed at first, a click opening the item | Accepted | Partial |
+| [0253](0253-pictures-and-help-links-in-the-manual.md) | Pictures of the UI in the manual, and help links that open its chapters | Accepted | Partial |
 | [0254](0254-the-manuals-pictures-kept-current.md) | The manual's pictures are kept current by a check, as its text is | Accepted | Landed |
 | [0255](0255-a-role-goes-to-someone-who-exists.md) | A role goes to someone who exists, and a grant that reaches nobody is shown as such | Accepted | Landed |
 | [0256](0256-readers-and-members-exist.md) | Readers of protected passages, members of groups and holders of system roles exist | Accepted | Landed |
 | [0257](0257-the-administration-marks-principals-without-an-account.md) | The administration marks group members and system role holders without an account | Accepted | Landed |
 | [0258](0258-the-start-repairs-only-what-the-operator-names.md) | The start warns when no administrator has an account, and repairs only for the account the operator names | Accepted | Landed |
 | [0259](0259-a-folder-is-shown-in-the-order-of-its-slides.md) | A folder or collection is shown in the order of its slides by default | Accepted | Landed |
-| [0260](0260-a-slide-deck-in-a-text.md) | A slide deck in a text, kept as it was saved and presented from the text | Proposed | Partial |
+| [0260](0260-a-slide-deck-in-a-text.md) | A slide deck in a text, kept as it was saved and presented from the text | Accepted | Partial |
 | [0261](0261-a-query-field-for-who-made-or-changed-an-item.md) | A query field for who made or changed an item | Accepted | Landed |
 | [0262](0262-suspending-and-deleting-accounts.md) | Administrators suspend accounts and delete them, leaving the account's ID as deleted | Accepted | Landed |
 | [0263](0263-search-and-starmap-find-items-by-their-creator.md) | Search and starmap find items by their creator; a dropped node stays until released | Accepted | Landed |
@@ -285,34 +285,34 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0270](0270-the-trash-keeps-items-for-a-time.md) | The trash keeps items for a time administrators set | Accepted | Partial |
 | [0271](0271-list-items-are-indented.md) | List items are indented: a list holds lists | Accepted | Partial |
 | [0272](0272-a-master-key-protects-the-keys-file.md) | A master key protects the keys file at rest | Accepted | Partial |
-| [0273](0273-a-change-of-type-keeps-the-state.md) | A change of type keeps the state, and is refused when it cannot | Proposed | Partial |
-| [0274](0274-a-backup-is-read-with-its-passphrase.md) | A backup is read with its passphrase alone, also under a master key | Proposed | Partial |
-| [0275](0275-a-pull-request-says-what-changes.md) | The manual check asks for a line in the changelog | Proposed | Partial |
-| [0276](0276-a-rooms-trash-keeps-its-own-time.md) | A room's trash keeps its own time, and says what goes soon | Proposed | Partial |
-| [0277](0277-rooms-are-arranged-by-touch-too.md) | Rooms are arranged by touch too, and the order can be dropped | Proposed | Partial |
-| [0278](0278-an-svg-is-a-drawing-and-a-request-tells-nothing.md) | A request for an account tells nothing, and an SVG is a drawing | Proposed | Partial |
+| [0273](0273-a-change-of-type-keeps-the-state.md) | A change of type keeps the state, and is refused when it cannot | Accepted | Partial |
+| [0274](0274-a-backup-is-read-with-its-passphrase.md) | A backup is read with its passphrase alone, also under a master key | Accepted | Partial |
+| [0275](0275-a-pull-request-says-what-changes.md) | The manual check asks for a line in the changelog | Accepted | Partial |
+| [0276](0276-a-rooms-trash-keeps-its-own-time.md) | A room's trash keeps its own time, and says what goes soon | Accepted | Partial |
+| [0277](0277-rooms-are-arranged-by-touch-too.md) | Rooms are arranged by touch too, and the order can be dropped | Accepted | Partial |
+| [0278](0278-an-svg-is-a-drawing-and-a-request-tells-nothing.md) | A request for an account tells nothing, and an SVG is a drawing | Accepted | Partial |
 | [0279](0279-the-shop-shows-one-order-and-searches-directories.md) | The shop draws a directory search itself and gives an order an address | Superseded by ADR-0285 | Superseded |
-| [0280](0280-an-import-brings-comments-files-and-history.md) | An import brings comments, files and the source's history | Proposed | Partial |
-| [0281](0281-every-dialog-opens-and-closes-alike.md) | Every dialog opens and closes alike | Proposed | Partial |
-| [0282](0282-the-description-is-held-against-the-answers.md) | The API's description is held against what the tests see | Proposed | Partial |
-| [0283](0283-a-start-decodes-the-log-on-every-core.md) | A start decodes the log on every core; snapshots and compaction wait for a decision | Proposed | Partial |
-| [0284](0284-every-view-works-by-touch.md) | Every view works by touch, on a phone and on a tablet | Proposed | Partial |
-| [0285](0285-the-shop-is-removed.md) | The shop is removed, and Atlas reads its texts from the pages again | Proposed | Partial |
+| [0280](0280-an-import-brings-comments-files-and-history.md) | An import brings comments, files and the source's history | Accepted | Partial |
+| [0281](0281-every-dialog-opens-and-closes-alike.md) | Every dialog opens and closes alike | Accepted | Partial |
+| [0282](0282-the-description-is-held-against-the-answers.md) | The API's description is held against what the tests see | Accepted | Partial |
+| [0283](0283-a-start-decodes-the-log-on-every-core.md) | A start decodes the log on every core; snapshots and compaction wait for a decision | Accepted | Partial |
+| [0284](0284-every-view-works-by-touch.md) | Every view works by touch, on a phone and on a tablet | Accepted | Partial |
+| [0285](0285-the-shop-is-removed.md) | The shop is removed, and Atlas reads its texts from the pages again | Accepted | Partial |
 | [0286](0286-room-requests.md) | People ask an administrator for a room | Accepted | Landed |
 | [0287](0287-a-direct-link-to-an-item.md) | A direct link to an item | Accepted | Landed |
 | [0288](0288-a-view-starts-at-its-top.md) | A view reached by a link starts at its top; Back and Forward return to where it was left | Accepted | Landed |
-| [0289](0289-the-requester-hears-of-the-decision.md) | The requester hears of the decision about a request for a room | Proposed | Partial |
-| [0290](0290-administrators-hear-of-a-new-request.md) | Administrators hear of a new request for a room | Proposed | Partial |
-| [0291](0291-search-and-starmap-find-items-by-their-contributors.md) | Search and starmap find items by everyone who made or changed them | Proposed | Partial |
+| [0289](0289-the-requester-hears-of-the-decision.md) | The requester hears of the decision about a request for a room | Accepted | Partial |
+| [0290](0290-administrators-hear-of-a-new-request.md) | Administrators hear of a new request for a room | Accepted | Partial |
+| [0291](0291-search-and-starmap-find-items-by-their-contributors.md) | Search and starmap find items by everyone who made or changed them | Accepted | Partial |
 | [0292](0292-hidden-pictures.md) | A person hides pictures from their own timeline | Accepted | Landed |
 | [0293](0293-places-by-town.md) | The album groups pictures by the town they were taken in | Accepted | Landed |
 | [0294](0294-pictures-edited-as-new-versions.md) | Pictures are edited in the browser and saved as new versions | Accepted | Landed |
 | [0295](0295-public-links-to-an-album-folder.md) | A link shows an album folder or collection to people without an account | Accepted | Landed |
 | [0296](0296-the-gazetteer-is-checked-at-every-release.md) | Every release checks the list of places, and a workflow renews it | Accepted | Landed |
-| [0297](0297-folders-hidden-from-ones-own-timeline.md) | Whole folders are hidden from one's own timeline, and every card hides its picture | Proposed | Partial |
-| [0298](0298-the-gazetteer-renews-itself-every-quarter.md) | The list of places renews itself every quarter | Proposed | Partial |
-| [0299](0299-the-editor-straightens-and-keeps-faces.md) | The picture editor straightens, offers looks, keeps faces and saves large pictures whole | Proposed | Partial |
-| [0300](0300-places-in-the-readers-language.md) | Places in the reader's language, by region, in collections, with the list's date | Proposed | Partial |
+| [0297](0297-folders-hidden-from-ones-own-timeline.md) | Whole folders are hidden from one's own timeline, and every card hides its picture | Accepted | Partial |
+| [0298](0298-the-gazetteer-renews-itself-every-quarter.md) | The list of places renews itself every quarter | Accepted | Partial |
+| [0299](0299-the-editor-straightens-and-keeps-faces.md) | The picture editor straightens, offers looks, keeps faces and saves large pictures whole | Accepted | Partial |
+| [0300](0300-places-in-the-readers-language.md) | Places in the reader's language, by region, in collections, with the list's date | Accepted | Partial |
 | [0301](0301-album-sidebar.md) | The album shows its views and a tree of folders in a column, and what is done in one place each | Accepted | Landed |
-| [0302](0302-direct-messages.md) | Direct messages between people, read by their participants alone | Proposed | Not started |
-| [0303](0303-conversations-read-and-unread.md) | Conversations are read and unread per person, and their messages reach the bell | Proposed | Not started |
+| [0302](0302-direct-messages.md) | Direct messages between people, read by their participants alone | Accepted | Landed |
+| [0303](0303-conversations-read-and-unread.md) | Conversations are read and unread per person, and their messages reach the bell | Accepted | Landed |

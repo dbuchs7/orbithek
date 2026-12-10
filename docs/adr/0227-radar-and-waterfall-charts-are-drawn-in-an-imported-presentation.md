@@ -1,9 +1,9 @@
 # ADR-0227: Radar and waterfall charts are drawn in an imported presentation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-16
-- **Deciders:** Project initiators (request of 2026-11-16 that radar and waterfall charts be drawn as well, answering part of the open question of ADR-0186)
+- **Deciders:** Project initiators (request of 2026-11-16 that radar and waterfall charts be drawn as well, answering part of the open question of ADR-0186). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether bubble, stock and surface charts and the other newer kinds (treemap, sunburst, funnel, histogram, box and whisker) should be drawn too; whether a waterfall should show the legend the presentation program draws for it (rise, fall, total) in the language of the album
 - **Question checked:** 2026-11
 

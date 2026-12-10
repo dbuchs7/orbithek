@@ -1,9 +1,9 @@
 # ADR-0250: Items on the starmap show the page tree's symbols, finished tasks in green
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-20
-- **Deciders:** Project initiators. Request of 2026-11-20: on the starmap, draw symbols instead of circles, the same symbols by type as the navigation of a room shows on its left, and draw a task green when it is done.
+- **Deciders:** Project initiators. Request of 2026-11-20: on the starmap, draw symbols instead of circles, the same symbols by type as the navigation of a room shows on its left, and draw a task green when it is done. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether "done" should mean the state named `done` alone rather than every finished state; this record takes every finished state of a task (ADR-0082).
 - **Question checked:** 2026-11
 

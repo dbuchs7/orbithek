@@ -1,9 +1,9 @@
 # ADR-0275: The manual check asks for a line in the changelog
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. ADR-0269 left open whether the manual check should refuse a pull request that adds no entry; asked on 2026-11-29, the maintainer decided to introduce the check.
+- **Deciders:** Project initiators. ADR-0269 left open whether the manual check should refuse a pull request that adds no entry; asked on 2026-11-29, the maintainer decided to introduce the check. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the rule "what ships" asks too often for a reason — a count of the `Changelog: not needed` lines after some fifty pull requests would tell; and whether the check should also look at where the line was added (under *Unreleased*), which the shape test does not do either.
 - **Question checked:** 2026-11
 

@@ -1,9 +1,9 @@
 # ADR-0282: The API's description is held against what the tests see
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. The review of release v0.21.6 found that the API's description said what 15 of some 390 routes take and answer; asked on 2026-11-29, the maintainer decided to describe the rest.
+- **Deciders:** Project initiators. The review of release v0.21.6 found that the API's description said what 15 of some 390 routes take and answer; asked on 2026-11-29, the maintainer decided to describe the rest. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the handlers that build their answers member by member should be rewritten to write the types that now describe them — the surest guard, and a change of some 140 handlers; whether members that are themselves built member by member should get types of their own, so the description names their members too; and whether the description should say which members a request needs, which no type shows.
 - **Question checked:** 2026-11
 

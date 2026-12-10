@@ -1,9 +1,9 @@
 # ADR-0281: Every dialog opens and closes alike
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. The review of release v0.21.6 counted 34 dialogs that each open, close and clean up with code of their own; asked on 2026-11-29, the maintainer decided to bring them to one building block.
+- **Deciders:** Project initiators. The review of release v0.21.6 counted 34 dialogs that each open, close and clean up with code of their own; asked on 2026-11-29, the maintainer decided to bring them to one building block. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the building block should also give every dialog one frame — a heading, a close button, a row of actions — which would change how the dialogs look and is left out here; and whether a click beside a dialog should close it everywhere or nowhere, which today differs from dialog to dialog.
 - **Question checked:** 2026-11
 

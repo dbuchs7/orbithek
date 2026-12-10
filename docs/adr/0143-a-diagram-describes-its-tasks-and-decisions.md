@@ -1,9 +1,9 @@
 # ADR-0143: A diagram describes its tasks and decisions below it, or in its place
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (requested 2026-10-26: for an embedded process, besides switching on its operations, to set whether the whole description of the process is listed below the diagram, above all the tasks and decisions with their documentation. A click on a task's title in the description highlights the task in the diagram, and a click on the task in the diagram jumps to its description. Three views: the diagram only, the diagram and the description, or the description only); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (requested 2026-10-26: for an embedded process, besides switching on its operations, to set whether the whole description of the process is listed below the diagram, above all the tasks and decisions with their documentation. A click on a task's title in the description highlights the task in the diagram, and a click on the task in the diagram jumps to its description. Three views: the diagram only, the diagram and the description, or the description only); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** The view is set by whoever edits the page, and readers see what it chose. Should readers be able to switch the view for themselves as well, as they switch the operations on and off (ADR-0129)?
 - **Question checked:** 2026-10
 

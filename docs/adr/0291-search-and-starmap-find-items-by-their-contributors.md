@@ -1,9 +1,9 @@
 # ADR-0291: Search and starmap find items by everyone who made or changed them
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-27
-- **Deciders:** Project initiators (request of 2026-11-27 that the search finds items by their contributors too, settling the second half of ADR-0263's open question)
+- **Deciders:** Project initiators (request of 2026-11-27 that the search finds items by their contributors too, settling the second half of ADR-0263's open question). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the display name (ADR-0246) is searched too, which needs other people to see it and so a record of its own
 - **Question checked:** 2026-11
 

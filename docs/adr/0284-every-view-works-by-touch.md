@@ -1,9 +1,9 @@
 # ADR-0284: Every view works by touch, on a phone and on a tablet
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. Asked on 2026-11-29, the maintainer wanted every view to work well on mobile devices and tablets.
+- **Deciders:** Project initiators. Asked on 2026-11-29, the maintainer wanted every view to work well on mobile devices and tablets. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the calendar should open in its agenda on a narrow screen when the address names no view; whether a month's entries and the starmap's stars, which stay smaller than 44 pixels, need a view of their own for a finger; and whether a real device shows what an emulated one does not.
 - **Question checked:** 2026-11
 

@@ -1,9 +1,9 @@
 # ADR-0224: Sound in the text
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-12
-- **Deciders:** Project initiators. Requests of 2026-11-12: implement the audio block in the text, the next step ADR-0219 proposed; then remove recordings left behind when their block is removed. The rest are defaults proposed with the implementation, to be confirmed by the requester.
+- **Deciders:** Project initiators. Requests of 2026-11-12: implement the audio block in the text, the next step ADR-0219 proposed; then remove recordings left behind when their block is removed. The rest are defaults proposed with the implementation, to be confirmed by the requester. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a sound should have a width or a place beside the text, as pictures and videos have; whether sound files that no text plays any longer, removed before this record or by an agent, should be offered for deletion in the file list; whether the daily view should offer recording without opening the editor, as ADR-0220 proposes for dictation
 - **Question checked:** 2026-11
 

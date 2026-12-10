@@ -1,9 +1,9 @@
 # ADR-0274: A backup is read with its passphrase alone, also under a master key
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. The maintainer decided on 2026-11-29, asked whether a backup under a master key should need the passphrase and the master key (ADR-0272) or the passphrase alone: the passphrase alone.
+- **Deciders:** Project initiators. The maintainer decided on 2026-11-29, asked whether a backup under a master key should need the passphrase and the master key (ADR-0272) or the passphrase alone: the passphrase alone. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether an operator should be able to choose the stricter rule of ADR-0272 for an installation, by a variable.
 - **Question checked:** 2026-11
 

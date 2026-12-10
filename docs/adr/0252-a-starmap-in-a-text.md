@@ -1,9 +1,9 @@
 # ADR-0252: A starmap in a text, narrowed at first, a click opening the item
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-25
-- **Deciders:** Project initiators. Request of 2026-11-25: starmaps can be embedded in items, filtered initially, and a click on an item opens it. The requester chose the same day:
+- **Deciders:** Project initiators. Request of 2026-11-25: starmaps can be embedded in items, filtered initially, and a click on an item opens it. The requester chose the same day:. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
   - the block keeps the room and a label, the types and kinds of node it leaves out, the neighbourhood of the item it is on, and a search text;
   - readers may change the filters while reading, without the item being saved;
   - a picture opens its item, a label its page and a bubble its room's map.

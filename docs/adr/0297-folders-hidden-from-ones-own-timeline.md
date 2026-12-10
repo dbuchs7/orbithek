@@ -1,10 +1,9 @@
 # ADR-0297: Whole folders are hidden from one's own timeline, and every card hides its picture
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-12-10
-- **Deciders:** Requested on 2026-12-10 by a contributor who asked that the open questions of the album's records be settled; of the ways offered for ADR-0292, they chose to hide whole folders and to offer hiding on every card. Drafted for the maintainer's decision.
-
+- **Deciders:** Requested on 2026-12-10 by a contributor who asked that the open questions of the album's records be settled; of the ways offered for ADR-0292, they chose to hide whole folders and to offer hiding on every card. Drafted for the maintainer's decision. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then.
 ## Context and problem statement
 
 ADR-0292 lets a person hide single pictures from their own timeline, memories, map, places and people, in the viewer or for chosen pictures.

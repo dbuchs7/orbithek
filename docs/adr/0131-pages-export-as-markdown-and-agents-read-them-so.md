@@ -1,9 +1,9 @@
 # ADR-0131: Pages export as Markdown, and agents read them so
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (the maintainer asked for a Markdown export of pages, chose a ZIP archive with a folder of pictures for people, and asked for the export to be offered to agents over MCP as a read, 2026-10-26); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (the maintainer asked for a Markdown export of pages, chose a ZIP archive with a folder of pictures for people, and asked for the export to be offered to agents over MCP as a read, 2026-10-26); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** Markdown has no underline, highlight, alignment, picture width or start number of a numbered list. The export writes underline and highlight as HTML (`<ins>`, `<mark>`), and formatting Markdown cannot nest as `<em>`, `<strong>` or `<del>`; it drops the rest. Is HTML acceptable in a file meant for other tools, or should those formats be dropped as well?
 - **Question checked:** 2026-10
 

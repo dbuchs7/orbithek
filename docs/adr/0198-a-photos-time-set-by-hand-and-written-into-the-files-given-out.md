@@ -1,9 +1,9 @@
 # ADR-0198: A photo's time set by hand, and written into the files given out
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-11
-- **Deciders:** Project initiators (request of 2026-11-11 that the time a picture was taken can be changed; asked where, how exactly and whether the file changes too, the requester chose the viewer and the bar of chosen pictures, setting one time or shifting by a span, a date with its time, and the time written into the file; told that a stored file never changes, the requester chose to have the time written into every file as it is given out)
+- **Deciders:** Project initiators (request of 2026-11-11 that the time a picture was taken can be changed; asked where, how exactly and whether the file changes too, the requester chose the viewer and the bar of chosen pictures, setting one time or shifting by a span, a date with its time, and the time written into the file; told that a stored file never changes, the requester chose to have the time written into every file as it is given out). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a video's time set by hand should be written into its movie header as it is given out; whether XMP dates that disagree with the time set by hand should be written too or dropped; whether a time should be shifted by the offset it names when only the zone was wrong
 - **Question checked:** 2026-11
 

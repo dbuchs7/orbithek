@@ -1,9 +1,9 @@
 # ADR-0138: Markdown from Git repositories: folders as page trees, files in a text
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (a contributor asked to show Markdown files of Git repositories in the wiki, formatted, always at the current version or at a chosen one, and chose: public repositories for now, whole folders as page trees, the common hosts including Bitbucket, an update every hour and a button to update now, 2026-10-26)
+- **Deciders:** Project initiators (a contributor asked to show Markdown files of Git repositories in the wiki, formatted, always at the current version or at a chosen one, and chose: public repositories for now, whole folders as page trees, the common hosts including Bitbucket, an update every hour and a button to update now, 2026-10-26). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** How are private repositories read: with a list of repositories the operator allows, or with each person's own sign-in at the host?
 - **Question checked:** 2026-10
 

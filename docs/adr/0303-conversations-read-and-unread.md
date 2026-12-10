@@ -1,9 +1,9 @@
 # ADR-0303: Conversations are read and unread per person, and their messages reach the bell
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-10
-- **Deciders:** Project initiators (the requester found that a new message showed nowhere, neither on the tile *Conversations* nor in the bell, and asked for read and unread conversations, 2026-12-10)
+- **Deciders:** Project initiators (the requester found that a new message showed nowhere, neither on the tile *Conversations* nor in the bell, and asked for read and unread conversations, 2026-12-10). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. It landed with dbuchs7/orbithek#517. The open questions below were not settled with the acceptance.
 - **Open question:** Should reading the bell's list mark the messages in it read in their conversations too? Should a busy conversation be told in the bell once instead of message by message?
 - **Question checked:** 2026-12
 

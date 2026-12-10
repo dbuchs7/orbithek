@@ -1,9 +1,9 @@
 # ADR-0196: Duplicates in the album, found by the file and by how a picture looks
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-11
-- **Deciders:** Project initiators. Request of 2026-11-11: the album checks photos for duplicates. The requester chose the same day:
+- **Deciders:** Project initiators. Request of 2026-11-11: the album checks photos for duplicates. The requester chose the same day:. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
   - a duplicate is the **same file or a picture that looks the same** (scaled, encoded again, its place removed), with a fingerprint kept with the picture and a new codec version;
   - the check runs **when files are added and as a view** of duplicates;
   - it covers **every picture the person may read**;

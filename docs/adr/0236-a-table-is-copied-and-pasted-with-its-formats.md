@@ -1,9 +1,9 @@
 # ADR-0236: A table is copied and pasted with its formats
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-17
-- **Deciders:** Project initiators (request of 2026-11-17 that tables in pages can be copied and pasted again in Orbithek with the same formatting, and, the same day, that chosen cells can be copied and that several cells, columns or rows can be formatted at once: font, border and fill); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (request of 2026-11-17 that tables in pages can be copied and pasted again in Orbithek with the same formatting, and, the same day, that chosen cells can be copied and that several cells, columns or rows can be formatted at once: font, border and fill); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the colours of a table from elsewhere should be taken to the nearest of the eight tones (ADR-0214); whether stylesheet rules other than single classes should be read; whether one pasted cell should fill every chosen cell, as some spreadsheets do; whether several separate ranges of cells should be chosen at once
 - **Question checked:** 2026-11
 

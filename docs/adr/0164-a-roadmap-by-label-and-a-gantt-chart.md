@@ -1,9 +1,9 @@
 # ADR-0164: A roadmap by label and a Gantt chart
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-03
-- **Deciders:** Project initiators (the maintainer's request of 2026-11-03 for a roadmap by labels or a Gantt view)
+- **Deciders:** Project initiators (the maintainer's request of 2026-11-03 for a roadmap by labels or a Gantt view). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether bars should be moved and stretched on the chart to change their dates, and whether the dependencies of ADR-0137 should be drawn as arrows between bars
 - **Question checked:** 2026-11
 

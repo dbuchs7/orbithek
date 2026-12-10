@@ -1,9 +1,9 @@
 # ADR-0136: A query language selects items by their fields
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-26
-- **Deciders:** Project initiators (the maintainer asked for a query language over the items' fields, 2026-10-26); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (the maintainer asked for a query language over the items' fields, 2026-10-26); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** Should a query follow relations, as ADR-0001's example `relation(implements) -> state != done` does, and how does a condition on the other end stay silent about an item the caller may not read? And should a query be kept by name and shared, and if so as an item, as a system object, or only as its address, as now?
 - **Question checked:** 2026-10
 

@@ -1,9 +1,9 @@
 # ADR-0165: A starmap of the labels
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-03
-- **Deciders:** Project initiators (the maintainer's request of 2026-11-03 for a view of the labels and the number of items labelled with each as a starmap, sized by the number of labels, and filtered by labels)
+- **Deciders:** Project initiators (the maintainer's request of 2026-11-03 for a view of the labels and the number of items labelled with each as a starmap, sized by the number of labels, and filtered by labels). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the map should move under the live simulation of ADR-0158 like the starmap of a room, and whether choosing several labels should narrow the map to the items that carry all of them (an intersection) rather than show them with their connected labels
 - **Question checked:** 2026-11
 

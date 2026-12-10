@@ -1,9 +1,9 @@
 # ADR-0146: Architecture sketches of releases from an engine in the text
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-27
-- **Deciders:** Project initiators (requested 2026-10-27: the architecture sketch of an atlas release inserted into pages and tasks as its processes, forms and decisions are since ADR-0129 and ADR-0144; atlas offers the two reads it needs to the token scope `diagrams` by the amendment of its ADR-0493 of the same day); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (requested 2026-10-27: the architecture sketch of an atlas release inserted into pages and tasks as its processes, forms and decisions are since ADR-0129 and ADR-0144; atlas offers the two reads it needs to the token scope `diagrams` by the amendment of its ADR-0493 of the same day); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** Should the sketch of a fixed release, which never changes, be cached in the reader's browser, and is it acceptable that every reader of a page sees what the token's reach allows rather than what they may see in atlas themselves? (see "Open questions")
 - **Question checked:** 2026-10
 

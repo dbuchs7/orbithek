@@ -1,9 +1,9 @@
 # ADR-0241: Headings numbered by their level, switched per text
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-17
-- **Deciders:** Project initiators (request of 2026-11-17 that headings can be numbered automatically by their formatting, heading 1 to x, the numbering switched on and off and shown or hidden in the table of contents accordingly; asked where the switch belongs, the requester chose one per page; on 2026-11-17 the requester asked for a type's default as well)
+- **Deciders:** Project initiators (request of 2026-11-17 that headings can be numbered automatically by their formatting, heading 1 to x, the numbering switched on and off and shown or hidden in the table of contents accordingly; asked where the switch belongs, the requester chose one per page; on 2026-11-17 the requester asked for a type's default as well). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether other forms of numbers (a closing dot, letters, Roman numerals) are wanted; whether the Word export should write Word's own list numbering instead of the numbers as text; whether a text should refer to a heading by its number ("see 2.1") that follows the heading
 - **Question checked:** 2026-11
 

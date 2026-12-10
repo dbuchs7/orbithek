@@ -1,9 +1,9 @@
 # ADR-0273: A change of type keeps the state, and is refused when it cannot
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. The maintainer decided on 2026-11-29, asked how invariant D3 should treat the change of an item's type (the open question of ADR-0267): change the behaviour, not the invariant.
+- **Deciders:** Project initiators. The maintainer decided on 2026-11-29, asked how invariant D3 should treat the change of an item's type (the open question of ADR-0267): change the behaviour, not the invariant. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a change to a type without a workflow, where the state goes, should also be refused or confirmed apart; this record leaves it as ADR-0267 decided.
 - **Question checked:** 2026-11
 

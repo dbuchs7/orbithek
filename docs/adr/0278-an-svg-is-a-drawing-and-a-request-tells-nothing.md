@@ -1,9 +1,9 @@
 # ADR-0278: A request for an account tells nothing, and an SVG is a drawing
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. The review of release v0.21.6 named both as hardenings left over; asked on 2026-11-29, the maintainer decided to change both.
+- **Deciders:** Project initiators. The review of release v0.21.6 named both as hardenings left over; asked on 2026-11-29, the maintainer decided to change both. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a person who asked for a username in use should be told by mail to the address they gave — which would let anyone make the server write to any address; whether SVG pictures stored before this check should be checked once and reported to the administrators; and whether the same check belongs on SVG files attached to items, which are served as downloads today.
 - **Question checked:** 2026-11
 

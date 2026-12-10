@@ -1,10 +1,9 @@
 # ADR-0300: Places in the reader's language, by region, in collections, with the list's date
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-12-10
-- **Deciders:** Requested on 2026-12-10 by a contributor who asked that the open questions of the album's records be settled; for ADR-0293 they chose names in German, English, French and Italian for larger towns, grouping and narrowing by region, a collection's rule by town, and the list's date beside its credit. Drafted for the maintainer's decision.
-
+- **Deciders:** Requested on 2026-12-10 by a contributor who asked that the open questions of the album's records be settled; for ADR-0293 they chose names in German, English, French and Italian for larger towns, grouping and narrowing by region, a collection's rule by town, and the list's date beside its credit. Drafted for the maintainer's decision. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then.
 ## Context and problem statement
 
 ADR-0293 names the town of a photo from a list of GeoNames the binary embeds.

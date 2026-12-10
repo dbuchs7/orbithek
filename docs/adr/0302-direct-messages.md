@@ -1,9 +1,9 @@
 # ADR-0302: Direct messages between people, read by their participants alone
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-10
-- **Deciders:** Project initiators (the requester asked for direct messages between people without a room, readable by nobody but the participants, with an inspection that is recorded and with retention rules, 2026-12-10)
+- **Deciders:** Project initiators (the requester asked for direct messages between people without a room, readable by nobody but the participants, with an inspection that is recorded and with retention rules, 2026-12-10). Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. It landed with dbuchs7/orbithek#512. The open questions below were not settled with the acceptance.
 - **Open question:** Are the participants told that their conversation was inspected, after the fact or never? Should a conversation with a changing set of people, and the history newcomers see, be possible? Do retention rules need a legal hold beyond the inspector's hold?
 - **Question checked:** 2026-12
 

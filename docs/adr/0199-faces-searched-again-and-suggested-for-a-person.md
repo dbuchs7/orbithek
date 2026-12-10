@@ -1,9 +1,9 @@
 # ADR-0199: Faces searched again until they can be recognised, and suggested for a person across the album
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-11
-- **Deciders:** Project initiators. Request of 2026-11-11: faces are recognised only once, so a person named later is never assigned on the other pictures that show them. Offered three remedies (A: search pictures again whose faces have no vectors; B: point to that once recognition is turned on; C: suggest a person's faces across the album), the requester chose C on 2026-11-11 and A and B on 2026-11-12. The rest are defaults proposed with the implementation.
+- **Deciders:** Project initiators. Request of 2026-11-11: faces are recognised only once, so a person named later is never assigned on the other pictures that show them. Offered three remedies (A: search pictures again whose faces have no vectors; B: point to that once recognition is turned on; C: suggest a person's faces across the album), the requester chose C on 2026-11-11 and A and B on 2026-11-12. The rest are defaults proposed with the implementation. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether a suggestion can be dismissed for good ("not this person"), which needs a mark kept with the face; whether unnamed faces that resemble each other should be grouped so that a person never named can be named at once; whether a named face the detector no longer finds should get its vector another way, so that its picture is not searched again each time; whether agents should read these suggestions over MCP; whether the threshold of 0.55 suits suggestions across many pictures as well as within one
 - **Question checked:** 2026-11
 

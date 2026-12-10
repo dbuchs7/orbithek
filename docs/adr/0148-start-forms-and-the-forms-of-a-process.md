@@ -1,9 +1,9 @@
 # ADR-0148: The forms of a process's steps, and start forms that start a process from a page
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-10-27
-- **Deciders:** Project initiators (requested 2026-10-27: the form picker of ADR-0144 offered forms that make no sense to the editor; the forms worth placing are those a process uses, documented with their fields as a process is with its tasks (ADR-0143), and the public start forms, which should start their process from a page, filled in beforehand with what the wiki knows of the reader); proposed for the maintainer's acceptance
+- **Deciders:** Project initiators (requested 2026-10-27: the form picker of ADR-0144 offered forms that make no sense to the editor; the forms worth placing are those a process uses, documented with their fields as a process is with its tasks (ADR-0143), and the public start forms, which should start their process from a page, filled in beforehand with what the wiki knows of the reader); proposed for the maintainer's acceptance. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** Should a start through this server be bound to a block of a page the reader may read, so that the start link never reaches the browser, and should the audit trail record who started what through a link the engine records as anonymous? (see "Open questions")
 - **Question checked:** 2026-10
 

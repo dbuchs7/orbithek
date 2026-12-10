@@ -1,9 +1,9 @@
 # ADR-0280: An import brings comments, files and the source's history
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Implementation:** Partial
 - **Date:** 2026-11-29
-- **Deciders:** Project initiators. ADR-0023 names comments, attachments and history as not yet built; asked on 2026-11-29, the maintainer decided to build them against stand-ins for the sources, marked as not verified against a real site.
+- **Deciders:** Project initiators. ADR-0023 names comments, attachments and history as not yet built; asked on 2026-11-29, the maintainer decided to build them against stand-ins for the sources, marked as not verified against a real site. Accepted on 2026-12-10 at the requester's request, together with every other record still proposed then. The open questions below were not settled with the acceptance.
 - **Open question:** whether the readers hold against a real Atlassian Cloud site — they follow the documented shapes of the APIs and were run only against stand-ins; whether a comment by a person who is mapped to a local account should be written as that person; whether inline comments of Confluence and the replies of a thread should come along; whether a file removed in the source should be marked here; and whether labels, the last gap ADR-0023 names, should follow; and whether an issue under a security level of the source should one day arrive restricted to people named in a mapping instead of being left out.
 - **Question checked:** 2026-11
 
