@@ -1,9 +1,9 @@
 # ADR-0304: References to content in direct messages
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-10
-- **Deciders:** Project initiators (the requester asked to refer to pages, tasks, albums, whiteboards and pictures in conversations by searching the installation from a paperclip beside the field, without copying a link, 2026-12-10)
+- **Deciders:** Project initiators (the requester asked to refer to pages, tasks, albums, whiteboards and pictures in conversations by searching the installation from a paperclip beside the field, without copying a link, 2026-12-10); it landed with dbuchs7/orbithek#519. Accepted on 2026-12-10 at their request, as recorded. The open questions below were not settled with the acceptance; the requester decides them later.
 - **Open question:** Should a reference in a message count as a reference for deletion protection (D8), the context column and the starmap, as a mention in a body does? Should search results and the inspection show a reference by what it names instead of its text?
 - **Question checked:** 2026-12
 
