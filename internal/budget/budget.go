@@ -142,6 +142,9 @@ type Budgets struct {
 	// PicturesHidden bounds the pictures one person hides from the
 	// album's timeline, memories, map and people (ADR-0292).
 	PicturesHidden int
+	// FoldersHidden bounds the album folders one person hides
+	// (ADR-0297).
+	FoldersHidden int
 	// ThumbnailPixels bounds the pixels of a picture the server decodes to
 	// make a thumbnail (ADR-0177); a larger one is shown whole.
 	// ThumbnailWorkers bounds how many thumbnails are made at once, and
@@ -256,6 +259,7 @@ func Default() Budgets {
 		WhiteboardRequestBytes:  8 << 20,
 		PictureFavourites:       10_000,
 		PicturesHidden:          50_000,
+		FoldersHidden:           1_000,
 		ThumbnailPixels:         60_000_000,
 		ThumbnailWorkers:        2,
 		ThumbnailCacheBytes:     64 << 20,

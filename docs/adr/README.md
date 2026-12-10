@@ -309,3 +309,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0294](0294-pictures-edited-as-new-versions.md) | Pictures are edited in the browser and saved as new versions | Accepted | Landed |
 | [0295](0295-public-links-to-an-album-folder.md) | A link shows an album folder or collection to people without an account | Proposed | Not started |
 | [0296](0296-the-gazetteer-is-checked-at-every-release.md) | Every release checks the list of places, and a workflow renews it | Accepted | Landed |
+| [0297](0297-folders-hidden-from-ones-own-timeline.md) | Whole folders are hidden from one's own timeline, and every card hides its picture | Proposed | Partial |

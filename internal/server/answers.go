@@ -865,6 +865,17 @@ type setPictureHiddenAnswer struct {
 	Item   item.ID `json:"item"`
 }
 
+// setFolderHiddenAnswer is what PUT /api/album/folders/hidden answers.
+type setFolderHiddenAnswer struct {
+	Folder item.ID `json:"folder"`
+	Hidden bool    `json:"hidden"`
+}
+
+// hiddenFoldersAnswer is what GET /api/album/hidden/folders answers.
+type hiddenFoldersAnswer struct {
+	Folders []map[string]any `json:"folders"`
+}
+
 // setAlbumRetentionAnswer is what PUT /api/album/retention answers.
 type setAlbumRetentionAnswer struct {
 	Settings site.AlbumRetention `json:"settings"`
