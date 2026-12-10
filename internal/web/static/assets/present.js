@@ -16,6 +16,7 @@ import { t } from "./i18n.js";
 import { get, put } from "./api.js";
 import { moveWithin, orderDrop } from "./photoparts.js";
 import { keptSlides } from "./slidesparts.js";
+import { pictureComments } from "./piccomments.js";
 import {
   LASER_TRAIL, ZOOM_STEP, slidesOf, orderOf, backOf, deckSourceOf, clampView, deckParams, placement, toImage, toView, zoomAt, panBy, keyAction, clock,
   channelName, newId, validMessage, apply,
@@ -300,6 +301,19 @@ export async function presenterView({ params, show, onLeave, done }) {
   const counter = h("span", { class: "present-counter", id: "present-counter" });
   const name = h("strong", { class: "present-name", id: "present-name" });
   const notesBox = h("div", { class: "present-notes", id: "present-notes", "aria-live": "polite" });
+  // The comments on the slide shown, read and written beside it
+  // (ADR-draft-comments-on-pictures-and-slides); a video takes none.
+  const commentsBox = h("div", { class: "present-comments", id: "present-comments" });
+  let comments = null, commentsOf = "";
+  const showComments = () => {
+    const s = state.slides[state.index];
+    const key = s.video ? "" : `${s.item.id}/${s.attachment.id}`;
+    if (key === commentsOf) return;
+    commentsOf = key;
+    comments?.stop();
+    comments = key ? pictureComments({ item: s.item.id, first: s.first, version: s.attachment.id, canComment: s.editable, still: () => commentsOf === key }) : null;
+    commentsBox.replaceChildren(comments ? comments.element : h("p", { class: "muted", text: t("piccomments.noneOnVideo") }));
+  };
   const elapsed = h("span", { class: "present-time", id: "present-elapsed", title: t("present.elapsed") });
   const now = h("span", { class: "present-time muted", id: "present-clock", title: t("present.clock") });
   const linkState = h("span", { class: "present-link muted", id: "present-link", role: "status" });
@@ -415,6 +429,7 @@ export async function presenterView({ params, show, onLeave, done }) {
     }
     strip.querySelector(".present-thumb.current")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     if (!editing) showNotes();
+    showComments();
   };
   const set = (s) => {
     if (!s) return;
@@ -468,6 +483,7 @@ export async function presenterView({ params, show, onLeave, done }) {
     send({ type: "bye" });
     channel.close();
     clearInterval(tick);
+    comments?.stop();
     document.removeEventListener("keydown", onKey);
     if (audience && !audience.closed) audience.close();
   });
@@ -491,6 +507,7 @@ export async function presenterView({ params, show, onLeave, done }) {
       h("aside", { class: "present-side" },
         h("h2", { class: "present-label", text: t("present.nextSlide") }), next.el,
         h("h2", { class: "present-label", text: t("present.notes") }), notesBox,
+        commentsBox,
         h("p", { class: "muted present-keys", text: t("present.keys") }))),
     strip));
   fillStrip();

@@ -2838,6 +2838,36 @@ function webSource() {
     await page.waitForSelector("#album li.album-stack:has(.album-name:text-is('dawn')) .album-stack-count:text-is('2')");
     const straightened = (await (await page.request.get(base + "/api/album?q=dawn")).json()).pictures[0];
     check(straightened.attachment.photo?.width < 160 && straightened.attachment.photo?.height < 90 && straightened.attachment.photo?.width > 100, "a straightened picture is cut within its turned frame: " + JSON.stringify(straightened.attachment.photo));
+
+    step("album comments: a picture is commented on as a whole and on an area marked by dragging; the area is numbered on the picture and the thread is answered (ADR-draft-comments-on-pictures-and-slides)");
+    await page.click(dawn + " .album-open");
+    await page.waitForSelector("dialog.photo-viewer[open] #pic-comments #pic-comment-text");
+    await page.fill("#pic-comment-text", "Too dark on the left");
+    await page.click("#pic-comment-add");
+    await page.waitForSelector("#pic-threads .pic-thread:has-text('Too dark on the left')");
+    await page.click("#pic-comment-mark");
+    {
+      const box = await page.locator("#pic-comment-layer").boundingBox();
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.8, { steps: 4 });
+      await page.mouse.up();
+    }
+    await page.waitForSelector("#pic-comment-marked");
+    await page.fill("#pic-comment-text", "Crop here");
+    await page.click("#pic-comment-add");
+    await page.waitForSelector("#pic-comment-layer .pic-comment-area[data-comment] .pic-comment-badge:text-is('1')");
+    {
+      const comments = (await (await page.request.get(`${base}/api/items/${straightened.item.id}/comments`)).json()).comments;
+      const area = comments.find((c) => c.text === "Crop here");
+      check(area?.anchor.file === straightened.first && area.anchor.version === straightened.attachment.id && area.anchor.rects?.length === 1 && !area.anchor.page,
+        "the comment names the picture's first version, the version shown and one area: " + JSON.stringify(area?.anchor));
+    }
+    await page.locator("#pic-threads .pic-thread:has-text('Crop here') button:has-text('Reply')").click();
+    await page.fill(".pic-comment-reply-text", "Done.");
+    await page.locator("#pic-threads .pic-thread:has-text('Crop here') button[type=submit]").click();
+    await page.waitForSelector("#pic-threads .pic-thread:has-text('Crop here') .replies:has-text('Done.')");
+    await page.click("#photo-viewer-close");
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.waitForSelector("#album-tree .album-tree-row[data-tree-folder]:has(.album-tree-name:text-is('Edits'))");
 

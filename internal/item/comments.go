@@ -33,7 +33,7 @@ type Comment struct {
 	Resolved   bool
 	ResolvedBy string
 	ResolvedAt time.Time
-	// file is the file the comment is on (a PDF or a drawing), kept when
+	// file is the file the comment is on (a PDF, a picture or a drawing), kept when
 	// the comment is deleted, so its thread stays with the file's readers
 	// (commentsOnHiddenFiles).
 	file ID
@@ -56,6 +56,12 @@ type Comment struct {
 // it again on another version; Color its colour, one of
 // HighlightColors, or empty for the first. Agents name a page and a
 // quote only.
+//
+// Or it names a picture of the item, a slide too
+// (ADR-draft-comments-on-pictures-and-slides): File is the picture's first
+// version, Version the version the comment was made on, and Rects at most
+// one area of it, in fractions of the picture as shown from its top left
+// corner; without an area the comment is on the whole picture.
 type Anchor struct {
 	Quote   string
 	Prefix  string `json:",omitempty"`
@@ -86,14 +92,16 @@ func IsPDF(a Attachment) bool {
 	return a.Type == "application/pdf" || strings.EqualFold(path.Ext(a.Name), ".pdf")
 }
 
-// checkHighlight checks a highlight in a PDF of an item (ADR-0210).
-func checkHighlight(it *Item, a Anchor) error {
+// checkFileAnchor checks an anchor on a file of an item: a highlight in a
+// PDF (ADR-0210) or a comment on a picture (ADR-draft-comments-on-pictures-and-slides). It reports
+// whether the file is a PDF, whose highlights may come without a note.
+func checkFileAnchor(it *Item, a Anchor) (pdf bool, err error) {
 	if a.Drawing != "" || a.Element != "" {
-		return invalid("a comment is on a PDF or on a drawing, not on both")
+		return false, invalid("a comment is on a file or on an element of a drawing, not on both")
 	}
 	d, ok := drawing(it, a.File)
 	if !ok || d.First != a.File {
-		return invalid("item %s has no file %s; a highlight names a PDF by its first version", it.Key, a.File)
+		return false, invalid("item %s has no file %s; a comment on a file names it by its first version", it.Key, a.File)
 	}
 	v := a.Version
 	if v == "" {
@@ -101,29 +109,64 @@ func checkHighlight(it *Item, a Anchor) error {
 	}
 	f, ok := it.attachment(v)
 	if !ok || f.Deleted || !slices.Contains(d.Versions, v) {
-		return invalid("%s is no version of the file %s", v, a.File)
+		return false, invalid("%s is no version of the file %s", v, a.File)
 	}
-	if !IsPDF(*f) {
-		return invalid("the file %s is no PDF", f.Name)
+	switch {
+	case IsPDF(*f):
+		return true, checkHighlight(a)
+	case IsPicture(*f):
+		return false, checkOnPicture(a)
 	}
+	return false, invalid("the file %s is neither a PDF nor a picture", f.Name)
+}
+
+// checkHighlight checks what a highlight in a PDF names on its page
+// (ADR-0210).
+func checkHighlight(a Anchor) error {
 	if a.Page < 1 {
 		return invalid("a highlight is on a page, counted from 1")
 	}
 	if n := budget.Get().HighlightRects; len(a.Rects) > n { // ADR-0015
 		return invalid("a highlight draws at most %d rectangles", n)
 	}
-	const slack = 1e-6
-	for _, r := range a.Rects {
-		sum := r.X + r.Y + r.W + r.H
-		if math.IsNaN(sum) || math.IsInf(sum, 0) || r.X < 0 || r.Y < 0 || r.W <= 0 || r.H <= 0 || r.X+r.W > 1+slack || r.Y+r.H > 1+slack {
-			return invalid("a rectangle of a highlight lies on its page, in fractions of it")
-		}
+	if err := checkRects(a.Rects, "a rectangle of a highlight lies on its page, in fractions of it"); err != nil {
+		return err
 	}
 	if a.Color != "" && !slices.Contains(HighlightColors, a.Color) {
 		return invalid("colour %q: a highlight is %s", a.Color, strings.Join(HighlightColors, ", "))
 	}
 	if strings.TrimSpace(a.Quote) == "" && len(a.Rects) == 0 {
 		return invalid("a highlight needs the text it marks or its place on the page")
+	}
+	return nil
+}
+
+// checkOnPicture checks what a comment on a picture names: the whole
+// picture, or one area of it in fractions of the picture as shown
+// (ADR-draft-comments-on-pictures-and-slides). A picture has no pages, no
+// text to quote and no colours of highlights.
+func checkOnPicture(a Anchor) error {
+	if a.Page != 0 || a.Color != "" {
+		return invalid("a comment on a picture has no page and no colour")
+	}
+	if a.Quote != "" || a.Prefix != "" || a.Suffix != "" {
+		return invalid("a comment on a picture quotes no text")
+	}
+	if len(a.Rects) > 1 {
+		return invalid("a comment on a picture marks at most one area")
+	}
+	return checkRects(a.Rects, "the area of a comment lies on its picture, in fractions of it")
+}
+
+// checkRects checks that rectangles are finite, not empty and lie within
+// the unit square of their page or picture.
+func checkRects(rects []Rect, msg string) error {
+	const slack = 1e-6
+	for _, r := range rects {
+		sum := r.X + r.Y + r.W + r.H
+		if math.IsNaN(sum) || math.IsInf(sum, 0) || r.X < 0 || r.Y < 0 || r.W <= 0 || r.H <= 0 || r.X+r.W > 1+slack || r.Y+r.H > 1+slack {
+			return invalid("%s", msg)
+		}
 	}
 	return nil
 }
@@ -165,8 +208,9 @@ func (s *Store) Comment(actor string, id ID, n NewComment) (Comment, error) {
 		return Comment{}, err
 	}
 	// A highlight in a PDF needs no note (ADR-0210); every other comment
-	// says something.
-	if strings.TrimSpace(n.Text) == "" && (n.Anchor == nil || n.Anchor.File == "") {
+	// says something, a comment on a picture too.
+	empty := strings.TrimSpace(n.Text) == ""
+	if empty && (n.Anchor == nil || n.Anchor.File == "") {
 		return Comment{}, invalid("comment is empty")
 	}
 	if n.Anchor != nil && n.Reply != "" {
@@ -175,16 +219,21 @@ func (s *Store) Comment(actor string, id ID, n NewComment) (Comment, error) {
 	if n.Anchor != nil {
 		a := *n.Anchor
 		if a.File == "" && (a.Version != "" || a.Page != 0 || len(a.Rects) > 0 || a.Color != "") {
-			return Comment{}, invalid("only a highlight in a PDF has a version, a page, rectangles and a colour")
+			return Comment{}, invalid("only a comment on a file has a version, a page, rectangles and a colour")
 		}
 		if td, _ := s.latest(it.Type); !td.Body && a.File == "" {
 			return Comment{}, invalid("type %q has no body to comment on", it.Type)
 		}
 		switch {
 		case a.File != "":
-			// A PDF is a file of any item, with a body or without.
-			if err := checkHighlight(it, a); err != nil {
+			// A PDF or a picture is a file of any item, with a body or
+			// without.
+			pdf, err := checkFileAnchor(it, a)
+			if err != nil {
 				return Comment{}, err
+			}
+			if empty && !pdf {
+				return Comment{}, invalid("a comment on a picture says something")
 			}
 			a.Rects = slices.Clone(a.Rects)
 		case a.Element != "" || a.Drawing != "":

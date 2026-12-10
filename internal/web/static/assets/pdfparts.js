@@ -120,8 +120,10 @@ export function locate(raw, quote, prefix = "", suffix = "") {
   return { start: map[best], end: map[best + q.length - 1] + 1 };
 }
 
-// onPdf says whether a comment is a highlight in a PDF.
-export const onPdf = (c) => Boolean(c?.anchor?.file);
+// onPdf says whether a comment is a highlight in a PDF: on a file, on a
+// page of it. A comment on a picture names a file and no page
+// (ADR-draft-comments-on-pictures-and-slides).
+export const onPdf = (c) => Boolean(c?.anchor?.file && c.anchor.page);
 
 const top = (c) => Math.min(...(c.anchor.rects || []).map((r) => r.y), 1);
 
