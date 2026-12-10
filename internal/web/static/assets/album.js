@@ -1292,6 +1292,10 @@ export function albumBrowser({ pick, pickText } = {}) {
         keepBelow(here()?.id || "", list, collections);
         showTree();
       }
+      // Beside the tree the folders are not shown again as tiles: the tree
+      // holds them, the open folder opened in it. The album opened to
+      // choose a picture has no tree and keeps its tiles.
+      if (!pick) return folders.replaceChildren();
       folders.replaceChildren(...list.map((f) => h("li", {},
         draggableFolder(dropOnto(h("button", { type: "button", class: "album-folder", "data-folder": f.id, onclick: () => { path = [...path, f]; open(); } },
           h("span", { class: "album-folder-icon", "aria-hidden": "true" }), h("span", { text: f.name }),
@@ -1733,7 +1737,8 @@ export function albumBrowser({ pick, pickText } = {}) {
       const n = r.node;
       const row = h("button", { type: "button", class: "album-tree-row", [r.kind === "folder" ? "data-tree-folder" : "data-tree-collection"]: n.id,
         "aria-current": n.id === at ? "true" : null, title: r.kind === "collection" ? ruleText(n.rule) : null, onclick: () => goTo(n) },
-        icon(r.kind), h("span", { class: "album-tree-name", text: n.name }));
+        icon(r.kind), h("span", { class: "album-tree-name", text: n.name }),
+        n.hidden ? h("span", { class: "chip album-hidden-chip", text: t("photos.hiddenChip"), title: t("album.folderHiddenTitle") }) : null);
       li.append(twist(n.name, () => toggleFolder(n)), r.kind === "folder" ? draggableFolder(dropOnto(row, n), n) : row);
       return li;
     }));
@@ -1748,7 +1753,9 @@ export function albumBrowser({ pick, pickText } = {}) {
       const last = steps[steps.length - 1];
       for (const f of steps) {
         if (f.rule) continue;
-        if (f !== last) tree.open.add(f.id);
+        // The open folder is opened too, so the tree shows what lies right
+        // below it, which the album reads for it.
+        tree.open.add(f.id);
         if (!tree.kids.has(f.id) && f !== last) await readBelow(f.id);
       }
       if (last && !tree.nodes.has(last.id)) {
@@ -2284,7 +2291,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       h("div", { class: "album-main" },
         h("div", { class: "album-location" }, h("div", { class: "album-where" }, trail, title, count),
           h("div", { class: "album-acts" }, present, addMenu, chooseButton, folderMenu)),
-        bulk, filterBar, options, tools, status, folders,
+        bulk, filterBar, options, tools, status,
         h("div", { class: "album-order-row" }, orderReset, orderHint), ...shows));
   if (!pick) filterBar.append(sortSelect);
   // Files dropped onto the album are added where one is (ADR-0177,
