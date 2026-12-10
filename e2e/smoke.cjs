@@ -6245,9 +6245,11 @@ function webSource() {
     await page.goto(base + `/go/${wikiSystem}/${oldSite}/1`);
     await page.waitForSelector("h1.item-title:text-is('Handbook')");
     check(page.url().endsWith("#/item/" + handbook.key), "the old link reaches the page: " + page.url());
+    expectedConsole = /status of 404/; // the lookup of a page nobody imported is refused
     await page.goto(base + `/go/${wikiSystem}/${oldSite}/999`);
     await page.waitForSelector("text=This link leads to nothing here");
     check(await page.isVisible("a:text-is('Search instead')"), "a link that leads nowhere offers the search");
+    expectedConsole = null;
     const oldLinkCtx = await browser.newContext();
     const oldLink = await oldLinkCtx.newPage();
     await oldLink.goto(base + `/go/${wikiSystem}/${oldSite}/1`);
