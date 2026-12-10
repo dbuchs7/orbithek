@@ -317,6 +317,10 @@ Der Text der Notiz wird an Ort und Stelle bearbeitet. **Vorheriger Tag** und **N
 **Neue Unterhaltung** findet Personen nach einem Teil ihres Benutzernamens; **Unterhaltung öffnen** öffnet die Unterhaltung mit genau diesen Personen oder die, die Sie mit ihnen schon haben.
 Eine Unterhaltung zeigt einen Tag auf einmal, zuerst den neuesten; die Liste über den Nachrichten wählt einen anderen Tag.
 Schreiben Sie im Feld unten und drücken Sie Enter oder **Senden**; Umschalt+Enter beginnt eine neue Zeile.
+Die Büroklammer neben dem Feld verweist auf eine Seite, eine Aufgabe, ein Album, ein Bild oder ein Whiteboard: **Auf Inhalt verweisen** sucht, was Sie lesen dürfen, nach einem Teil des Titels, des Schlüssels oder des Dateinamens, und was Sie wählen, wird dort in die Nachricht geschrieben, wo der Cursor steht.
+Die Verweise einer noch nicht gesendeten Nachricht stehen unter dem Feld, jeder mit seinem ×, um ihn wieder herauszunehmen.
+In der Unterhaltung zeigt ein Verweis, was er nennt, und öffnet es: ein Bild mit seinem Vorschaubild, ein Whiteboard als Whiteboard, ein Album als seinen Ordner.
+Jede Person sieht nur, was sie lesen darf; was jemand nicht lesen darf oder was nicht mehr besteht, erscheint für diese Person als *nicht verfügbar*, ohne seinen Namen.
 Ihre eigenen Nachrichten bieten **Bearbeiten** und **Löschen**; eine gelöschte Nachricht bleibt ohne Text an ihrer Stelle.
 Das + unter einer Nachricht fügt eine Reaktion hinzu; eine gegebene Reaktion nehmen Sie zurück, indem Sie sie nochmals wählen.
 Solange die Seite offen ist, erscheinen neue Nachrichten von selbst, und eine anderswo geänderte Unterhaltung wird in der Liste markiert.

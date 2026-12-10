@@ -10,11 +10,17 @@
 // A conversation is an item in a hidden room that only its people read
 // (D9); the server decides that, the view only shows what it is given.
 // Messages are plain text, shown as text (ADR-0014).
+//
+// A message may refer to pages, tasks, album folders, pictures and
+// whiteboards (ADR-draft-references-in-direct-messages): the paperclip
+// beside the field to write in searches the installation and writes a
+// reference of IDs into the text, which every reader's browser shows as
+// what that reader may see of it, or as not available.
 import { get, post, put, del } from "./api.js";
 import { h, mount, when, day as dayText } from "./dom.js";
 import { t } from "./i18n.js";
-import { askConfirm } from "./dialogs.js";
-import { byActivity, continues, conversationHref, conversationName, lastDay, mine, sendsOnKey } from "./conversationparts.js";
+import { askConfirm, showDialog } from "./dialogs.js";
+import { byActivity, continues, conversationHref, conversationName, insertReference, lastDay, mine, referencesIn, referenceTarget, referenceText, sendsOnKey, splitReferences } from "./conversationparts.js";
 
 // maxMessage is the longest message the server takes, in characters
 // (item.MaxMessageRunes).
@@ -164,6 +170,7 @@ async function openConversation(box, id, wanted, { me, reactions, names }) {
     return null;
   }
   let shown = wanted && conversation.days.includes(wanted) ? wanted : lastDay(conversation);
+  const resolve = referenceResolver();
   const people = new Map(conversation.participants.map((p) => [p.id, p.username || names.gone]));
   const who = (id) => (id === me ? t("common.you") : people.get(id) ?? id);
 
@@ -219,11 +226,12 @@ async function openConversation(box, id, wanted, { me, reactions, names }) {
       });
       body = h("div", { class: "conv-editing" }, area,
         h("div", { class: "actions" },
+          attachButton(area, "conv-edit-attach"),
           h("button", { type: "button", class: "primary", onclick: save }, t("common.save")),
           h("button", { type: "button", onclick: () => { editing = ""; draw(); } }, t("common.cancel"))));
       queueMicrotask(() => area.focus());
     } else {
-      body = h("p", { class: "conv-text" }, m.text, m.edited ? h("span", { class: "muted conv-edited", title: when(m.edited), text: " " + t("conv.edited") }) : null);
+      body = h("p", { class: "conv-text" }, messageParts(m.text, resolve), m.edited ? h("span", { class: "muted conv-edited", title: when(m.edited), text: " " + t("conv.edited") }) : null);
     }
     const actions = own && !m.deleted && editing !== m.id ? h("div", { class: "conv-actions" },
       h("button", { type: "button", class: "link conv-edit-button", onclick: () => { editing = m.id; draw(); } }, t("common.edit")),
@@ -274,6 +282,7 @@ async function openConversation(box, id, wanted, { me, reactions, names }) {
     try {
       await post(`/api/conversations/${encodeURIComponent(id)}/messages`, { text });
       composer.value = "";
+      drawDrafted();
       await refreshConversation(true);
     } catch (err) {
       status.textContent = err.message;
@@ -283,6 +292,17 @@ async function openConversation(box, id, wanted, { me, reactions, names }) {
     }
   };
   composer.addEventListener("keydown", (ev) => { if (sendsOnKey(ev)) { ev.preventDefault(); send(); } });
+  // The references the draft holds stand below it by what they name, each
+  // to take out again.
+  const drafted = h("ul", { class: "conv-drafted", id: "conv-drafted", "aria-label": t("conv.refsInDraft") });
+  const drawDrafted = () => mount(drafted, referencesIn(composer.value).map((ref) => h("li", { class: "card-chip" },
+    referenceView(ref, resolve),
+    h("button", { type: "button", class: "link", "aria-label": t("conv.refRemove"), title: t("conv.refRemove"), onclick: () => {
+      composer.value = composer.value.split(referenceText(ref)).join("").replace(/ {2,}/g, " ");
+      drawDrafted();
+      composer.focus();
+    } }, "×"))));
+  composer.addEventListener("input", drawDrafted);
 
   // refreshConversation reads the conversation's days again; the newest
   // day is followed when it was shown, or when one has just written.
@@ -307,8 +327,160 @@ async function openConversation(box, id, wanted, { me, reactions, names }) {
     messages,
     h("form", { class: "conv-write", onsubmit: (ev) => { ev.preventDefault(); send(); } },
       composer,
+      attachButton(composer, "conv-attach"),
       h("button", { type: "submit", class: "primary", id: "conv-send" }, t("conv.send"))),
+    drafted,
     status);
   queueMicrotask(() => messages.lastElementChild?.scrollIntoView({ block: "nearest" }));
   return { refresh: () => (editing ? Promise.resolve() : refreshConversation()) };
+}
+
+// referenceResolver reads what references name, each item and each item's
+// list of files once while the conversation is open, as the reader may see
+// them. resolve(ref) resolves to what referenceTarget makes of it, or to
+// null for what the reader may not read or what is gone (D10: the two are
+// told apart nowhere); resolve.known(ref) answers what is already read, or
+// undefined.
+function referenceResolver() {
+  const items = new Map();
+  const files = new Map();
+  const asked = new Map();
+  const known = new Map();
+  const once = (cache, key, load) => {
+    if (!cache.has(key)) cache.set(key, load());
+    return cache.get(key);
+  };
+  const resolve = (ref) => once(asked, referenceText(ref), async () => {
+    let target = null;
+    try {
+      const item = await once(items, ref.item, () => get("/api/items/" + encodeURIComponent(ref.item)).then((r) => r.item));
+      if (ref.kind === "item") {
+        target = referenceTarget(ref, item);
+      } else {
+        const list = await once(files, ref.item, () => get(`/api/items/${encodeURIComponent(ref.item)}/attachments`).then((r) => r.attachments));
+        const file = list.find((a) => a.id === ref.file);
+        target = file ? referenceTarget(ref, item, file) : null;
+      }
+    } catch { /* not readable, or gone */ }
+    known.set(referenceText(ref), target);
+    return target;
+  });
+  resolve.known = (ref) => known.get(referenceText(ref));
+  return resolve;
+}
+
+// messageParts shows the text of a message with its references in place.
+function messageParts(text, resolve) {
+  return splitReferences(text).map((part) => typeof part === "string" ? part : referenceView(part, resolve));
+}
+
+// referenceView shows one reference: what it names as a link, a picture
+// with its thumbnail, or "not available"; while it is read, a placeholder.
+function referenceView(ref, resolve) {
+  const known = resolve.known(ref);
+  if (known !== undefined) return targetView(known);
+  const box = h("span", { class: "conv-ref loading", "aria-busy": "true", text: "…" });
+  resolve(ref).then((target) => box.replaceWith(targetView(target)));
+  return box;
+}
+
+// targetView draws what a reference names once it is read.
+function targetView(target) {
+  if (!target) return h("span", { class: "conv-ref gone", text: t("conv.refGone") });
+  const kind = { album: t("conv.refAlbum"), picture: t("conv.refPicture"), whiteboard: t("conv.refWhiteboard") }[target.kind] ?? target.type;
+  if (target.kind === "picture") {
+    return h("a", { class: "conv-ref conv-ref-picture", href: target.href, target: "_blank", rel: "noopener", "data-kind": target.kind },
+      target.thumbnail ? h("img", { src: target.thumbnail, alt: target.name, loading: "lazy" }) : null,
+      h("span", { class: "conv-ref-kind", text: kind }), " ", h("span", { class: "conv-ref-name", text: target.name }));
+  }
+  return h("a", { class: "conv-ref", href: target.href, "data-kind": target.kind },
+    h("span", { class: "conv-ref-kind", text: kind }), " ", h("span", { class: "conv-ref-name", text: target.name }));
+}
+
+// attachButton is the paperclip beside a field: it searches the
+// installation and puts what is chosen into the field where the caret is.
+function attachButton(area, id) {
+  return h("button", { type: "button", class: "conv-attach", id, title: t("conv.refAdd"), "aria-label": t("conv.refAdd"), onclick: async () => {
+    const start = area.selectionStart ?? area.value.length;
+    const end = area.selectionEnd ?? start;
+    const ref = await chooseReference();
+    if (!ref) { area.focus(); return; }
+    const next = insertReference(area.value, start, end, ref);
+    if (next.value.length > maxMessage) return;
+    area.value = next.value;
+    area.focus();
+    area.selectionStart = area.selectionEnd = next.caret;
+    area.dispatchEvent(new Event("input"));
+  } }, paperclip());
+}
+
+// paperclip is the symbol of the button that adds a reference.
+function paperclip() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "18", height: "18", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })) svg.setAttribute(k, v);
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9");
+  svg.append(path);
+  return svg;
+}
+
+// chooseReference searches pages and tasks, album folders, pictures and
+// whiteboards the reader may read, through the routes every view uses,
+// and resolves to the reference chosen, or to null.
+function chooseReference() {
+  return new Promise((resolve) => {
+    const input = h("input", { type: "search", id: "conv-ref-q", autocomplete: "off", placeholder: t("conv.refSearch"), "aria-label": t("conv.refSearch") });
+    const results = h("div", { class: "conv-ref-results", id: "conv-ref-results", "aria-live": "polite" },
+      h("p", { class: "muted", text: t("conv.refHint") }));
+    const dialog = h("dialog", { class: "note-dialog conv-ref-dialog", id: "conv-ref-dialog", "aria-labelledby": "conv-ref-title" },
+      h("div", { class: "note-form" },
+        h("h2", { id: "conv-ref-title", text: t("conv.refTitle") }),
+        input, results,
+        h("div", { class: "actions-row" },
+          h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => close(null) }))));
+    const close = showDialog(dialog, { onClose: (ref) => resolve(ref ?? null), focus: input });
+
+    const choice = (ref, attrs, ...content) => h("li", {},
+      h("button", { type: "button", class: "conv-ref-choice", ...attrs, onclick: () => close(ref) }, ...content));
+    const section = (title, id, rows) => rows.length
+      ? h("section", { class: "conv-ref-section", id }, h("h3", { text: title }), h("ul", {}, rows))
+      : null;
+    const picture = (p) => `/api/items/${encodeURIComponent(p.item.id)}/attachments/${encodeURIComponent(p.attachment.id)}/thumbnail?edge=400`;
+
+    let asked = 0;
+    let timer = 0;
+    const search = async () => {
+      const q = input.value.trim();
+      const n = ++asked;
+      if (!q) { mount(results, h("p", { class: "muted", text: t("conv.refHint") })); return; }
+      const query = encodeURIComponent(q);
+      const none = (key) => () => ({ [key]: [] });
+      const [items, folders, pictures, drawings] = await Promise.all([
+        get("/api/search?limit=8&q=" + query).catch(none("hits")),
+        get("/api/search?limit=5&type=folder&q=" + query).catch(none("hits")),
+        get("/api/album?limit=8&kind=image&q=" + query).catch(none("pictures")),
+        get("/api/album?limit=5&kind=drawing&q=" + query).catch(none("pictures")),
+      ]);
+      if (n !== asked) return;
+      // Conversations and their days are no content to refer to; folders
+      // stand under albums.
+      const found = [
+        section(t("conv.refItems"), "conv-ref-items", items.hits.filter((x) => !["conversation", "folder"].includes(x.item.type)).map((x) =>
+          choice({ kind: "item", item: x.item.id }, { "data-key": x.item.key },
+            h("span", { class: "conv-ref-kind", text: x.item.type }), " ", h("span", { text: x.item.title || x.item.key }), " ", h("span", { class: "muted", text: x.item.key })))),
+        section(t("conv.refAlbums"), "conv-ref-albums", folders.hits.filter((x) => x.item.type === "folder").map((x) =>
+          choice({ kind: "item", item: x.item.id }, { "data-key": x.item.key }, h("span", { text: x.item.title || x.item.key })))),
+        section(t("conv.refPictures"), "conv-ref-pictures", pictures.pictures.filter((p) => !p.drawing && !p.video).map((p) =>
+          choice({ kind: "file", item: p.item.id, file: p.attachment.id }, { "data-file": p.attachment.id },
+            h("img", { src: picture(p), alt: "", loading: "lazy" }), h("span", { text: p.attachment.name })))),
+        section(t("conv.refWhiteboards"), "conv-ref-whiteboards", drawings.pictures.filter((p) => p.drawing).map((p) =>
+          choice({ kind: "file", item: p.item.id, file: p.first || p.attachment.id }, { "data-file": p.first || p.attachment.id },
+            h("span", { text: p.attachment.name.replace(/\.drawing\.png$/, "") }), " ", h("span", { class: "muted", text: p.item.title || p.item.key || "" })))),
+      ].filter(Boolean);
+      mount(results, found.length ? found : h("p", { class: "muted", id: "conv-ref-none", text: t("conv.refNone") }));
+    };
+    input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 200); });
+    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(timer); search(); } });
+  });
 }

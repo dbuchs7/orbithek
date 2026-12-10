@@ -317,6 +317,10 @@ The note's text is edited in place. **Previous day** and **Next day** move betwe
 **New conversation** finds people by part of their username; **Open conversation** opens the conversation with exactly those people, or the one you already have with them.
 A conversation shows one day at a time, the newest first, and the list above the messages chooses another day.
 Write in the field below and press Enter or **Send**; Shift+Enter starts a new line.
+The paperclip beside the field refers to a page, a task, an album, a picture or a whiteboard: **Refer to content** searches what you may read by part of its title, key or file name, and what you choose is written into the message where the cursor stands.
+The references in a message not yet sent stand below the field, each with its × to take it out again.
+In the conversation a reference shows what it names and opens it: a picture with its thumbnail, a whiteboard as a whiteboard, an album as its folder.
+Each person sees only what they may read; what someone may not read, or what is gone, shows to them as *not available*, without its name.
 Your own messages offer **Edit** and **Delete**; a deleted message keeps its place without its text.
 The + under a message adds a reaction, and a reaction you gave is taken back by choosing it again.
 While the page is open, new messages appear on their own, and a conversation that changed elsewhere is marked in the list.

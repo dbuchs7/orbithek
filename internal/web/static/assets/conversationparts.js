@@ -63,3 +63,75 @@ export function continues(previous, message) {
 export function sendsOnKey(ev) {
   return ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && !ev.ctrlKey && !ev.altKey && !ev.metaKey;
 }
+
+// A message refers to content of the installation by a reference written
+// into its text (ADR-draft-references-in-direct-messages): [[item:<id>]]
+// for an item — a page, a task, an album's folder — and
+// [[file:<item>/<file>]] for a file of an item — a picture or a drawing,
+// which opens as a whiteboard. A reference names IDs only (D2), never a
+// title, so every reader's browser asks the server what it may see of it
+// (D10).
+const ID = "[A-Za-z0-9_-]{1,64}";
+const REFERENCE = new RegExp(`\\[\\[(item|file):(${ID})(?:/(${ID}))?\\]\\]`, "g");
+
+// referenceText writes a reference into the text of a message.
+export function referenceText(ref) {
+  return ref.kind === "file" ? `[[file:${ref.item}/${ref.file}]]` : `[[item:${ref.item}]]`;
+}
+
+// splitReferences cuts the text of a message into its plain parts, as
+// strings, and its references, as { kind, item, file }. A reference of an
+// item that names a file, or of a file that names none, is no reference
+// and stays text.
+export function splitReferences(text) {
+  const out = [];
+  let at = 0;
+  for (const m of String(text ?? "").matchAll(REFERENCE)) {
+    const [whole, kind, item, file] = m;
+    if ((kind === "item") === (file !== undefined)) continue;
+    if (m.index > at) out.push(text.slice(at, m.index));
+    out.push(kind === "file" ? { kind, item, file } : { kind, item });
+    at = m.index + whole.length;
+  }
+  if (at < String(text ?? "").length) out.push(String(text).slice(at));
+  return out;
+}
+
+// referencesIn lists the references of a text once each, in the order
+// they first stand there.
+export function referencesIn(text) {
+  const seen = new Set();
+  return splitReferences(text).filter((p) => typeof p !== "string" && !seen.has(referenceText(p)) && seen.add(referenceText(p)));
+}
+
+// insertReference puts a reference into value in place of what is chosen
+// from start to end, set apart from the words around it by a space, and
+// returns the new value and where the caret goes.
+export function insertReference(value, start, end, ref) {
+  const before = value.slice(0, start);
+  const after = value.slice(end);
+  const lead = before && !/\s$/u.test(before) ? " " : "";
+  const tail = after && /^\s/u.test(after) ? "" : " ";
+  const text = lead + referenceText(ref) + tail;
+  return { value: before + text + after, caret: before.length + text.length };
+}
+
+// referenceTarget says what a reference shows once its item, and for a
+// file the file, are read as the reader may see them: its kind (item,
+// album, picture or whiteboard), its name and its address. folderType is
+// the type of the album's folders, drawingSuffix the end of a drawing's
+// file name (ADR-0053).
+export function referenceTarget(ref, item, file = null, { folderType = "folder", drawingSuffix = ".drawing.png" } = {}) {
+  const key = encodeURIComponent(item.key || item.id);
+  if (ref.kind === "item") {
+    const name = item.title || item.key || item.id;
+    return item.type === folderType
+      ? { kind: "album", name, href: "#/album?folder=" + key }
+      : { kind: "item", name, type: item.type, href: "#/item/" + key };
+  }
+  if (file.name.endsWith(drawingSuffix)) {
+    return { kind: "whiteboard", name: file.name.slice(0, -drawingSuffix.length) || file.name, href: `#/whiteboard/${key}/${encodeURIComponent(ref.file)}` };
+  }
+  const url = `/api/items/${encodeURIComponent(ref.item)}/attachments/${encodeURIComponent(ref.file)}`;
+  return { kind: "picture", name: file.name, href: url, thumbnail: file.type?.startsWith("image/") ? url + "/thumbnail?edge=400" : "" };
+}

@@ -1022,7 +1022,7 @@ function webSource() {
     check((await page.locator("#reset-handed code").textContent().catch(() => "") || "").includes("/#/reset/"),
       "a reset link handed out stays on the page");
 
-    step("direct messages: a conversation with bert is opened, a message written, changed and reacted to, and its retention is set in the administration (ADR-0302)");
+    step("direct messages: a conversation with bert is opened, a message written, changed and reacted to, a task referred to, and its retention is set in the administration (ADR-0302)");
     await page.goto(base + "/#/conversations");
     await page.click("#conv-new");
     await page.fill("#conv-person", "ber");
@@ -1039,6 +1039,18 @@ function webSource() {
     await page.click(".conv-message.own .conv-add-reaction");
     await page.click(".conv-message.own .conv-palette button >> nth=0");
     await page.waitForSelector(".conv-message.own .conv-reaction.mine");
+    // The paperclip refers to content: the search finds a task, the
+    // reference stands below the field and, once sent, in the message as
+    // the task it names (ADR-draft-references-in-direct-messages).
+    check((await page.request.post(base + "/api/items", { data: { space: "PLAT", type: "task", title: "Referenced task", properties: { priority: "low" } } })).ok(), "a task to refer to");
+    await page.click("#conv-attach");
+    await page.fill("#conv-ref-q", "Referenced task");
+    await page.click("#conv-ref-items button:has-text('Referenced task')");
+    check((await page.inputValue("#conv-composer")).startsWith("[[item:"), "the reference is written into the field");
+    await page.waitForSelector("#conv-drafted .conv-ref:has-text('Referenced task')");
+    await page.press("#conv-composer", "Enter");
+    await page.waitForSelector(".conv-message.own a.conv-ref[data-kind=item]:has-text('Referenced task')");
+    check(((await page.getAttribute(".conv-message.own a.conv-ref[data-kind=item]", "href")) || "").startsWith("#/item/PLAT-"), "the reference leads to the task");
     check(await page.locator("#conv-list .conv-row:has-text('bert')").count() === 1, "the conversation with bert is listed");
     await page.goto(base + "/#/admin?section=conversations");
     await page.waitForSelector("#conv-retention-preview:has-text('kept for good')");
