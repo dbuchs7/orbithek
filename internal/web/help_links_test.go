@@ -13,6 +13,12 @@ import (
 // indexed, as in helpLink(helpFor[id]).
 var helpCallRE = regexp.MustCompile(`\bhelp(?:Link|Href)\(\s*([^()]*?)\s*\)`)
 
+// directRE finds a link to a chapter of the manual written out, as in
+// "#/manual?section=roadmap" or "#/manual?lang=de&section=roadmap", in
+// code or in a comment; the section it names, or nothing where the
+// address is put together, as in "#/manual?section=" + name.
+var directRE = regexp.MustCompile(`#/manual\?(?:[^"'\s#)]*&)?section=([a-z0-9][a-z0-9-]*)?`)
+
 // helpLiteralRE is a section written as a string literal.
 var helpLiteralRE = regexp.MustCompile(`^"([^"]*)"$`)
 
@@ -120,11 +126,19 @@ func sectionsOf(src string) (sections, problems []string) {
 			sections = append(sections, f[1])
 		}
 	}
+	for _, m := range directRE.FindAllStringSubmatch(src, -1) {
+		if m[1] == "" {
+			problems = append(problems, "a link to the manual is put together ("+m[0]+"…): use helpLink or helpHref with a literal or a declared name")
+			continue
+		}
+		sections = append(sections, m[1])
+	}
 	return sections, problems
 }
 
 // TestHelpLinksReachTheManual: every chapter a help link of the UI opens
-// (ADR-0253) is an anchor of a heading in the manual of every language, so
+// (ADR-0253), through helpLink, helpHref or an address #/manual?section=
+// written out, is an anchor of a heading in the manual of every language, so
 // renaming or removing a section leaves no link that opens the manual at
 // its top instead.
 func TestHelpLinksReachTheManual(t *testing.T) {
@@ -158,17 +172,20 @@ func TestHelpLinksReachTheManual(t *testing.T) {
 // TestHelpSectionsAreRead guards the reading of the help links itself: a
 // literal, a name declared as an object and a name declared as a ternary
 // over several lines each yield their sections, and an argument that is
-// neither is reported.
+// neither is reported; so are links to the manual written out, and one
+// put together is reported.
 func TestHelpSectionsAreRead(t *testing.T) {
 	src := `const helpFor = { engines: "process-engines", connectors: "connectors" };
 const pick = a ? "connectors-atlassian"
   : "connectors-ckan";
 h("h1", {}, helpLink("roadmap"), helpLink(helpFor[id]), helpLink(pick), helpLink(x + y));
+link("#/manual?section=tasks", t("tasks.help")); // see #/manual?lang=de&section=calendar
+const bad = "#/manual?section=" + name;
 `
 	got, problems := sectionsOf(src)
-	want := "roadmap process-engines connectors connectors-atlassian connectors-ckan"
-	if strings.Join(got, " ") != want || len(problems) != 1 {
-		t.Errorf("read %q with problems %q, want %q with one", strings.Join(got, " "), problems, want)
+	want := "roadmap process-engines connectors connectors-atlassian connectors-ckan tasks calendar"
+	if strings.Join(got, " ") != want || len(problems) != 2 {
+		t.Errorf("read %q with problems %q, want %q with two", strings.Join(got, " "), problems, want)
 	}
 	if a := manualAnchors("## A {#a}\n```\n## B {#b}\n```\n### C {#c-d}\n"); len(a) != 2 || !a["a"] || !a["c-d"] {
 		t.Errorf("anchors %v, want a and c-d", a)
