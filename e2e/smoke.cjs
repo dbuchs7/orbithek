@@ -8050,6 +8050,24 @@ function webSource() {
       answer = null;
     }
 
+    step("direct messages: the paperclip refers to a task, which the sent message shows as a link (ADR-0304)");
+    // Last, so the task it makes takes no key a step before expects.
+    await page.goto(base + "/#/conversations");
+    await page.click("#conv-list .conv-row:has-text('bert')");
+    await page.waitForSelector("#conv-composer");
+    // The paperclip refers to content: the search finds a task, the
+    // reference stands below the field and, once sent, in the message as
+    // the task it names (ADR-0304).
+    check((await page.request.post(base + "/api/items", { data: { space: "PLAT", type: "task", title: "Referenced task", properties: { priority: "low" } } })).ok(), "a task to refer to");
+    await page.click("#conv-attach");
+    await page.fill("#conv-ref-q", "Referenced task");
+    await page.click("#conv-ref-items button:has-text('Referenced task')");
+    check((await page.inputValue("#conv-composer")).startsWith("[[item:"), "the reference is written into the field");
+    await page.waitForSelector("#conv-drafted .conv-ref:has-text('Referenced task')");
+    await page.press("#conv-composer", "Enter");
+    await page.waitForSelector(".conv-message.own a.conv-ref[data-kind=item]:has-text('Referenced task')");
+    check(((await page.getAttribute(".conv-message.own a.conv-ref[data-kind=item]", "href")) || "").startsWith("#/item/PLAT-"), "the reference leads to the task");
+
     check(problems.length === 0, problems.join("; "));
     console.log("ok");
   } catch (err) {
