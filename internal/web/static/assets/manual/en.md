@@ -59,7 +59,7 @@ The browser's tab names what it shows and then the instance, for example *Runboo
 
 ### The start page {#start-page}
 
-The start page greets you by your display name (see *Your account*), shows counts of pages, tasks and pictures, and offers quick access to the starmap, the **Rooms** (the overview of your rooms, also reached from the module switcher), your tasks under **Planning**, notifications, the album, the whiteboards, AI access and, at the end, **My journal** (today's daily note, with today's date) and right beside it **My notes** (your personal notes).
+The start page greets you by your display name (see *Your account*), shows counts of pages, tasks and pictures, and offers quick access to the starmap, the **Rooms** (the overview of your rooms, also reached from the module switcher), your tasks under **Planning**, the album, the whiteboards, AI access, **My journal** (today's daily note, with today's date), right beside it **My notes** (your personal notes) and, at the end, **Governance** (see *Governance*). Notifications are reached through the bell in the top bar.
 Point at a tile with the mouse to see what it offers.
 Below the tiles, **Recently created or changed** lists the items of your rooms that were created or changed last, newest first: ten rows with title, type, room and the time of the change, and ten more with each **Show more**. Content, fields, state, labels, moving, comments and files count as changes; only what you may read is listed. The switch **All** | **By me** narrows the list to the items you created or changed at some point; the browser remembers the choice.
 The overview of rooms lists your rooms, as tiles or as a list; a star marks a room as a favourite. Drag a tile or a row before or after another to put your rooms in an order of your own, or move the focused room with Ctrl+Shift and an arrow key; on a touch screen, **Arrange** shows two arrows on every room that move it one place, and **Reset order** goes back to the order the rooms come in; the order is kept with your account, on every device, and every choice of a room follows it. Favourites stay first, so a room moves among the favourites or among the others. If there are no rooms yet, administrators find the first steps on the start page: create a room, add types from the ready-made templates (page, task, decision, daily note), and give people a role.
@@ -83,10 +83,6 @@ Each tile wears the symbol of its module, the same as behind the nine dots:
 
 **Planning**: open work across your rooms.
 
-![](img/icons/notes.png "5 left")
-
-**Notifications**: what changed in what you watch.
-
 ![](img/icons/album.png "5 left")
 
 **Album**: pictures, drawings and videos.
@@ -106,6 +102,10 @@ Each tile wears the symbol of its module, the same as behind the nine dots:
 ![](img/icons/my-notes.png "5 left")
 
 **My notes**: your personal notes.
+
+![](img/icons/governance.png "5 left")
+
+**Governance**: sensitive, stale and implausible items of your rooms, and your own open findings.
 
 ## Pages and items
 

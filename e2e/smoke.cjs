@@ -901,14 +901,18 @@ function webSource() {
       && await page.locator("#home-starmap .module-icon.module-starmap").count() === 1, "the starmap is the first quick access, with its module's symbol");
     check(await page.getAttribute(".home-tiles a:nth-child(2)", "id") === "home-spaces" && await page.getAttribute("#home-spaces", "href") === "#/spaces"
       && await page.locator("#home-spaces .module-icon.module-spaces").count() === 1, "the rooms are the second quick access, with their module's symbol");
-    // My journal and one's notes close the tiles: today's daily note, its
-    // date and its day of the month on the calendar sheet (ADR-0205), and
-    // one's notes beside it (ADR-0113).
-    check(await page.getAttribute(".home-tiles a:nth-last-child(2)", "id") === "home-today" && await page.getAttribute("#home-today", "href") === "#/journal"
+    // My journal and one's notes come before the last tile: today's daily
+    // note, its date and its day of the month on the calendar sheet
+    // (ADR-0205), and one's notes beside it (ADR-0113).
+    check(await page.getAttribute(".home-tiles a:nth-last-child(3)", "id") === "home-today" && await page.getAttribute("#home-today", "href") === "#/journal"
       && (await page.textContent("#home-today")).includes("My journal")
-      && (await page.textContent("#home-today .module-icon.module-day svg text")) === String(new Date().getDate()), "my journal is the last but one quick access and leads to today's daily note");
-    check(await page.getAttribute(".home-tiles a:last-child", "id") === "home-my-notes" && await page.getAttribute("#home-my-notes", "href") === "#/my-notes",
-      "my notes are the last quick access, right beside the journal");
+      && (await page.textContent("#home-today .module-icon.module-day svg text")) === String(new Date().getDate()), "my journal is the last but two quick access and leads to today's daily note");
+    check(await page.getAttribute(".home-tiles a:nth-last-child(2)", "id") === "home-my-notes" && await page.getAttribute("#home-my-notes", "href") === "#/my-notes",
+      "my notes are the last but one quick access, right beside the journal");
+    // Governance ends the tiles; notifications stay behind the bell.
+    check(await page.getAttribute(".home-tiles a:last-child", "id") === "home-governance" && await page.getAttribute("#home-governance", "href") === "#/governance"
+      && (await page.textContent("#home-governance strong")) === "Governance" && await page.locator("#home-governance .module-icon.module-protection").count() === 1
+      && await page.locator(".home-tiles a[href='#/notifications']").count() === 0, "governance is the last quick access and leads to the governance reports");
     await page.click("#home-spaces");
     await page.waitForSelector("h1:text-is('Rooms')");
     check(page.url().endsWith("#/spaces") && await page.locator("#create-space").count() === 1, "the rooms tile leads to the overview of rooms, the first one made there: " + page.url());

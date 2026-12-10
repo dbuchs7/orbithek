@@ -2714,8 +2714,6 @@ async function homeView() {
       quick("#/spaces", t("spaces.title"), t("home.spacesText", { n: spaces.length }), t("home.tip.spaces"), "home-spaces", null, "spaces"),
       quick("#/planning", t("nav.tasks"), t("home.tasksText"), t("home.tip.tasks"), "home-tasks",
         requests.length ? h("span", { class: "chip", text: t("nav.requestsWaiting", { n: requests.length }) }) : null, "tasks"),
-      quick("#/notifications", t("nav.notifications"), notes.unread ? t("home.notesUnread", { n: notes.unread }) : t("home.notesNone"), t("home.tip.notifications"), "home-notes",
-        findings ? h("span", { class: "chip", text: t("nav.findingsOpen", { n: findings }) }) : null, "conversations"),
       quick("#/album", t("nav.album"), t("home.albumText"), t("home.tip.album"), "home-album", null, "pictures"),
       // The whiteboards, and how many are in use now (ADR-0169).
       quick("#/whiteboards", t("nav.whiteboards"), boards.whiteboards.length ? t("home.whiteboardsLive", { n: boards.whiteboards.length }) : t("home.whiteboardsText"),
@@ -2723,9 +2721,13 @@ async function homeView() {
       quick("#/mcp", t("nav.mcp"), t("home.mcpText"), t("home.tip.mcp"), "home-mcp", null, "protection"),
       // My journal, today's daily note, made in one's daily room on opening
       // when there is none (ADR-0205), and beside it one's personal notes,
-      // wherever they were made (ADR-0113), close the tiles.
+      // wherever they were made (ADR-0113), come before the last tile.
       quick("#/journal", t("home.today"), t("home.todayText", { date: todayText }), t("home.tip.today"), "home-today", null, "day", [todayNumber]),
-      quick("#/my-notes", t("note.title"), mine.notes.length ? t("home.myNotesText", { n: mine.notes.length }) : t("home.myNotesNone"), t("home.tip.myNotes"), "home-my-notes", null, "page")),
+      quick("#/my-notes", t("note.title"), mine.notes.length ? t("home.myNotesText", { n: mine.notes.length }) : t("home.myNotesNone"), t("home.tip.myNotes"), "home-my-notes", null, "page"),
+      // Governance ends the tiles: the reports of the rooms (ADR-0040) and
+      // the open findings one is responsible for. Notifications stay
+      // behind the bell in the top bar.
+      quick("#/governance", t("nav.governance"), findings ? t("nav.findingsOpen", { n: findings }) : t("home.governanceNone"), t("home.tip.governance"), "home-governance", null, "protection")),
     // What was made or changed last, below the tiles; without rooms there
     // is nothing to list.
     spaces.length ? recentCard(spaces) : null,

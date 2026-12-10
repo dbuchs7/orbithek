@@ -59,7 +59,7 @@ Der Tab des Browsers nennt zuerst, was er zeigt, und dann die Instanz, zum Beisp
 
 ### Die Startseite {#start-page}
 
-Die Startseite begrüsst mit dem Anzeigenamen (siehe *Das eigene Konto*), zeigt die Anzahl Seiten, Aufgaben und Bilder und bietet einen Schnellzugriff auf die Sternenkarte, die **Räume** (die Übersicht der eigenen Räume, auch über den Modulwechsler erreichbar), die eigenen Aufgaben unter **Planung**, Benachrichtigungen, das Album, die Whiteboards, den KI-Zugang und am Ende auf **Mein Journal** (die Tagesnotiz von heute, mit dem heutigen Datum) und gleich daneben **Meine Notizen** (die persönlichen Notizen).
+Die Startseite begrüsst mit dem Anzeigenamen (siehe *Das eigene Konto*), zeigt die Anzahl Seiten, Aufgaben und Bilder und bietet einen Schnellzugriff auf die Sternenkarte, die **Räume** (die Übersicht der eigenen Räume, auch über den Modulwechsler erreichbar), die eigenen Aufgaben unter **Planung**, das Album, die Whiteboards, den KI-Zugang, **Mein Journal** (die Tagesnotiz von heute, mit dem heutigen Datum), gleich daneben **Meine Notizen** (die persönlichen Notizen) und am Ende auf **Governance** (siehe *Governance*). Die Benachrichtigungen erreicht man über die Glocke in der oberen Leiste.
 Zeigt man mit der Maus auf eine Kachel, erscheint eine kurze Erklärung, was sie bietet.
 Unter den Kacheln listet **Zuletzt erstellt oder geändert** die Einträge der eigenen Räume, die zuletzt erstellt oder geändert wurden, die neuesten zuerst: zehn Zeilen mit Titel, Typ, Raum und Zeitpunkt der Änderung, und mit **Mehr anzeigen** jeweils zehn weitere. Als Änderung zählen Inhalt, Felder, Status, Labels, Verschieben, Kommentare und Dateien; aufgeführt wird nur, was man lesen darf. Der Umschalter **Alle** | **Durch mich** beschränkt die Liste auf Einträge, die man selbst erstellt oder irgendwann geändert hat; die Wahl merkt sich der Browser.
 Die Raumübersicht zeigt die eigenen Räume als Kacheln oder als Liste; ein Stern markiert einen Raum als Favorit. Eine Kachel oder Zeile lässt sich vor oder hinter eine andere ziehen, um die Räume in eine eigene Reihenfolge zu bringen; mit Ctrl+Shift und einer Pfeiltaste rückt der fokussierte Raum um einen Platz. Auf einem Touch-Bildschirm zeigt **Anordnen** an jedem Raum zwei Pfeile, die ihn um einen Platz verschieben; **Reihenfolge zurücksetzen** kehrt zur Reihenfolge zurück, in der die Räume kommen. Die Reihenfolge wird mit dem eigenen Konto gespeichert, gilt auf jedem Gerät, und jede Auswahl eines Raums folgt ihr. Favoriten bleiben zuerst, ein Raum rückt also unter den Favoriten oder unter den übrigen. Gibt es noch keine Räume, findet die Administration auf der Startseite die ersten Schritte: einen Raum erstellen, mit den Vorlagen Typen hinzufügen (Seite, Aufgabe, Entscheidung, Tagesnotiz) und Personen eine Rolle geben.
@@ -83,10 +83,6 @@ Jede Kachel trägt das Symbol ihres Moduls, dasselbe wie hinter den neun Punkten
 
 **Planung**: offene Arbeit in den eigenen Räumen.
 
-![](img/icons/notes.png "5 left")
-
-**Benachrichtigungen**: was sich an Beobachtetem geändert hat.
-
 ![](img/icons/album.png "5 left")
 
 **Album**: Bilder, Zeichnungen und Videos.
@@ -106,6 +102,10 @@ Jede Kachel trägt das Symbol ihres Moduls, dasselbe wie hinter den neun Punkten
 ![](img/icons/my-notes.png "5 left")
 
 **Meine Notizen**: die persönlichen Notizen.
+
+![](img/icons/governance.png "5 left")
+
+**Governance**: schützenswerte, veraltete und unplausible Einträge der eigenen Räume und die eigenen offenen Befunde.
 
 ## Seiten und Einträge
 
