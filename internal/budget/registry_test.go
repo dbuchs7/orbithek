@@ -120,6 +120,9 @@ var classified = map[string]string{
 	"internal/auth.MaxFailures":                        "a security policy (ADR-0013): failed logins before the throttle, not a memory setting",
 	"internal/auth.MaxTokenLifetime":                   "a security policy (ADR-0027): how long an API token may live",
 	"internal/auth.MaxReasonLength":                    "the shape of an account request (ADR-0061), like the length of a username; the waiting requests are bounded by AccountRequests",
+	"internal/item.MaxConversationParticipants":        "the shape of a conversation of direct messages (ADR-draft-direct-messages): a conversation is between a few people; a larger circle is a room",
+	"internal/item.MaxInspectionReason":                "the shape of an inspection of a conversation (ADR-draft-direct-messages), like the length of a request's purpose",
+	"internal/item.MaxMessageRunes":                    "the shape of a direct message (ADR-draft-direct-messages), a chat message rather than a text; the request-body budget bounds it as well",
 	"internal/item.MaxSpaceRequestText":                "the shape of a request for a room (ADR-0286), like the length of an account request's note; the waiting requests are bounded by SpaceRequests",
 	"internal/auth.maxCalendarViews":                   "the shape of one's preferences (ADR-0168), like the number of favourites: views are kept whole in each journal record, and what a request carries is bounded by RequestBody",
 	"internal/auth.maxViewName":                        "the shape of a saved view (ADR-0168), like the length of a username",
@@ -179,6 +182,7 @@ var classified = map[string]string{
 	"internal/server.maxEventDays":                     "the shape of a request for another service's entries (ADR-0174): a calendar shows at most a few weeks",
 	"internal/auth.maxOrderedSpaces": "the shape of one's preferences (ADR-0268), like maxFavourites: an order names space keys, each once, " +
 		"far more than anyone holds a role in",
+	"internal/site.MaxConversationDays": "the shape of a setting (ADR-draft-direct-messages): how long direct messages are kept is a number of days an administrator sets, ten years at most, like the trash's period",
 	"internal/site.MaxTrashDays": "the shape of a setting (ADR-0270): how long the trash keeps items is a number of days an administrator sets, " +
 		"and ten years is where a period stops being one",
 	"internal/migrate.maxImportedFiles": "the pace of an import (ADR-0280), not a limit on what is kept: one run stores so many files of the source and the next goes on, " +
