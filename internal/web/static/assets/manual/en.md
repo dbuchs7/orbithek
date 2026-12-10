@@ -294,6 +294,7 @@ The capture view shows the title, the address and the text, which you may change
 ### Comments {#comments}
 
 Every item has comments at its end. Write a comment, mention people with @name, and use **Reply** and **Resolve**; resolved threads stay visible under *Resolved* and can be reopened. To comment on a passage, select text within one block and choose **Comment**; the comment shows the passage, and **Show this text in the page** leads back to it.
+Pictures and slides take comments too, on the whole picture or on an area of it (see *Working with pictures*); among the item's comments they show with a small picture.
 
 The module **Comments** gathers comments on the items you watch, your own and those that mention you (*All*, *Watched*, *Mine*, *Mentioning me*).
 
@@ -601,9 +602,15 @@ A click opens a picture with its details: when and where it was taken, camera, e
 - **Export**: PNG, JPEG, or SVG for drawings;
 - **Insert** into the page being edited, **Delete**, and older versions.
 
+Beside an opened picture, **Comments** lists the comments on it with their replies.
+Whoever may edit the picture's item writes a comment on the whole picture, or chooses **Mark an area** first and drags over the picture; Escape stops marking.
+An area shows on the picture with the comment's number, and a click on it shows the comment.
+**Reply**, **Resolve** and **Delete** work as for every comment (see *Comments*), and mentions with @name tell the person.
+An area marked on an earlier version of the picture is not drawn on a newer one; the comment says so.
+
 **Choose several** selects many pictures at once to add labels, mark favourites, move them to a folder, download them with **Download as ZIP** or delete them all at once with **Delete**; **Choose all shown** chooses every picture shown. **More** holds hiding, place, time and turning.
 
-In the folders, a picture is moved or copied by dragging it onto a folder: onto a folder of the tree on the left, or onto a folder above it in the path at the top. Where you drop it, a menu offers **Move here** and **Copy here**; Escape keeps the picture where it is. Holding Ctrl or Alt while dropping copies without the menu, holding Shift moves without it. A chosen picture takes every chosen picture with it. A moved picture stays the same picture: all its versions, labels, speaker's notes, place and favourite marks go with it, and copies of it in pages still find their original. A picture that you may not change, that a text shows or that is protected, and a drawing that comments are on, stay where they are; the album says which and why. Without a mouse, choose the pictures and use **Move to folder…**, which moves them the same way.
+In the folders, a picture is moved or copied by dragging it onto a folder: onto a folder of the tree on the left, or onto a folder above it in the path at the top. Where you drop it, a menu offers **Move here** and **Copy here**; Escape keeps the picture where it is. Holding Ctrl or Alt while dropping copies without the menu, holding Shift moves without it. A chosen picture takes every chosen picture with it. A moved picture stays the same picture: all its versions, labels, speaker's notes, place and favourite marks go with it, and copies of it in pages still find their original. A picture that you may not change, that a text shows or that is protected, and a picture or drawing that comments are on, stay where they are; the album says which and why. Without a mouse, choose the pictures and use **Move to folder…**, which moves them the same way.
 
 ### Renaming pictures and files
 
@@ -633,6 +640,7 @@ Both windows obey the same keys and buttons:
 Presentation remotes that send Page Up and Page Down work too. **End** closes the presentation window and returns to the album.
 
 **Speaker's notes** belong to a picture: on its card in the album, **Add speaker's notes**, or in the presenter's window **Edit notes**. Whoever may edit the picture writes them; whoever sees the picture reads them. Notes stay with every version of a drawing.
+Below the notes, the presenter's window lists the comments on the slide and takes new ones on the whole slide; areas are marked in the album (see *Working with pictures*).
 
 Both windows must be in the same browser on the same computer. People elsewhere follow by screen sharing.
 
@@ -796,6 +804,7 @@ Administrators find under **Administration**:
   Under **File shares** an album folder is bound to a directory the operator allows or to an S3 bucket, read now (**Read now**, **Dry run**) or on its schedule.
   Whoever may read the folder sees every picture the server can read on the share; a run that would withdraw more than half of a share's pictures withdraws none until **Confirm withdrawals**.
   **Open the originals through signed links** lets the readers of an S3 share's folder open its originals through links the server signs for 15 minutes;
+  Under **Connectors** an Atlassian import reads a Cloud site, or with **Edition** set to **Data Center or Server (spaces only)** the spaces of a site run by the organisation itself, signed in with a personal access token; the form names the variables of the server's environment that hold the credential;
 - **Appearance (corporate design)**: logo, colours, background, fonts, and a ready-made theme, among them *Capacity*, a quiet look for notes in light and dark;
 - **Word templates**, **Data protection regulations**, **Import** and the **Audit trail**.
 

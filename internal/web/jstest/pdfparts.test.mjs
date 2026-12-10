@@ -96,7 +96,8 @@ test("a document's highlights are the threads on its first version, by page and 
   const got = highlightsOf(comments, "f1");
   assert.deepEqual(got.map((x) => x.root.id), ["c2", "c6", "c1"]);
   assert.deepEqual(got[2].replies.map((r) => r.id), ["c3"]);
-  assert.equal(onPdf({ anchor: { file: "f1" } }), true);
+  assert.equal(onPdf({ anchor: { file: "f1", page: 1 } }), true);
+  assert.equal(onPdf({ anchor: { file: "f1" } }), false, "a file without a page is a picture");
   assert.equal(onPdf({ anchor: { quote: "x" } }), false);
   assert.equal(onPdf({}), false);
 });

@@ -294,6 +294,7 @@ Die Erfassung zeigt Titel, Adresse und Text, die Sie ändern können, und fragt,
 ### Kommentare {#comments}
 
 Jeder Eintrag hat an seinem Ende Kommentare. Man schreibt einen Kommentar, erwähnt Personen mit @Name und nutzt **Antworten** und **Erledigt**; erledigte Diskussionen bleiben unter *Erledigt* sichtbar und lassen sich wieder öffnen. Für einen Kommentar zu einer Textstelle markiert man Text innerhalb eines Blocks und wählt **Kommentieren**; der Kommentar zeigt die Stelle, und **Diesen Text auf der Seite zeigen** führt zu ihr zurück.
+Auch Bilder und Folien lassen sich kommentieren, als Ganzes oder in einem Bereich (siehe *Mit Bildern arbeiten*); unter den Kommentaren des Eintrags erscheinen sie mit einem kleinen Bild.
 
 Das Modul **Kommentare** sammelt Kommentare zu beobachteten Einträgen, die eigenen und jene mit Erwähnungen (*Alle*, *Abonniert*, *Meine*, *Erwähnungen*).
 
@@ -601,9 +602,15 @@ Ein Klick öffnet ein Bild mit seinen Angaben: Zeitpunkt und Ort der Aufnahme, K
 - **Exportieren**: PNG, JPEG oder bei Zeichnungen SVG;
 - **Einfügen** in die gerade bearbeitete Seite, **Löschen** und ältere Versionen.
 
+Neben einem geöffneten Bild listet **Kommentare** die Kommentare zum Bild mit ihren Antworten.
+Wer den Eintrag des Bildes bearbeiten darf, kommentiert das ganze Bild oder wählt zuerst **Bereich markieren** und zieht über das Bild; Escape bricht das Markieren ab.
+Ein Bereich erscheint auf dem Bild mit der Nummer des Kommentars, und ein Klick darauf zeigt den Kommentar.
+**Antworten**, **Erledigt** und **Löschen** funktionieren wie bei jedem Kommentar (siehe *Kommentare*), und Erwähnungen mit @Name benachrichtigen die Person.
+Ein Bereich, der auf einer früheren Version des Bildes markiert wurde, wird auf einer neueren nicht gezeichnet; der Kommentar weist darauf hin.
+
 **Mehrere auswählen** wählt viele Bilder auf einmal aus, um Labels hinzuzufügen, Favoriten zu markieren, sie in einen Ordner zu verschieben, sie mit **Als ZIP herunterladen** herunterzuladen oder sie mit **Löschen** auf einmal zu löschen; **Alle angezeigten auswählen** wählt alle gezeigten Bilder. Unter **Mehr** stehen Ausblenden, Ort, Zeit und Drehen.
 
-In den Ordnern verschiebt oder kopiert man ein Bild, indem man es auf einen Ordner zieht: auf einen Ordner im Baum links oder auf einen übergeordneten Ordner im Pfad oben. Beim Loslassen bietet ein Menü **Hierher verschieben** und **Hierher kopieren** an; Escape lässt das Bild, wo es ist. Wer beim Loslassen Strg oder Alt gedrückt hält, kopiert ohne Menü, mit Umschalt verschiebt man ohne Menü. Ein ausgewähltes Bild nimmt alle ausgewählten Bilder mit. Ein verschobenes Bild bleibt dasselbe Bild: Alle Versionen, Labels, Elementnotizen, der Ort und die Favoriten-Markierungen gehen mit, und Kopien in Seiten finden ihr Original weiterhin. Ein Bild, das man nicht ändern darf, das ein Text zeigt oder das geschützt ist, und eine Zeichnung mit Kommentaren bleiben, wo sie sind; das Album nennt sie mit dem Grund. Ohne Maus wählt man die Bilder aus und nutzt **In Ordner verschieben…**, das sie auf dieselbe Weise verschiebt.
+In den Ordnern verschiebt oder kopiert man ein Bild, indem man es auf einen Ordner zieht: auf einen Ordner im Baum links oder auf einen übergeordneten Ordner im Pfad oben. Beim Loslassen bietet ein Menü **Hierher verschieben** und **Hierher kopieren** an; Escape lässt das Bild, wo es ist. Wer beim Loslassen Strg oder Alt gedrückt hält, kopiert ohne Menü, mit Umschalt verschiebt man ohne Menü. Ein ausgewähltes Bild nimmt alle ausgewählten Bilder mit. Ein verschobenes Bild bleibt dasselbe Bild: Alle Versionen, Labels, Elementnotizen, der Ort und die Favoriten-Markierungen gehen mit, und Kopien in Seiten finden ihr Original weiterhin. Ein Bild, das man nicht ändern darf, das ein Text zeigt oder das geschützt ist, und ein Bild oder eine Zeichnung mit Kommentaren bleiben, wo sie sind; das Album nennt sie mit dem Grund. Ohne Maus wählt man die Bilder aus und nutzt **In Ordner verschieben…**, das sie auf dieselbe Weise verschiebt.
 
 ### Bilder und Dateien umbenennen
 
@@ -633,6 +640,7 @@ Beide Fenster gehorchen denselben Tasten und Schaltflächen:
 Präsentations-Fernbedienungen, die Bild auf und Bild ab senden, funktionieren ebenfalls. **Beenden** schliesst das Präsentationsfenster und kehrt ins Album zurück.
 
 **Foliennotizen** gehören zu einem Bild; auf seiner Karte im Album heissen sie Elementnotizen. Man schreibt sie dort mit **Elementnotizen hinzufügen** oder im Referentenfenster mit **Notizen bearbeiten**. Wer das Bild bearbeiten darf, schreibt sie; wer das Bild sieht, liest sie. Die Notizen bleiben bei allen Versionen einer Zeichnung erhalten.
+Unter den Notizen listet das Referentenfenster die Kommentare zur Folie und nimmt neue zur ganzen Folie entgegen; Bereiche markiert man im Album (siehe *Mit Bildern arbeiten*).
 
 Beide Fenster müssen im selben Browser auf demselben Computer laufen. Personen an anderen Orten folgen über Bildschirmfreigabe.
 
@@ -796,6 +804,7 @@ Die Administration findet unter **Administration**:
   Unter **Fileshares** wird ein Album-Ordner an ein vom Betrieb freigegebenes Verzeichnis oder an einen S3-Bucket gebunden und sofort (**Jetzt lesen**, **Probelauf**) oder nach Zeitplan gelesen.
   Wer den Ordner lesen darf, sieht jedes Bild, das der Server auf dem Share lesen kann; ein Lauf, der mehr als die Hälfte der Bilder eines Shares zurückziehen würde, zieht keines zurück bis **Rückzug bestätigen**.
   **Originale über signierte Links öffnen** lässt die Leserinnen und Leser des Ordners eines S3-Shares dessen Originale über Links öffnen, die der Server für 15 Minuten signiert;
+  Unter **Konnektoren** liest ein Atlassian-Import eine Cloud-Site oder, mit **Ausgabe** auf **Data Center oder Server (nur Bereiche)**, die Bereiche einer Site, die die Organisation selbst betreibt, angemeldet mit einem persönlichen Zugriffstoken; das Formular nennt die Variablen der Umgebung des Servers, die die Zugangsdaten enthalten;
 - **Erscheinungsbild (Corporate Design)**: Logo, Farben, Hintergrund, Schriften und ein fertiges Theme, darunter *Capacity*, ein ruhiges Erscheinungsbild für Notizen in Hell und Dunkel;
 - **Word-Vorlagen**, **Datenschutz-Regelwerke**, **Import** und das **Audit-Protokoll**.
 

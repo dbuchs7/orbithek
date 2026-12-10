@@ -4,7 +4,8 @@
 // Run writes the result through the validated store commands, in two passes,
 // idempotently, optionally as a dry run or as a one-way sync.
 //
-// The readers for Atlassian Cloud (ConfluenceCloud, JiraCloud) produce a
+// The readers for Atlassian Cloud (ConfluenceCloud, JiraCloud) and for
+// Confluence Data Center and Server (ConfluenceDataCenter) produce a
 // Snapshot through the REST APIs; readers for other sources plug into the
 // same seam.
 package migrate

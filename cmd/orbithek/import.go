@@ -22,15 +22,16 @@ const importActor = "import"
 
 // importCmd imports Confluence spaces and Jira projects of an Atlassian
 // Cloud site into a data directory (ADR-0023), in one run, so page links to
-// issues resolve; or it restores spaces from a backup (ADR-0124). It opens
+// issues resolve, or the Confluence spaces of a Data Center or Server site;
+// or it restores spaces from a backup (ADR-0124). It opens
 // the data directory itself, so the server must be stopped; a re-run
 // updates what changed and creates nothing twice. The source credentials
 // and the backup passphrase come from the environment or a file, never
 // from flags, which would show in the process list and the shell history.
 func importCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := newFlags("import", stderr)
-	from := fs.String("from", "", `the source: "atlassian-cloud", or "backup" to restore spaces from a backup`)
-	site := fs.String("site", "", "the source site, e.g. https://example.atlassian.net")
+	from := fs.String("from", "", `the source: "atlassian-cloud", "atlassian-datacenter" for the Confluence spaces of a Data Center or Server site, or "backup" to restore spaces from a backup`)
+	site := fs.String("site", "", "the source site, e.g. https://example.atlassian.net, or a Data Center site with its context path, e.g. https://wiki.example.com/confluence")
 	spaces := fs.String("spaces", "", "comma-separated keys of the Confluence spaces to import, or with -from backup of the spaces to restore")
 	var backups fileFlags
 	fs.Var(&backups, "backup", "with -from backup: a backup file, repeated for a full backup and the incremental ones after it, or a directory or remote destination of automatic backups")
@@ -38,7 +39,7 @@ func importCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	passFile := fs.String("passphrase-file", "", "with -from backup: file whose first line is the passphrase (default: $OT_BACKUP_PASSPHRASE)")
 	projects := fs.String("projects", "", "comma-separated keys of the Jira projects to import")
 	dataDir := fs.String("data-dir", defaultDataDir, "directory holding the event log; the server must be stopped")
-	usersFile := fs.String("users", "", `file mapping source account IDs to local usernames, one "accountId username" per line`)
+	usersFile := fs.String("users", "", `file mapping source account IDs (on a Data Center site usernames) to local usernames, one "accountId username" per line`)
 	groupsFile := fs.String("groups", "", `file mapping source groups to local groups, one "source group @local-group" per line`)
 	var grants grantFlags
 	fs.Var(&grants, "grant", `give a role in every imported space, as "username=role" or "@group=role" with role viewer, editor or space-admin; repeatable`)
@@ -49,8 +50,9 @@ func importCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	if *from == "backup" {
 		return restoreSpaces(backups, *at, *passFile, keyList(*spaces), *dataDir, grants, *dryRun, stdout, stderr)
 	}
-	if *from != "atlassian-cloud" {
-		fmt.Fprintln(stderr, `import: -from must be "atlassian-cloud" or "backup"`)
+	dataCenter := *from == "atlassian-datacenter"
+	if *from != "atlassian-cloud" && !dataCenter {
+		fmt.Fprintln(stderr, `import: -from must be "atlassian-cloud", "atlassian-datacenter" or "backup"`)
 		return 2
 	}
 	spaceKeys, projectKeys := keyList(*spaces), keyList(*projects)
@@ -63,7 +65,14 @@ func importCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		return 2
 	}
 	email, token := strings.TrimSpace(os.Getenv("OT_IMPORT_EMAIL")), strings.TrimSpace(os.Getenv("OT_IMPORT_TOKEN"))
-	if email == "" || token == "" {
+	switch {
+	case dataCenter && len(projectKeys) > 0:
+		fmt.Fprintln(stderr, "import: -projects are not read from a Data Center site, only Confluence spaces")
+		return 2
+	case dataCenter && token == "":
+		fmt.Fprintln(stderr, "import: set OT_IMPORT_TOKEN to a personal access token of the Data Center site")
+		return 2
+	case !dataCenter && (email == "" || token == ""):
 		fmt.Fprintln(stderr, "import: set OT_IMPORT_EMAIL and OT_IMPORT_TOKEN to an account's e-mail address and API token")
 		return 2
 	}
@@ -102,7 +111,17 @@ func importCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		return 1
 	}
 
-	snap, problems, err := migrate.ReadCloud(ctx, *site, email, token, nil, spaceKeys, projectKeys)
+	read := func() (migrate.Snapshot, []migrate.Problem, error) {
+		return migrate.ReadCloud(ctx, *site, email, token, nil, spaceKeys, projectKeys)
+	}
+	fetcher := func() (migrate.Fetcher, error) { return migrate.CloudFetcher(*site, email, token, nil) }
+	if dataCenter {
+		read = func() (migrate.Snapshot, []migrate.Problem, error) {
+			return migrate.ReadDataCenter(ctx, *site, token, nil, spaceKeys, projectKeys)
+		}
+		fetcher = func() (migrate.Fetcher, error) { return migrate.DataCenterFetcher(*site, token, nil) }
+	}
+	snap, problems, err := read()
 	if err != nil {
 		fmt.Fprintln(stderr, "import:", err)
 		return 1
@@ -122,7 +141,7 @@ func importCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	// (ADR-0280).
 	var files migrate.FileReport
 	if snap.HasFiles() {
-		fetch, err := migrate.CloudFetcher(*site, email, token, nil)
+		fetch, err := fetcher()
 		if err != nil {
 			fmt.Fprintln(stderr, "import:", err)
 			return 1

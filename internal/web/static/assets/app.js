@@ -48,6 +48,7 @@ import { configureSearches } from "./searchblock.js";
 import { configureSlides } from "./slidesblock.js";
 import { pdfView } from "./pdfview.js";
 import { attachmentLink, isPdf, onPdf, readerHref } from "./pdfparts.js";
+import { areaOf, onPicture } from "./piccommentparts.js";
 import { bookmarklet, captureAddress, readCapture } from "./capture.js";
 import { captureView } from "./captureview.js";
 import { KEPT_AFTER_LOGIN, itemAddress, mailHref } from "./share.js";
@@ -384,7 +385,10 @@ async function commentsView(tab = "") {
             h("span", { class: "muted", text: " " + (c.reply ? t("comments.replied") : t("comments.commented")) + " " }),
             link("#/item/" + encodeURIComponent(e.key), `${e.key} ${e.title}`),
             h("span", { class: "muted", text: " · " + when(c.created) })),
-          c.anchor ? h("blockquote", { class: "comment-quote", text: c.anchor.quote }) : "",
+          // A comment on a picture quotes nothing; it says where it is
+          // (ADR-0306).
+          onPicture(c) ? h("blockquote", { class: "comment-quote comment-picture", text: t("piccomments.onAPicture") })
+            : c.anchor ? h("blockquote", { class: "comment-quote", text: c.anchor.quote }) : "",
           // A highlight in a PDF leads to its place in the reader (ADR-0210).
           onPdf(c) ? h("p", {}, link(readerHref(e.key, c.anchor.file, { comment: c.reply || c.id }), t("pdf.showInPdf"), "pdf-show")) : "",
           h("p", { class: "comment-text", text: c.text }),
@@ -6533,9 +6537,11 @@ function commentThreads(path, page, live, files = [], key = "") {
   const roots = page.comments.filter((c) => !c.reply);
   const replies = new Map();
   for (const c of page.comments.filter((c) => c.reply)) replies.set(c.reply, [...(replies.get(c.reply) || []), c]);
-  // A comment on an element of a whiteboard (ADR-0171) or a highlight in a
-  // PDF (ADR-0210) is on no passage of the body.
-  const anchored = roots.filter((c) => c.anchor && !c.anchor.element && !onPdf(c) && !c.deleted && !c.resolved);
+  // A comment on an element of a whiteboard (ADR-0171), a highlight in a
+  // PDF (ADR-0210) or a comment on a picture
+  // (ADR-0306) is on no passage of the
+  // body.
+  const anchored = roots.filter((c) => c.anchor && !c.anchor.element && !onPdf(c) && !onPicture(c) && !c.deleted && !c.resolved);
   const threadEls = new Map(); // root id -> its element
 
   const row = (c) => {
@@ -6575,6 +6581,8 @@ function commentThreads(path, page, live, files = [], key = "") {
     const quote = c.anchor?.element && !c.deleted
       ? h("blockquote", { class: "comment-quote comment-element" }, t("wb.onElement"), " ",
         link(whiteboardHref(path, c.anchor.drawing), c.anchor.quote || t("wb.openWhiteboard")))
+      : onPicture(c) && !c.deleted
+        ? pictureQuote(path, c, files)
       : onPdf(c) && !c.deleted
         ? h("blockquote", { class: `comment-quote comment-pdf hl-${c.anchor.color || "yellow"}` },
           h("span", { class: "muted", text: t("pdf.onHighlight", { name: pdfName || t("pdf.aPdf"), page: c.anchor.page }) }), " ",
@@ -6652,6 +6660,26 @@ function commentThreads(path, page, live, files = [], key = "") {
     },
   });
   return { section, plugin, start, mayComment: live };
+}
+
+// pictureQuote shows what a comment on a picture is on, on the item's
+// page: the picture's name and a small picture of the version it was made
+// on, with its area marked; the album's viewer and the presenter's window
+// hold the conversation beside the picture
+// (ADR-0306).
+function pictureQuote(path, c, files) {
+  const version = c.anchor.version || c.anchor.file;
+  const file = files.find((a) => a.id === version) || files.find((a) => a.id === c.anchor.file);
+  const name = file?.name?.replace(/(\.drawing)?\.[^.]*$/, "") || t("piccomments.aPicture");
+  const rect = areaOf(c, version);
+  const img = h("img", { class: "comment-picture-img", src: `${path}/attachments/${version}/thumbnail?edge=400`, alt: name, loading: "lazy" });
+  img.addEventListener("error", () => figure.remove());
+  const mark = rect ? h("span", { class: "comment-picture-area" }) : null;
+  if (mark) Object.assign(mark.style, { left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` });
+  const figure = h("span", { class: "comment-picture-frame" }, img, mark);
+  return h("blockquote", { class: "comment-quote comment-picture" },
+    h("span", { class: "muted", text: t(c.anchor.rects?.length ? "piccomments.onAreaOf" : "piccomments.onPictureOf", { name }) }), " ",
+    figure);
 }
 
 // eventName names a kind of change in the reader's language, as the
@@ -8334,12 +8362,24 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
     const i = l.search(/\s+\S*$/);
     return i < 0 ? [l, ""] : [l.slice(0, i).trim(), l.slice(i).trim()];
   }));
+  // A Cloud site, or a Data Center site whose spaces alone are read, with
+  // a personal access token alone (ADR-0128).
+  const dataCenter = a?.edition === "datacenter";
+  const projectsField = a ? field(t("atlassian.projects"), h("input", { name: "projects", value: dataCenter ? "" : a.projects.join(", "), placeholder: "PLAT" })) : null;
+  if (projectsField) projectsField.hidden = dataCenter;
   const atlassianSource = () => [
+    field(t("atlassian.edition"), h("select", { name: "edition", onchange: (e) => {
+      projectsField.hidden = e.target.value === "datacenter";
+      if (projectsField.hidden) projectsField.querySelector("input").value = "";
+    } },
+      h("option", { value: "cloud", text: t("atlassian.editionCloud"), selected: !dataCenter }),
+      h("option", { value: "datacenter", text: t("atlassian.editionDataCenter"), selected: dataCenter }))),
+    h("p", { class: "muted", id: "connector-edition-help", text: t("atlassian.editionHelp") }),
     field(t("atlassian.site"), h("input", { name: "site", type: "url", required: true, value: a.site, maxlength: 512 })),
     field(t("atlassian.spaces"), h("input", { name: "spaces", value: a.spaces.join(", "), placeholder: "ENG, OPS" })),
-    field(t("atlassian.projects"), h("input", { name: "projects", value: a.projects.join(", "), placeholder: "PLAT" })),
+    projectsField,
     h("p", { class: "muted", text: t("atlassian.keysHelp") }),
-    field(t("atlassian.users"), h("textarea", { name: "users", rows: 4, placeholder: "5b10ac8d82e05b22cc7d4ef5 anna",
+    field(t("atlassian.users"), h("textarea", { name: "users", rows: 4, placeholder: dataCenter ? "j.doe anna" : "5b10ac8d82e05b22cc7d4ef5 anna",
       value: Object.entries(a.users || {}).map(([id, name]) => `${id} ${name}`).join("\n") })),
     h("p", { class: "muted", text: t("atlassian.usersHelp") }),
     field(t("atlassian.groups"), h("textarea", { name: "groups", rows: 3, placeholder: "dev team @engineering",
@@ -8410,7 +8450,8 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
         field(t("catalog.baseURL"), h("input", { name: "baseURL", type: "url", required: true, value: k.baseURL })),
         field(t("catalog.portalURL"), h("input", { name: "portalURL", type: "url", required: true, value: k.portalURL }))),
       c.isNew ? "" : h("p", { class: "muted", id: "connector-credential",
-        text: a ? t(st.credential && st.email ? "atlassian.credentialSet" : "atlassian.credentialUnset", { email: st.emailVar, token: st.credentialVar })
+        text: a && dataCenter ? t(st.credential ? "atlassian.tokenSet" : "atlassian.tokenUnset", { token: st.credentialVar })
+          : a ? t(st.credential && st.email ? "atlassian.credentialSet" : "atlassian.credentialUnset", { email: st.emailVar, token: st.credentialVar })
           : st.credential ? t("connector.credentialSet", { name: st.credentialVar }) : t("connector.credentialUnset", { name: st.credentialVar }) }),
       h("div", { class: "actions-row" }, h("button", { type: "submit", class: "primary", text: t("autobackup.save") }),
         c.isNew ? h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => reopen(null) })
@@ -8434,7 +8475,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
       } else if (hl) {
         body.highlights = { url: d.get("url").trim(), language: d.get("language"), fullDays: Number(d.get("fullDays")) || 7 };
       } else if (a) {
-        body.atlassian = { site: d.get("site").trim(), spaces: list(d.get("spaces")), projects: list(d.get("projects")), users: pairs(d.get("users")),
+        body.atlassian = { edition: d.get("edition"), site: d.get("site").trim(), spaces: list(d.get("spaces")), projects: list(d.get("projects") || ""), users: pairs(d.get("users")),
           groups: pairs(d.get("groups")), grants: lines(d.get("grants")) };
       } else if (j) {
         body.json = { url: d.get("url").trim(), items: d.get("items").trim(), id: d.get("idPath").trim(), title: d.get("titlePath").trim(), link: d.get("link").trim(),
