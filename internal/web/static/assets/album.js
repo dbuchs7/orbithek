@@ -45,6 +45,7 @@ import { askCleanup, groupTitle, loadDuplicates } from "./duplicates.js";
 import { cleanupPlan } from "./duplicateparts.js";
 import { askConfirm, showDialog } from "./dialogs.js";
 import { hoverPreview } from "./hoverpreview.js";
+import { linksDialog } from "./albumlinks.js";
 
 const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
 
@@ -280,6 +281,15 @@ export function albumBrowser({ pick, pickText } = {}) {
   // The folders one hid, shown again from the view Hidden
   // (ADR-0297).
   const hiddenBox = h("div", { class: "album-hidden-folders", id: "album-hidden-folders" });
+  // Whether the server offers links that show a folder to people without
+  // an account (ADR-0295); asked once.
+  let linksOn = false;
+  // linksButton opens the links of the open folder or collection, for
+  // whoever may edit it, where the server offers links.
+  const linksButton = () => (linksOn && here() && here().editable !== false
+    ? h("button", { type: "button", class: "link", id: "album-links", text: t("links.button"), title: t("links.buttonTitle"),
+      onclick: () => linksDialog({ id: here().id, name: here().name }) })
+    : null);
   let town = null;
 
   // Labels are suggested from those of pictures and of items alike.
@@ -1048,6 +1058,7 @@ export function albumBrowser({ pick, pickText } = {}) {
         form.hidden = !form.hidden;
         if (!form.hidden) first().focus();
       } }),
+      ...[linksButton()].filter(Boolean),
       h("button", { type: "button", class: "link danger", id: "album-collection-delete", text: t("album.collectionDelete"), onclick: deleteCollection }));
     tools.replaceChildren(about, form);
   };
@@ -1140,6 +1151,7 @@ export function albumBrowser({ pick, pickText } = {}) {
         await moving.fill();
         moving.first().focus();
       } }) : null,
+      inFolder() ? linksButton() : null,
       // Every reader hides the open folder for themselves
       // (ADR-0297).
       inFolder() ? h("button", { type: "button", class: "link", id: "album-folder-hide", "aria-pressed": String(!!here().hidden),
@@ -2301,6 +2313,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   const start = async () => {
     if (!pick) {
       imports = await get("/api/album/imports").catch(() => imports);
+      linksOn = await get("/api/album/links").then((r) => !!r.enabled).catch(() => false);
       // Back from Google, or from a link: the folder named opens.
       const key = params.get("folder");
       if (key) {

@@ -52,6 +52,11 @@ const (
 	// secret made or ended for a saved view (ADR-0168).
 	CalendarFeedCreated = "calendar-feed.create"
 	CalendarFeedRevoked = "calendar-feed.revoke"
+	// AlbumLinkCreated and AlbumLinkRevoked record a link that shows an
+	// album folder or collection to people without an account made or
+	// ended (ADR-0295).
+	AlbumLinkCreated = "album-link.create"
+	AlbumLinkRevoked = "album-link.revoke"
 	// CalendarsChanged records an administrator turning calendars of
 	// other services on or off; CalendarSourceAdded and
 	// CalendarSourceRemoved a person's calendar of another service kept

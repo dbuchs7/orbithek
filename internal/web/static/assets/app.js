@@ -15,6 +15,7 @@ import { commentPlugin } from "./anchors.js";
 import { personalNotes } from "./notes.js";
 import { isDrawing } from "./drawing.js";
 import { albumBrowser, retentionCard, captionOf } from "./album.js";
+import { linksCard } from "./albumlinks.js";
 import { forgetRecognition } from "./faces.js";
 import { sorts } from "./photoparts.js";
 import { recorderControl } from "./recorder.js";
@@ -7261,7 +7262,7 @@ async function adminView(params) {
   const storageSection = section("storage", t("storage.title"), await storageCard());
   const trashSection = section("trash", t("trashkeep.title"), await trashRetentionCard());
   const calendarsSection = section("calendars", t("extcal.adminTitle"), await calendarsCard());
-  const albumSection = section("album", t("retention.title"), await retentionCard(), await placesCard(), await facesCard(), await sharesCard());
+  const albumSection = section("album", t("retention.title"), await retentionCard(), await placesCard(), await facesCard(), await sharesCard(), await linksCard());
   const catalogSection = section("connectors", t("connector.title"), connectorsCard(spaces, users));
   const enginesSection = section("engines", t("engine.title"), enginesCard());
   const designSection = section("design", t("design.title"), await designCard());

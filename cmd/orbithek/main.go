@@ -325,6 +325,17 @@ func serve(ctx context.Context, args []string, stderr io.Writer) int {
 		return 1
 	}
 
+	albumLinks := false
+	switch v := os.Getenv("OT_ALBUM_LINKS"); v {
+	case "", "off":
+	case "on":
+		albumLinks = true
+		log.Info("album links are on; a folder or collection of the album may be shown at an address read without signing in")
+	default:
+		log.Error("OT_ALBUM_LINKS is unusable", "value", v, "want", "on or off")
+		return 1
+	}
+
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {
 		log.Error("cannot listen", "addr", *addr, "err", err)
@@ -444,7 +455,7 @@ func serve(ctx context.Context, args []string, stderr io.Writer) int {
 	// File shares fill the album folders bound to them, on the schedules
 	// set under Administration (ADR-0197).
 	shares := server.NewShares(os.Getenv)
-	routes := server.Routes(server.Deps{UI: web.FS(), DB: db, Log: log, SSO: providers, Collab: live, Whiteboards: boards, LinkCheck: links, LinkPreviews: previews, Messages: messages, OAuthRegistration: registration, CalendarFeeds: feeds, Calendars: calendars, CalendarAllowPrivate: calendarsPrivate, Backups: backups, Connectors: catalog, Engines: engines, TaskLinks: taskLinks, Connect: connect, Disk: disk, Photos: photos, Shares: shares})
+	routes := server.Routes(server.Deps{UI: web.FS(), DB: db, Log: log, SSO: providers, Collab: live, Whiteboards: boards, LinkCheck: links, LinkPreviews: previews, Messages: messages, OAuthRegistration: registration, CalendarFeeds: feeds, AlbumLinks: albumLinks, Calendars: calendars, CalendarAllowPrivate: calendarsPrivate, Backups: backups, Connectors: catalog, Engines: engines, TaskLinks: taskLinks, Connect: connect, Disk: disk, Photos: photos, Shares: shares})
 	sharesCtx, stopShares := context.WithCancel(ctx)
 	sharesDone := make(chan struct{})
 	go func() { shares.Loop(sharesCtx); close(sharesDone) }()
