@@ -26,7 +26,7 @@ import { get, post, put, del } from "./api.js";
 import { h, mount, when, day as dayText } from "./dom.js";
 import { t } from "./i18n.js";
 import { askConfirm, showDialog } from "./dialogs.js";
-import { byActivity, continues, conversationHref, conversationName, countText, insertReference, lastDay, mine, reactionName, referenceTarget, referenceText, referencesIn, sendsOnKey, splitReferences, unreadOf } from "./conversationparts.js";
+import { byActivity, continues, conversationHref, conversationName, countText, insertReference, isUnreadConversation, lastDay, mine, reactionName, referenceTarget, referenceText, referencesIn, sendsOnKey, splitReferences, unreadOf } from "./conversationparts.js";
 
 // maxMessage is the longest message the server takes, in characters
 // (item.MaxMessageRunes).
@@ -73,11 +73,14 @@ export async function conversationsView(show, arg, params, tools) {
       list.length
         ? h("ul", {}, list.map((c) => {
           const n = c.id === openID ? 0 : unreadOf(c);
+          // Unread is also a conversation kept unread by hand, where
+          // nobody else wrote (ADR-0303): shown bold, without a count.
+          const isUnread = c.id !== openID && isUnreadConversation(c);
           const name = conversationName(c, me, names);
           return h("li", { class: "conv-item" },
             h("a", {
               href: conversationHref(c.id),
-              class: "conv-row" + (c.id === openID ? " active" : "") + (n ? " unread" : ""),
+              class: "conv-row" + (c.id === openID ? " active" : "") + (isUnread ? " unread" : ""),
               "aria-current": c.id === openID ? "page" : null,
               "data-id": c.id,
             },
@@ -89,10 +92,10 @@ export async function conversationsView(show, arg, params, tools) {
               type: "button",
               class: "link conv-mark",
               "data-id": c.id,
-              title: n ? t("conv.markRead") : t("conv.markUnread"),
-              "aria-label": (n ? t("conv.markRead") : t("conv.markUnread")) + ": " + name,
-              onclick: () => mark(c.id, !n),
-            }, n ? t("conv.markReadShort") : t("conv.markUnreadShort")));
+              title: isUnread ? t("conv.markRead") : t("conv.markUnread"),
+              "aria-label": (isUnread ? t("conv.markRead") : t("conv.markUnread")) + ": " + name,
+              onclick: () => mark(c.id, !isUnread),
+            }, isUnread ? t("conv.markReadShort") : t("conv.markUnreadShort")));
         }))
         : h("p", { class: "muted", id: "conv-none", text: t("conv.none") }));
   };
@@ -358,7 +361,9 @@ async function openConversation(box, id, wanted, { me, reactions, reactionNames 
   // markRead marks the conversation read while the page is in view, so
   // a message that arrives in a tab in the background stays unread
   // (ADR-0303).
-  let unreadKnown = conversation.unread || 0;
+  // A conversation kept unread by hand counts too, so reading it counts
+  // the badges again.
+  let unreadKnown = (conversation.unread || 0) + (conversation.markedUnread ? 1 : 0);
   const markRead = async () => {
     if (document.visibilityState !== "visible") return;
     try {

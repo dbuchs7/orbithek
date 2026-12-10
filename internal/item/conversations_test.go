@@ -461,8 +461,8 @@ func TestMessagesAreUnreadUntilTheReadersMarkPassesThem(t *testing.T) {
 	anna, ben := s.As("anna"), s.As("ben")
 	c, _, err := anna.OpenConversation([]string{"ben"})
 	noErr(t, err)
-	if mark, changed, err := ben.ConversationReadMark(c.ID, false); err != nil || changed || mark != 0 {
-		t.Errorf("an empty conversation marked read: %d %v %v", mark, changed, err)
+	if mark, changed, err := ben.ConversationReadMark(c.ID, false); err != nil || changed || mark != (ReadMark{}) {
+		t.Errorf("an empty conversation marked read: %+v %v %v", mark, changed, err)
 	}
 	if _, _, err := ben.ConversationReadMark(c.ID, true); !errors.Is(err, ErrValidation) {
 		t.Errorf("an empty conversation marked unread: %v", err)
@@ -490,10 +490,10 @@ func TestMessagesAreUnreadUntilTheReadersMarkPassesThem(t *testing.T) {
 	}
 	mark, changed, err := ben.ConversationReadMark(c.ID, false)
 	noErr(t, err)
-	if !changed || mark != s.Seq() {
-		t.Fatalf("read mark %d (%v), want the newest message %d", mark, changed, s.Seq())
+	if !changed || mark != (ReadMark{Seen: s.Seq()}) {
+		t.Fatalf("read mark %+v (%v), want the newest message %d", mark, changed, s.Seq())
 	}
-	read := ben.ReadConversations(map[ID]int{c.ID: mark})
+	read := ben.ReadConversations(map[ID]ReadMark{c.ID: mark})
 	if n := unread(read); n != 0 {
 		t.Errorf("ben has %d unread after reading", n)
 	}
@@ -507,8 +507,8 @@ func TestMessagesAreUnreadUntilTheReadersMarkPassesThem(t *testing.T) {
 	// ben wrote after it.
 	back, changed, err := ben.ConversationReadMark(c.ID, true)
 	noErr(t, err)
-	if !changed || unread(ben.ReadConversations(map[ID]int{c.ID: back})) != 1 {
-		t.Errorf("marked unread at %d: %d unread, want one", back, unread(ben.ReadConversations(map[ID]int{c.ID: back})))
+	if !changed || unread(ben.ReadConversations(map[ID]ReadMark{c.ID: back})) != 1 {
+		t.Errorf("marked unread at %+v: %d unread, want one", back, unread(ben.ReadConversations(map[ID]ReadMark{c.ID: back})))
 	}
 	// A deleted message is not waiting to be read.
 	noErr(t, anna.DeleteMessage(c.ID, two.ID))
@@ -518,6 +518,53 @@ func TestMessagesAreUnreadUntilTheReadersMarkPassesThem(t *testing.T) {
 	// Only participants have a mark to make.
 	if _, _, err := s.As("cleo").ConversationReadMark(c.ID, false); !errors.Is(err, ErrNotFound) {
 		t.Errorf("cleo marks a conversation she takes no part in: %v", err)
+	}
+}
+
+// A conversation in which nobody else wrote is marked unread by hand: it
+// stays read up to its newest message, counts as an unread conversation
+// without an unread message, and is read again once it is opened
+// (ADR-0303).
+func TestAConversationWithOnlyOnesOwnMessagesIsMarkedUnreadByHand(t *testing.T) {
+	s := setup(t)
+	anna := s.As("anna")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	_, err = anna.Say(c.ID, "Hallo Ben")
+	noErr(t, err)
+	mark, changed, err := anna.ConversationReadMark(c.ID, true)
+	noErr(t, err)
+	if !changed || mark != (ReadMark{Seen: s.Seq(), Unread: true}) {
+		t.Fatalf("marked unread: %+v (%v), want read up to %d and marked", mark, changed, s.Seq())
+	}
+	marked := anna.ReadConversations(map[ID]ReadMark{c.ID: mark})
+	got, err := marked.Conversation(c.ID)
+	noErr(t, err)
+	if !got.MarkedUnread || got.Unread != 0 {
+		t.Errorf("conversation %+v, want marked unread without an unread message", got)
+	}
+	if list := marked.Conversations(); len(list) != 1 || !list[0].MarkedUnread {
+		t.Errorf("list %+v, want the conversation marked unread", list)
+	}
+	if n, m := marked.UnreadConversations(); n != 1 || m != 0 {
+		t.Errorf("unread conversations %d with %d messages, want one with none", n, m)
+	}
+	// Reading clears it, at the same event.
+	read, changed, err := marked.ConversationReadMark(c.ID, false)
+	noErr(t, err)
+	if !changed || read != (ReadMark{Seen: s.Seq()}) {
+		t.Errorf("read again: %+v (%v)", read, changed)
+	}
+	if n, _ := anna.ReadConversations(map[ID]ReadMark{c.ID: read}).UnreadConversations(); n != 0 {
+		t.Errorf("%d unread conversations after reading", n)
+	}
+	// A message by someone else is still marked unread from itself.
+	_, err = s.As("ben").Say(c.ID, "Hallo Anna")
+	noErr(t, err)
+	back, _, err := anna.ConversationReadMark(c.ID, true)
+	noErr(t, err)
+	if back != (ReadMark{Seen: s.Seq() - 1}) {
+		t.Errorf("marked unread after ben wrote: %+v, want just before his message", back)
 	}
 }
 
@@ -547,7 +594,7 @@ func TestAMessageIsANotificationSeenOnceItsConversationIsRead(t *testing.T) {
 	}
 	mark, _, err := ben.ConversationReadMark(c.ID, false)
 	noErr(t, err)
-	read := ben.ReadConversations(map[ID]int{c.ID: mark})
+	read := ben.ReadConversations(map[ID]ReadMark{c.ID: mark})
 	if n := read.Unread(0, 100); n != 0 {
 		t.Errorf("ben has %d unread notifications after reading the conversation", n)
 	}

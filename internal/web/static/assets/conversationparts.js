@@ -81,6 +81,13 @@ export function unreadOf(conversation) {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
+// isUnreadConversation says whether a conversation is shown unread: it
+// holds messages I have not read, or I keep it unread by hand where
+// nobody else wrote (ADR-0303).
+export function isUnreadConversation(conversation) {
+  return unreadOf(conversation) > 0 || conversation?.markedUnread === true;
+}
+
 // countText writes a count for a badge: past 99 it says "99+".
 export function countText(n) {
   return n > 99 ? "99+" : String(Math.max(0, Math.floor(n || 0)));

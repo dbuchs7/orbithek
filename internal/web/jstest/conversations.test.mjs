@@ -6,7 +6,7 @@
 //   node --test "internal/web/jstest/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byActivity, continues, conversationHref, conversationName, countText, insertReference, lastDay, mine, notificationConversation, others, reactionName, referenceTarget, referenceText, referencesIn, sendsOnKey, splitReferences, unreadOf } from "../static/assets/conversationparts.js";
+import { byActivity, continues, conversationHref, conversationName, countText, insertReference, isUnreadConversation, lastDay, mine, notificationConversation, others, reactionName, referenceTarget, referenceText, referencesIn, sendsOnKey, splitReferences, unreadOf } from "../static/assets/conversationparts.js";
 
 const anna = { id: "u-anna", username: "anna" };
 const ben = { id: "u-ben", username: "ben" };
@@ -73,6 +73,11 @@ test("Enter sends, Shift+Enter and composing do not", () => {
 test("a conversation's unread messages are counted as the server tells them (ADR-0303)", () => {
   assert.equal(unreadOf({ unread: 3 }), 3);
   assert.equal(unreadOf({ unread: 0 }), 0);
+  // Kept unread by hand where nobody else wrote, it is unread without a count.
+  assert.equal(isUnreadConversation({ unread: 0, markedUnread: true }), true);
+  assert.equal(isUnreadConversation({ unread: 2 }), true);
+  assert.equal(isUnreadConversation({ unread: 0 }), false);
+  assert.equal(isUnreadConversation(null), false);
   assert.equal(unreadOf({}), 0);
   assert.equal(unreadOf(null), 0);
   assert.equal(unreadOf({ unread: -2 }), 0);

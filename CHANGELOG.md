@@ -57,6 +57,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ### Fixed
 
+- A conversation in which nobody else wrote can be marked unread: it is shown bold and counted among the conversations with unread messages until it is opened or marked read; before, **Unread** answered with an error (ADR-0303). **API:** `DELETE /api/conversations/{id}/read` no longer answers 400 for a conversation with messages; conversations and the answers of `PUT` and `DELETE /api/conversations/{id}/read` carry `markedUnread`.
 - Every reaction to a direct message is taken, whatever a keyboard, a browser or a proxy does to its emoji: the page sends a reaction by its ASCII name, and the server also takes an emoji that arrives encoded twice or read as Latin-1. **API:** `PUT` and `DELETE /api/conversations/{id}/messages/{message}/reactions/{reaction}` take a name such as `heart`; `GET /api/conversations/reactions` lists the names as `names` (ADR-0302).
 - An import run again no longer writes an unchanged issue with a date and time field a second time.
 - A reaction to a direct message is taken with or without the emoji's variation selector, so the heart is no longer refused when a browser, keyboard or proxy drops it; it is kept in the form `GET /api/conversations/reactions` lists (ADR-0302).

@@ -78,6 +78,10 @@ type Conversation struct {
 	// read yet, deleted ones left out (ADR-0303); told to participants
 	// only.
 	Unread int `json:",omitempty"`
+	// MarkedUnread is set while the principal keeps the conversation
+	// unread by hand, where nobody else wrote a message to mark unread
+	// from (ADR-0303); told to participants only.
+	MarkedUnread bool `json:",omitempty"`
 }
 
 // Message is one message of a conversation.
@@ -368,7 +372,8 @@ func (x *Session) Conversations() []Conversation {
 	out := make([]Conversation, len(items))
 	for i, it := range items {
 		out[i] = x.s.conversationOf(it, false)
-		out[i].Unread = x.reading(it).unread
+		r := x.reading(it)
+		out[i].Unread, out[i].MarkedUnread = r.unread, r.marked
 	}
 	return out
 }
@@ -383,14 +388,17 @@ type reading struct {
 	// lastOther that of the newest by someone else, deleted ones left out
 	// of both. Zero when there is none.
 	last, lastOther int
+	// marked is set while the principal keeps the conversation unread by
+	// hand.
+	marked bool
 }
 
 // reading reads the messages of a conversation from the events that added
 // them, so each message has its place in the log to compare the
 // principal's mark with.
 func (x *Session) reading(conv *Item) reading {
-	var r reading
 	mark := x.read[conv.ID]
+	r := reading{marked: mark.Unread}
 	for _, d := range x.s.conversationDays(conv.ID) {
 		for _, i := range x.s.touching[d.ID] {
 			e := x.s.log[i]
@@ -405,7 +413,7 @@ func (x *Session) reading(conv *Item) reading {
 				continue
 			}
 			r.lastOther = max(r.lastOther, e.Seq)
-			if e.Seq > mark {
+			if e.Seq > mark.Seen {
 				r.unread++
 			}
 		}
@@ -414,13 +422,14 @@ func (x *Session) reading(conv *Item) reading {
 }
 
 // UnreadConversations counts the principal's conversations with messages
-// they have not read, and those messages (ADR-0303).
+// they have not read or kept unread by hand, and those messages
+// (ADR-0303).
 func (x *Session) UnreadConversations() (conversations, messages int) {
 	for _, it := range x.s.items {
 		if it.Presence == Live && x.s.isConversation(it) && x.s.canRead(x.who, it) {
-			if n := x.reading(it).unread; n > 0 {
+			if r := x.reading(it); r.unread > 0 || r.marked {
 				conversations++
-				messages += n
+				messages += r.unread
 			}
 		}
 	}
@@ -430,25 +439,30 @@ func (x *Session) UnreadConversations() (conversations, messages int) {
 // ConversationReadMark is the mark that makes one of the principal's
 // conversations read up to its newest message, or, with unread, unread
 // from the newest message someone else wrote, as a mail is marked unread
-// (ADR-0303). The mark is kept in the accounts, so it is the caller's to
+// (ADR-0303). Where nobody else wrote, unread keeps the conversation read
+// up to its newest message but marked unread by hand, until it is read
+// again. The mark is kept in the accounts, so it is the caller's to
 // record; changed is false when the conversation holds nothing to mark.
-// A conversation with no message by anyone else cannot be unread.
-func (x *Session) ConversationReadMark(id ID, unread bool) (mark int, changed bool, err error) {
+// A conversation without any message cannot be unread.
+func (x *Session) ConversationReadMark(id ID, unread bool) (mark ReadMark, changed bool, err error) {
 	it, err := x.readableConversation(id)
 	if err != nil {
-		return 0, false, err
+		return ReadMark{}, false, err
 	}
 	r := x.reading(it)
 	if unread {
-		if r.lastOther == 0 {
-			return 0, false, invalid("conversation %s holds no message by anyone else to mark unread", id)
+		switch {
+		case r.lastOther > 0:
+			return ReadMark{Seen: r.lastOther - 1}, true, nil
+		case r.last > 0:
+			return ReadMark{Seen: r.last, Unread: true}, true, nil
 		}
-		return r.lastOther - 1, true, nil
+		return ReadMark{}, false, invalid("conversation %s holds no message to mark unread", id)
 	}
-	if r.last == 0 {
-		return 0, false, nil
+	if r.last == 0 && !r.marked {
+		return ReadMark{}, false, nil
 	}
-	return r.last, true, nil
+	return ReadMark{Seen: r.last}, true, nil
 }
 
 // OpenConversation returns the principal's conversation with the people
@@ -512,7 +526,8 @@ func (x *Session) Conversation(id ID) (Conversation, error) {
 		return Conversation{}, err
 	}
 	c := x.s.conversationOf(it, false)
-	c.Unread = x.reading(it).unread
+	r := x.reading(it)
+	c.Unread, c.MarkedUnread = r.unread, r.marked
 	return c, nil
 }
 

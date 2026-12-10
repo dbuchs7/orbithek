@@ -205,7 +205,7 @@ func (x *Session) IsSeen(n Notification, seen int) bool {
 		return true
 	}
 	mark, ok := x.read[n.Conversation]
-	return n.Conversation != "" && ok && n.Seq <= mark
+	return n.Conversation != "" && ok && n.Seq <= mark.Seen
 }
 
 // scan walks the log backwards from before (exclusive; 0 is the end) down

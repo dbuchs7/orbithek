@@ -269,17 +269,25 @@ type Session struct {
 	// known. What was written before it names whoever had the username
 	// then, not them (ADR-0262).
 	since time.Time
-	// read are the events up to which the principal has read each of
-	// their conversations of direct messages (ADR-0303); nil when not
-	// known.
-	read map[ID]int
+	// read are where the principal stands in each of their conversations
+	// of direct messages (ADR-0303); nil when not known.
+	read map[ID]ReadMark
 }
 
-// ReadConversations returns the session with the marks up to which the
-// principal has read their conversations, kept in the accounts, so that
-// their unread messages and the notifications of messages already read
-// are told apart (ADR-0303).
-func (x *Session) ReadConversations(marks map[ID]int) *Session {
+// ReadMark is where a principal stands in one of their conversations
+// (ADR-0303): Seen is the item event up to which they have read it, and
+// Unread is set when they marked it unread where nobody else wrote a
+// message to mark unread from, so it stays unread until they read it.
+type ReadMark struct {
+	Seen   int
+	Unread bool
+}
+
+// ReadConversations returns the session with the principal's marks of
+// their conversations, kept in the accounts, so that their unread
+// messages and the notifications of messages already read are told apart
+// (ADR-0303).
+func (x *Session) ReadConversations(marks map[ID]ReadMark) *Session {
 	y := *x
 	y.read = marks
 	return &y
