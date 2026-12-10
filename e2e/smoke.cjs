@@ -7703,7 +7703,7 @@ function webSource() {
     await page.keyboard.press("Alt+Shift+D");
     await page.waitForSelector("#daily-title");
 
-    step("shortcuts for creating: slash commands in a text, type: title in the palette and Alt+Shift+N (ADR-0308)");
+    step("shortcuts for creating: slash commands in a text, type: title in the palette and Alt+Shift+N (ADR-0309)");
     await page.waitForSelector("#daily-note.editing .ProseMirror");
     await page.locator("#daily-note .ProseMirror").click();
     await page.keyboard.press("Control+End");

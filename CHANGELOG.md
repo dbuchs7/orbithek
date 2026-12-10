@@ -18,7 +18,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ### Added
 
-- Shortcuts for creating: in a text, a slash at the start of a line lists the block kinds and everything **Insert…** offers, narrowed by what is typed; the command palette offers a command per type and creates an item at once from `type: title`; Alt+Shift+N opens the palette for creating anywhere (ADR-0308).
+- Shortcuts for creating: in a text, a slash at the start of a line lists the block kinds and everything **Insert…** offers, narrowed by what is typed; the command palette offers a command per type and creates an item at once from `type: title`; Alt+Shift+N opens the palette for creating anywhere (ADR-0309).
 - The user manual has a chapter **Connectors**: setting one up, syncs, dry runs and their reports, the mapping of fields, and a section for each kind — CKAN, JSON, OpenAPI, Git, the highlights of a reading service and Atlassian Cloud. The connectors' card under Administration and each connector's heading link to it, to the section of its kind, and the settings explain the room, the interval and the dry run.
 - An item changes its type and stays the item: **Change type…** on its page, `PUT /api/items/{ref}/type` and the MCP tools `plan_type_change` and `change_type` (ADR-0267, #454). A change is refused when the new type's workflow lacks the item's state (ADR-0273).
 - The album shows a picture larger while the mouse rests on it (#455).

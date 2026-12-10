@@ -4868,7 +4868,7 @@ function textTools() {
     create: (item) => mentionCreator(item, storagePaused), onLeave };
 }
 
-// creationPlace is where the palette creates (ADR-0308):
+// creationPlace is where the palette creates (ADR-0309):
 // the room shown where one may create there, else the first of one's rooms
 // to create in, favourites first, and the types usable in it.
 function creationPlace(spaces, types) {
@@ -4881,7 +4881,7 @@ function creationPlace(spaces, types) {
 // newCommands are the palette's commands for creating: one per type usable
 // where one is, each opening the form of its type, and lead(typed), which
 // offers to create an item from "type: title" at once
-// (ADR-0308). With a title alone, fallback names
+// (ADR-0309). With a title alone, fallback names
 // the type it is created as, for the palette for creating.
 function newCommands(spaces, types, { fallback = false } = {}) {
   const place = creationPlace(spaces, types);
@@ -4928,7 +4928,7 @@ async function creatingCommands() {
 // paletteCommands are the commands the palette offers now (ADR-0207): a
 // new item where one is, one per type, today's note, the modules and
 // rooms, the views and the look; "type: title" creates at once
-// (ADR-0308).
+// (ADR-0309).
 async function paletteCommands() {
   if (!me) return [];
   const [{ spaces }, { types }] = await Promise.all([get("/api/spaces").catch(() => ({ spaces: [] })), get("/api/types").catch(() => ({ types: [] }))]);

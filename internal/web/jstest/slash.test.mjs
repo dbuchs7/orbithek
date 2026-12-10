@@ -1,5 +1,5 @@
 // Unit tests of the parts of the editor's slash commands (slashparts.js,
-// ADR-0308): when a slash asks for them, and which
+// ADR-0309): when a slash asks for them, and which
 // entries match what follows it. They run in Node.js without a browser and
 // without dependencies:
 //
