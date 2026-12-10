@@ -564,6 +564,24 @@ function labelsLine(path, item, live) {
 // labelView lists the readable items that carry a label, below the
 // label's page when one reads one, or with a button that makes it
 // (ADR-0204).
+// originView resolves an old link of a source system, such as a Confluence
+// page ID on its site, to the item imported from it, as one reads it, and
+// replaces the address with the item's; otherwise it says the link leads to
+// nothing here (ADR-draft-links-of-a-source-system-lead-to-its-imported-items).
+async function originView(params) {
+  const show = screen();
+  const parts = ["system", "instance", "id"].map((k) => params.get(k) || "");
+  show(h("h1", { text: t("origin.heading") }), h("p", { class: "muted", text: t("origin.resolving") }));
+  let found = null;
+  if (parts.every(Boolean)) found = await get("/api/origins/" + parts.map(encodeURIComponent).join("/")).catch(() => null);
+  if (found) {
+    location.replace("#/item/" + encodeURIComponent(found.key));
+    return;
+  }
+  show(h("h1", { text: t("origin.heading") }), h("p", { text: t("origin.notFound") }),
+    h("p", {}, h("a", { href: "#/search/", text: t("origin.search") })));
+}
+
 async function labelView(label) {
   const show = screen();
   // The items of a label are paged, so the server filters them (ADR-0098).
@@ -2203,6 +2221,7 @@ async function draw() {
       case "links": return await linksView(arg);
       case "governance": return arg ? await governanceView(arg) : await governanceOverview();
       case "item": return await itemView(arg, params);
+      case "origin": return await originView(params);
       case "label": return await labelView(arg);
       case "notifications": return await notificationsView();
       case "my-notes": return await myNotesView();

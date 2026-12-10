@@ -118,6 +118,51 @@ The report of a run names the cause; the table lists the usual ones.
 
 The server's log notes each failed run as `connector failed` with the connector's ID and the error; the reports in the UI are lost on restart, the log and the audit trail are not.
 
+## Old links after a cut-over
+
+Links into a Confluence site name a page by its ID, and every imported page keeps that ID in its origin. While something answers on the old site's host name, those links lead to the imported page ([ADR-draft-links-of-a-source-system-lead-to-its-imported-items](../adr/draft-links-of-a-source-system-lead-to-its-imported-items.md)):
+
+- `GET /go/confluence/<host>/<page ID>` sends a signed-in person who may read the page straight to it. Everyone else goes to the UI's page **An old link**, which signs them in, single sign-on included, and then resolves the link or says it leads to nothing here. A signed-out person gets the same answer whether or not the page exists.
+- `<host>` is the old site's host name, without the path it is served at: `wiki.example.com` for `https://wiki.example.com/confluence`.
+- `GET /api/origins/confluence/<host>/<page ID>` answers the imported item's ID, key, title and room, for scripts and checks.
+
+Keep the old host name in DNS and point it at a web server that maps the old URL forms onto `/go/…`. For nginx, with this server at `https://orbithek.example.com`:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name wiki.example.com;
+    # ssl_certificate and ssl_certificate_key of the old name
+
+    # /pages/viewpage.action?pageId=123456, with or without a context path
+    location ~ ^(/confluence)?/pages/viewpage\.action$ {
+        if ($arg_pageId ~ "^[0-9]+$") {
+            return 302 https://orbithek.example.com/go/confluence/wiki.example.com/$arg_pageId;
+        }
+        return 302 https://orbithek.example.com/;
+    }
+
+    # /spaces/DOCS/pages/123456/Title (Data Center 8 and later)
+    location ~ ^(?:/confluence)?/spaces/[^/]+/pages/([0-9]+)(?:/.*)?$ {
+        return 302 https://orbithek.example.com/go/confluence/wiki.example.com/$1;
+    }
+
+    # /display/DOCS/Title names a page by its title: offer the search
+    location ~ ^(?:/confluence)?/display/[^/]+/(.+)$ {
+        return 302 https://orbithek.example.com/#/search/$1;
+    }
+
+    location / {
+        return 302 https://orbithek.example.com/;
+    }
+}
+```
+
+- Use `302` while pages are still being moved; `301` is kept by browsers and cannot be taken back.
+- Title links (`/display/…`) and short links (`/x/…`) carry no page ID; they end at the search or the start page.
+- An Atlassian Cloud site's host name (`*.atlassian.net`) is not yours: once the site is cancelled nothing answers on it, so rewrite the links where they are kept, in Jira for example, before the switch-off.
+- The web server's access log shows which old links are still followed, and so when the old name can go.
+
 ## Automation
 
 Every setting the UI offers is in the API, for administrators:

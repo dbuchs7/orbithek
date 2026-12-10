@@ -2,6 +2,7 @@ package item
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -265,5 +266,36 @@ func TestImportSetsStateSince(t *testing.T) {
 	noErr(t, err)
 	if !imp.StateSince.After(first) {
 		t.Fatalf("an import that changes the state sets the time: %v, first %v", imp.StateSince, first)
+	}
+}
+
+// An old link of a source system names a page by its ID on its site:
+// ByOrigin leads to the imported item as the reader reads it, and answers an
+// unknown origin and an unreadable item in the same words (D10).
+func TestByOriginResolvesAsThePrincipalReads(t *testing.T) {
+	s := permFixture(t)
+	page := Origin{System: "confluence", Instance: "wiki.example.com", ExternalID: "123456", Version: "1", Raw: "<p/>"}
+	it, _, err := s.Upsert("import", Upsert{Origin: page, Space: "PLAT", Type: "page", Title: "Runbook"})
+	noErr(t, err)
+
+	got, err := s.As("ben").ByOrigin("confluence", "wiki.example.com", "123456")
+	if err != nil || got.ID != it.ID {
+		t.Fatalf("a reader of PLAT: %+v, %v", got, err)
+	}
+
+	_, unreadable := s.As("carl").ByOrigin("confluence", "wiki.example.com", "123456")
+	_, unknown := s.As("carl").ByOrigin("confluence", "wiki.example.com", "999999")
+	if !errors.Is(unreadable, ErrNotFound) || !errors.Is(unknown, ErrNotFound) {
+		t.Fatalf("errors = %v, %v; want not found for both", unreadable, unknown)
+	}
+	if strings.Replace(unreadable.Error(), "123456", "999999", 1) != unknown.Error() {
+		t.Fatalf("an unreadable item must read like an unknown origin: %q vs %q", unreadable, unknown)
+	}
+	if strings.Contains(unreadable.Error(), string(it.ID)) || strings.Contains(unreadable.Error(), it.Key) {
+		t.Fatalf("the refusal names the item: %q", unreadable)
+	}
+
+	if _, err := s.As("ben").ByOrigin("confluence", "other.example.com", "123456"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("the site is part of the origin: %v", err)
 	}
 }
