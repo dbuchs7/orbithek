@@ -1,6 +1,6 @@
 name: Gazetteer
 
-# ADR-0293, ADR-0296: renews the
+# ADR-0293, ADR-0296, ADR-0298: renews the
 # list of places the binary embeds, internal/gazetteer/places.gz, from
 # GeoNames. Every release checks how old the list is and stops when it is
 # older than a year; this workflow is how it is renewed. Run it from the
@@ -19,12 +19,21 @@ name: Gazetteer
 #   The list ships, so the pull request needs a line in CHANGELOG.md or a
 #   line "Changelog: not needed — <reason>" in its description (ADR-0275).
 #
+# It also runs by itself on the first day of every quarter
+# (ADR-0298): then it renews the
+# list on a branch of its own, gazetteer/<day>, made from the default branch,
+# and opens the pull request itself, unless the list is as it was, a
+# gazetteer pull request is already open, or another pull request is open,
+# since pull requests are opened one at a time (AGENTS.md); then it pushes
+# the branch and says that the pull request is to be opened later.
+#
 # A push made with the default token starts no workflow (GitHub's rule), so
-# the pull request's checks would not run on the new commit.
-# GAZETTEER_PUSH_TOKEN, a fine-grained token limited to this repository
-# with "Contents: read and write", pushes so that they do; without it the
-# job pushes with the default token and warns that the next push of the
-# branch runs the checks.
+# the pull request's checks would not run on the new commit, and a pull
+# request it opens would start none either. GAZETTEER_PUSH_TOKEN, a
+# fine-grained token limited to this repository with "Contents: read and
+# write" and "Pull requests: read and write", pushes and opens so that they
+# do; without it the job uses the default token, which may open a pull
+# request only where the repository lets GitHub Actions do so, and warns.
 on:
   workflow_dispatch:
     inputs:
@@ -32,9 +41,13 @@ on:
         description: Commit the renewed list to the branch (never to the default branch)
         type: boolean
         default: true
+  schedule:
+    # 04:23 UTC on the first day of January, April, July and October.
+    - cron: '23 4 1 1,4,7,10 *'
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: gazetteer-${{ github.ref }}
@@ -49,6 +62,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ secrets.GAZETTEER_PUSH_TOKEN || github.token }}
+
+      # On the schedule the list is renewed on a branch of its own, made
+      # from the default branch the scheduled run checked out.
+      - name: Make the branch of the scheduled run
+        if: github.event_name == 'schedule'
+        run: |
+          set -euo pipefail
+          git checkout -b "gazetteer/$(date -u +%Y-%m-%d)"
 
       - uses: actions/setup-go@v5
         with:
@@ -89,7 +110,7 @@ jobs:
       # Bots never sign off (ADR-0018); the commit names the run that made
       # it, so a reviewer can see where the list comes from.
       - name: Commit the renewed list
-        if: inputs.commit && github.ref_name != github.event.repository.default_branch
+        if: (inputs.commit && github.ref_name != github.event.repository.default_branch) || github.event_name == 'schedule' 
         env:
           HAS_PUSH_TOKEN: ${{ secrets.GAZETTEER_PUSH_TOKEN != '' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -103,7 +124,34 @@ jobs:
           git diff --cached --stat
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Renew the list of places from GeoNames" -m "Fetched and converted by $RUN_URL (ADR-0293)."
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          branch="$(git branch --show-current)"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "BRANCH=$branch" >> "$GITHUB_ENV"
+          echo "CHANGED=true" >> "$GITHUB_ENV"
           if [ "$HAS_PUSH_TOKEN" != "true" ]; then
             echo "::warning title=Checks not started::The list was pushed with the default token, which starts no workflow. The pull request's checks run with the next push of the branch; set GAZETTEER_PUSH_TOKEN to start them at once."
+          fi
+
+      # The scheduled run opens the pull request itself, one at a time
+      # (AGENTS.md): not while another pull request is open.
+      - name: Open the pull request
+        if: github.event_name == 'schedule' && env.CHANGED == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GAZETTEER_PUSH_TOKEN || github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          open="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq 'length')"
+          if [ "$open" != "0" ]; then
+            echo "::warning title=Pull request not opened::$open pull request(s) are open, and pull requests are opened one at a time. The renewed list is on the branch $BRANCH; open its pull request once the others are merged or closed."
+            exit 0
+          fi
+          day="${BRANCH#gazetteer/}"
+          body="$(printf '%s\n\n%s\n\n%s\n' \
+            "The list of places the binary embeds, renewed from GeoNames on ${day} by ${RUN_URL} (ADR-0293, ADR-0296)." \
+            "The workflow checked that the new list holds at least 90 % of the places of the one it replaces, wrote its date into THIRD_PARTY_NOTICES.md and ran the gazetteer's tests." \
+            "Changelog: not needed — the list of places is renewed from GeoNames; what the album does stays the same.")"
+          if ! gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Renew the list of places from GeoNames (${day})" -f head="$BRANCH" -f base="$BASE" -f body="$body" --jq .html_url; then
+            echo "::warning title=Pull request not opened::The renewed list is on the branch $BRANCH, but the pull request could not be opened: set GAZETTEER_PUSH_TOKEN, or let GitHub Actions open pull requests in the repository's settings, and open it by hand."
           fi
