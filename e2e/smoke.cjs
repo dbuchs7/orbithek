@@ -2571,9 +2571,16 @@ function webSource() {
     await page.waitForSelector("#album-towns .album-town[data-town='CH/BE/Bern']");
     check(/\(\d+\)$/.test(await page.textContent("#album-towns h2.album-country[data-country=CH]")), "the town stands under its country, with its pictures counted");
     check((await page.textContent("#album-towns .album-towns-credit")).includes("GeoNames"), "the names are credited");
+    check(/list of /.test(await page.textContent("#album-towns .album-towns-credit")), "the credit names the list's date");
+    // The towns stand by region; a region shows all its towns' pictures
+    // (ADR-draft-places-in-the-readers-language).
+    await page.click("#album-towns .album-region-open[data-region='CH/BE']");
+    await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))");
+    check((await page.textContent("#album-town-name")).startsWith("Canton of Bern · "), "a region's pictures are headed by its name");
+    await page.click("#album-towns-back");
     await page.click("#album-towns .album-town[data-town='CH/BE/Bern']");
     await page.waitForSelector("#album .album-timeline .album-card:has(.album-name:text-is('holiday'))");
-    check((await page.textContent("#album-town-name")).startsWith("Bern, Bern"), "the town's pictures are headed by its name");
+    check((await page.textContent("#album-town-name")).startsWith("Bern, Canton of Bern"), "the town's pictures are headed by its name, its region in the reader's language");
     await page.click("#album-towns-back");
     await page.waitForSelector("#album-towns .album-town[data-town='CH/BE/Bern']");
     check((await page.request.delete(geotag)).status() === 200, "the place is removed again");

@@ -54,6 +54,9 @@ const VIEWS = ["folders", "timeline", "favourites", "memories", "map", "towns", 
 // HIDING are the views that leave out the pictures one hid; the view
 // hidden shows them alone (ADR-0292). Folders,
 // collections and favourites, where one looks on purpose, show them.
+// PLACE_LANGS are the languages the server names towns in.
+const PLACE_LANGS = ["de", "en", "fr", "it"];
+
 const HIDING = new Set(["timeline", "memories", "map", "towns", "people"]);
 
 // SORT keeps, in this browser, how a folder or collection is shown:
@@ -237,6 +240,9 @@ export function albumBrowser({ pick, pickText } = {}) {
   // The towns pictures were taken in, and the pictures of the one chosen
   // (ADR-0293).
   const townsBox = h("div", { class: "album-towns", id: "album-towns" });
+  // A region chosen in the view Places: its pictures, all its towns'
+  // (ADR-draft-places-in-the-readers-language).
+  let region = null;
   // The folders one hid, shown again from the view Hidden
   // (ADR-0297).
   const hiddenBox = h("div", { class: "album-hidden-folders", id: "album-hidden-folders" });
@@ -819,8 +825,9 @@ export function albumBrowser({ pick, pickText } = {}) {
 
   // ruleText says in a sentence which pictures a collection gathers.
   const ruleText = (rule) => [
-    t(rule.match === "all" ? "album.ruleAll" : "album.ruleAny", { labels: rule.labels.join(", ") }),
-    rule.items ? t("album.ruleItems") : "",
+    rule.labels.length ? t(rule.match === "all" ? "album.ruleAll" : "album.ruleAny", { labels: rule.labels.join(", ") }) : "",
+    rule.labels.length && rule.items ? t("album.ruleItems") : "",
+    rule.towns?.length ? t("album.ruleTownsText", { n: rule.towns.length }) : "",
   ].filter(Boolean).join(" ");
 
   // ruleForm is the form of a collection's rule: its name and room when it
@@ -834,14 +841,35 @@ export function albumBrowser({ pick, pickText } = {}) {
       h("option", { value: "any", text: t("album.ruleMatchAny") }), h("option", { value: "all", text: t("album.ruleMatchAll") }));
     match.value = rule?.match === "all" ? "all" : "any";
     const items = h("input", { type: "checkbox", id: id + "-items", checked: Boolean(rule?.items) });
+    // The towns a picture must have been taken in, one of them, chosen
+    // from the towns of the album; labels may then be left out
+    // (ADR-draft-places-in-the-readers-language).
+    const towns = h("select", { id: id + "-towns", multiple: true, size: "4", "aria-label": t("album.ruleTowns"), title: t("album.ruleTownsTitle") });
+    const kept = new Set(rule?.towns || []);
+    const fillTowns = async () => {
+      try {
+        const q = new URLSearchParams();
+        if (PLACE_LANGS.includes(document.documentElement.lang)) q.set("lang", document.documentElement.lang);
+        const { towns: list } = await get("/api/album/towns?" + q);
+        const known = new Set(list.map((x) => x.key));
+        towns.replaceChildren(...list.map((x) => h("option", { value: x.key, text: [x.name, x.region].filter(Boolean).join(", ") + ` · ${x.country}`, selected: kept.has(x.key) })),
+          ...[...kept].filter((k) => !known.has(k)).map((k) => h("option", { value: k, text: k, selected: true })));
+      } catch { /* the rule is made without towns */ }
+    };
+    fillTowns();
+    labels.addEventListener("input", () => { labels.required = !towns.selectedOptions.length; });
+    towns.addEventListener("change", () => { labels.required = !towns.selectedOptions.length; });
+    if (kept.size) labels.required = false;
     const form = h("form", { class: "album-new-folder album-rule", id, hidden: true }, ...[where, name, labels, match,
       h("label", { class: "check" }, items, t("album.ruleItemsCheck")),
+      h("label", { class: "field album-rule-towns", for: towns.id }, h("span", { text: t("album.ruleTowns") }), towns),
       h("button", { type: "submit", class: "primary", text: submit })].filter(Boolean));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (where && !where.value) return fail(new Error(t("album.chooseSpaceCollection")));
       try {
-        await done({ labels: labels.value.split(",").map((l) => l.trim()).filter(Boolean), match: match.value, items: items.checked });
+        await done({ labels: labels.value.split(",").map((l) => l.trim()).filter(Boolean), match: match.value, items: items.checked,
+          towns: [...towns.selectedOptions].map((o) => o.value) });
         status.replaceChildren();
       } catch (err) { fail(err); }
     });
@@ -1202,7 +1230,7 @@ export function albumBrowser({ pick, pickText } = {}) {
           onclick: () => { path = [...path, c]; open(); } },
           h("span", { class: "album-collection-icon", "aria-hidden": "true" }),
           h("span", { class: "album-collection-what" }, h("span", { text: c.name }),
-            h("span", { class: "muted album-collection-labels", text: c.rule.labels.join(", ") }))))));
+            h("span", { class: "muted album-collection-labels", text: [c.rule.labels.join(", "), c.rule.towns?.length ? t("album.ruleTownsText", { n: c.rule.towns.length }) : ""].filter(Boolean).join(" · ") }))))));
     } catch (err) { fail(err); }
   };
 
@@ -1223,6 +1251,10 @@ export function albumBrowser({ pick, pickText } = {}) {
     if (view === "hidden") q.set("hidden", "only");
     if (view === "people" && person) q.set("person", person);
     if (view === "towns" && town) q.set("town", town.key);
+    if (view === "towns" && region && !town) q.set("region", region.key);
+    // Towns are named in the reader's language where the list knows it
+    // (ADR-draft-places-in-the-readers-language).
+    if (PLACE_LANGS.includes(document.documentElement.lang)) q.set("lang", document.documentElement.lang);
     if (view === "memories") {
       const today = new Date();
       const pad = (n) => String(n).padStart(2, "0");
@@ -1271,7 +1303,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       return;
     }
     if (view === "towns") showTowns(mine);
-    if (view === "towns" && !town) {
+    if (view === "towns" && !town && !region) {
       count.textContent = "";
       more.hidden = true;
       present.hidden = true;
@@ -1438,17 +1470,17 @@ export function albumBrowser({ pick, pickText } = {}) {
   // their countries, each with its newest picture, or the head of the
   // chosen town's pictures (ADR-0293).
   const showTowns = async (mine) => {
-    if (town) {
+    if (town || region) {
       townsBox.replaceChildren(h("div", { class: "album-person-head" },
-        h("button", { type: "button", class: "link", id: "album-towns-back", text: t("photos.allTowns"), onclick: () => { town = null; open(); } }),
-        h("h2", { class: "album-person-name", id: "album-town-name", text: `${townText(town)} · ${countryText(town.country)}` })));
+        h("button", { type: "button", class: "link", id: "album-towns-back", text: t("photos.allTowns"), onclick: () => { town = null; region = null; open(); } }),
+        h("h2", { class: "album-person-name", id: "album-town-name", text: town ? `${townText(town)} · ${countryText(town.country)}` : `${region.name} · ${countryText(region.country)}` })));
       return;
     }
     townsBox.replaceChildren(h("p", { class: "muted", text: t("photos.townsLoading") }));
     try {
       const q = filters();
       q.delete("order");
-      const { towns, unnamed, credit } = await get("/api/album/towns?" + q);
+      const { towns, unnamed, credit, date } = await get("/api/album/towns?" + q);
       if (mine !== generation) return;
       const byCountry = new Map();
       for (const x of towns) {
@@ -1462,16 +1494,33 @@ export function albumBrowser({ pick, pickText } = {}) {
         if (x.cover.video && !x.cover.poster) return h("span", { class: "album-town-cover album-video-symbol", "aria-hidden": "true" });
         return h("img", { class: "album-town-cover", src: thumbURL(x.cover, 400), alt: "", loading: "lazy", draggable: "false" });
       };
+      // Under each country its regions, the regions with the most
+      // pictures first; a region's name shows all its pictures
+      // (ADR-draft-places-in-the-readers-language).
+      const regionsOf = (list) => {
+        const by = new Map();
+        for (const x of list) {
+          if (!by.has(x.regionKey)) by.set(x.regionKey, { name: x.region || x.regionKey, key: x.regionKey, country: x.country, pictures: 0, towns: [] });
+          const r = by.get(x.regionKey);
+          r.pictures += x.pictures;
+          r.towns.push(x);
+        }
+        return [...by.values()].sort((a, b) => b.pictures - a.pictures || a.name.localeCompare(b.name));
+      };
       mount(townsBox,
         ...(countries.length ? countries.flatMap(([code, c]) => [
           h("h2", { class: "album-month album-country", "data-country": code, text: `${countryText(code)} (${c.pictures})` }),
-          h("ul", { class: "album-person-grid album-town-grid" }, ...c.towns.map((x) => h("li", {},
-            h("button", { type: "button", class: "album-person album-town", "data-town": x.key, onclick: () => { town = x; open(); } },
-              cover(x), h("span", { class: "album-person-label", text: x.name }), x.region ? h("span", { class: "muted", text: x.region }) : null,
-              h("span", { class: "muted", text: t("photos.townPictures", { n: x.pictures }) })))))])
+          ...regionsOf(c.towns).flatMap((r) => [
+            h("h3", { class: "album-day album-region" },
+              h("button", { type: "button", class: "link album-region-open", "data-region": r.key, text: `${r.name} (${r.pictures})`, title: t("photos.regionOpen", { name: r.name }),
+                onclick: () => { region = r; open(); } })),
+            h("ul", { class: "album-person-grid album-town-grid" }, ...r.towns.map((x) => h("li", {},
+              h("button", { type: "button", class: "album-person album-town", "data-town": x.key, onclick: () => { town = x; open(); } },
+                cover(x), h("span", { class: "album-person-label", text: x.name }),
+                h("span", { class: "muted", text: t("photos.townPictures", { n: x.pictures }) })))))])])
           : [h("p", { class: "muted", id: "album-towns-none", text: t("photos.noTowns") })]),
         unnamed ? h("p", { class: "muted", id: "album-towns-unnamed", text: t("photos.townsUnnamed", { n: unnamed }) }) : null,
-        h("p", { class: "muted album-towns-credit", text: credit }));
+        h("p", { class: "muted album-towns-credit", text: date ? `${credit} · ${t("photos.townsListOf", { date: dayText(date, "medium") })}` : credit }));
     } catch (err) { fail(err); }
   };
   // scanShown looks for faces on every picture of the album, as far as
@@ -1511,7 +1560,7 @@ export function albumBrowser({ pick, pickText } = {}) {
     space.disabled = folders_ && inFolder();
     headRow.hidden = folders.hidden = tools.hidden = !folders_;
     grid.hidden = !folders_;
-    timeline.hidden = folders_ || view === "map" || (view === "people" && !person) || (view === "towns" && !town);
+    timeline.hidden = folders_ || view === "map" || (view === "people" && !person) || (view === "towns" && !town && !region);
     mapBox.hidden = view !== "map";
     peopleBox.hidden = view !== "people";
     if (peopleBox.hidden) peopleBox.replaceChildren();
@@ -1542,6 +1591,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       view = v;
       person = "";
       town = null;
+      region = null;
       chosen.clear();
       setChoosing(false);
       open();

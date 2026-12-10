@@ -38,7 +38,7 @@ func photoRoutes(h itemHandlers) []Route {
 		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/photo", Summary: "What a picture tells about itself: capture time, place, camera and exposure; recorded says whether it was recorded when the file was stored, else it is read from the file now", Handler: http.HandlerFunc(h.photoData), Response: photoDataAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/months", Summary: "The pictures of the album counted per month they were taken in, newest first, narrowed as the album is (space, folder, label, favourites, place)", Handler: http.HandlerFunc(h.albumMonths), Response: albumMonthsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/places", Summary: "The readable pictures that tell where they were taken, at most the budget AlbumPlaces, narrowed as the album is; tiles says whether the map has tiles", Handler: http.HandlerFunc(h.albumPlaces), Response: albumPlacesAnswer{}},
-		{Method: http.MethodGet, Pattern: "/api/album/towns", Summary: "The towns the readable pictures were taken in, as the gazetteer embedded in the server names their places, narrowed as the album is: key, name, region, country (ISO 3166), pictures and the newest as cover, the towns with the most pictures first; unnamed counts the pictures with a place far from every town. The album's town narrows it to the pictures of one town", Handler: http.HandlerFunc(h.albumTowns), Response: albumTownsAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/towns", Summary: "The towns the readable pictures were taken in, as the gazetteer embedded in the server names their places, narrowed as the album is: key, name, region, regionKey, country (ISO 3166), pictures and the newest as cover, the towns with the most pictures first, named in lang (de, en, fr or it) where the list holds that name; unnamed counts the pictures with a place far from every town; date is the list's. The album's town and region narrow it to the pictures of one town or region", Handler: http.HandlerFunc(h.albumTowns), Response: albumTownsAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/album/favourites", Summary: "Mark a picture as one's own favourite, or unmark it: item, file, favourite; a favourite stays through later versions of the file", Handler: http.HandlerFunc(h.setPictureFavourite), Response: setPictureFavouriteAnswer{}, Request: setPictureFavouriteRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/album/hidden", Summary: "Hide a picture from one's own timeline, memories, map and people, or show it there again: item, file, hidden; it stays in its folder and collections, and nobody else's album changes", Handler: http.HandlerFunc(h.setPictureHidden), Response: setPictureHiddenAnswer{}, Request: setPictureHiddenRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/album/folders/hidden", Summary: "Hide an album folder, with every picture in it and below it, from one's own timeline, memories, map, places and people, or show it there again: folder, hidden; nobody else's album changes", Handler: http.HandlerFunc(h.setFolderHidden), Response: setFolderHiddenAnswer{}, Request: setFolderHiddenRequest{}},
@@ -361,8 +361,10 @@ type albumFilter struct {
 	// person is a person the pictures show (ADR-0194), "" for any.
 	person string
 	// town is the key of the town the pictures were taken in, as the
-	// gazetteer names their place (ADR-0293), "" for any.
-	town string
+	// gazetteer names their place (ADR-0293), "" for any; region the key
+	// of their region, "CH/BE", and lang the language towns are named in
+	// (ADR-draft-places-in-the-readers-language).
+	town, region, lang string
 	// collection is the collection inRule is of, "" for none.
 	collection item.ID
 	// slides orders the stacks as the slides of a presentation (ADR-0176,
@@ -400,7 +402,7 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 	q := r.URL.Query()
 	f := albumFilter{space: q.Get("space"), kind: q.Get("kind"), text: strings.ToLower(strings.TrimSpace(q.Get("q"))), folder: item.ID(q.Get("folder")),
 		day: q.Get("day"), from: q.Get("from"), to: q.Get("to"), taken: q.Get("order") == "taken", slides: q.Get("order") == "slides", place: q.Get("place") == "on", only: q.Get("favourites") == "on",
-		hide: q.Get("hidden"), town: q.Get("town")}
+		hide: q.Get("hidden"), town: q.Get("town"), region: q.Get("region"), lang: q.Get("lang")}
 	f.label, _ = item.NormalLabel(q.Get("label"))
 	f.person, _ = item.NormalPerson(q.Get("person"))
 	switch {
@@ -410,6 +412,10 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 		return f, errors.New("order is added, taken or slides")
 	case len(f.town) > 400:
 		return f, errors.New("town is a key of at most 400 bytes")
+	case len(f.region) > 100:
+		return f, errors.New("region is a key of at most 100 bytes")
+	case f.lang != "" && !slices.Contains(gazetteer.Languages, f.lang):
+		return f, errors.New("lang is de, en, fr or it")
 	case f.hide != "" && f.hide != "off" && f.hide != "only":
 		return f, errors.New("hidden is off or only")
 	case f.day != "" && !dayRE.MatchString(f.day):
@@ -506,6 +512,7 @@ func albumStacks(x *item.Session, f albumFilter) [][]item.Picture {
 			f.hide == "only" && !hiddenStack(top),
 			f.person != "" && !top.Attachment.Shows(f.person),
 			f.town != "" && townOf(top.Attachment.Photo).Key != f.town,
+			f.region != "" && townOf(top.Attachment.Photo).RegionKey != f.region,
 			f.place && !top.Attachment.Photo.HasPlace(),
 			f.day != "" && day[5:] != f.day,
 			f.from != "" && day < f.from,
@@ -578,14 +585,15 @@ func townOf(p *item.Photo) gazetteer.Town {
 	return t
 }
 
-// townText is the town and region of a photo, searched with the album's
-// words.
+// townText is the town and region of a photo in every language the list
+// names them in, searched with the album's words
+// (ADR-draft-places-in-the-readers-language).
 func townText(p *item.Photo) string {
 	t := townOf(p)
 	if t.Key == "" {
 		return ""
 	}
-	return " " + t.Name + " " + t.Region
+	return " " + strings.Join(t.AllNames(), " ")
 }
 
 // cameraText is the camera of a photo, searched with the album's words.

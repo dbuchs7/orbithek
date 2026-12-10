@@ -2,7 +2,9 @@ package item
 
 import (
 	"errors"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -227,4 +229,36 @@ func TestACollectionKeepsTheFolderOfItsNewPictures(t *testing.T) {
 	// defining a version.
 	other := mustItem(t)(anna.CreateCollection("PLAT", "", "Other", CollectionRule{Labels: []string{"x"}}))
 	noErr(t, anna.SetCollectionFolder(other.ID, ""))
+}
+
+// TestARuleNamesTowns: a rule names towns by their keys, with or without
+// labels; their keys are trimmed, sorted and kept once, a key that is no
+// key and too many towns are refused, and the towns are kept as the
+// collection's property (ADR-draft-places-in-the-readers-language).
+func TestARuleNamesTowns(t *testing.T) {
+	r, err := CollectionRule{Towns: []string{" CH/GE/Geneva ", "CH/BE/Bern", "CH/GE/Geneva", ""}}.normal()
+	if err != nil || len(r.Towns) != 2 || r.Towns[0] != "CH/BE/Bern" {
+		t.Fatalf("normal %+v %v", r, err)
+	}
+	if got := ruleOfProps(r.props()); len(got.Towns) != 2 || got.Towns[1] != "CH/GE/Geneva" || len(got.Labels) != 0 {
+		t.Errorf("kept as a property %+v", got)
+	}
+	for _, bad := range [][]string{{"a;b"}, {strings.Repeat("x", maxTownKey+1)}} {
+		if _, err := (CollectionRule{Towns: bad}).normal(); err == nil {
+			t.Errorf("%q was taken", bad)
+		}
+	}
+	many := make([]string, maxRuleTowns+1)
+	for i := range many {
+		many[i] = fmt.Sprintf("CH/BE/T%d", i)
+	}
+	if _, err := (CollectionRule{Towns: many}).normal(); err == nil {
+		t.Error("too many towns were taken")
+	}
+	if (CollectionRule{}).Matches(Picture{}) {
+		t.Error("an empty rule gathered a picture")
+	}
+	if (CollectionRule{Towns: []string{"CH/BE/Bern"}}).Matches(Picture{}) {
+		t.Error("a picture without a place is in a town")
+	}
 }

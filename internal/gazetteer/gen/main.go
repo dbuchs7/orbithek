@@ -4,8 +4,10 @@
 // Gazetteer fetches cities1000.zip, unpacked, and admin1CodesASCII.txt
 // from https://download.geonames.org/export/dump/ and runs:
 //
-//	go run ./internal/gazetteer/gen -cities cities1000.txt -admin1 admin1CodesASCII.txt -out internal/gazetteer/places.gz
+//	go run ./internal/gazetteer/gen -cities cities1000.txt -admin1 admin1CodesASCII.txt -alternate alternateNamesV2.txt -out internal/gazetteer/places.gz
 //
+// (alternateNamesV2.txt, from alternateNamesV2.zip, names larger towns and
+// regions in more languages, ADR-draft-places-in-the-readers-language),
 // which refuses a list much smaller than the one it replaces. Every
 // release runs:
 //
@@ -33,6 +35,7 @@ const shrink = 0.9
 func main() {
 	cities := flag.String("cities", "cities1000.txt", "the places, from GeoNames")
 	admin1 := flag.String("admin1", "admin1CodesASCII.txt", "the names of the regions, from GeoNames")
+	alternate := flag.String("alternate", "", "the names in other languages, from GeoNames' alternateNamesV2.txt; none when empty")
 	out := flag.String("out", "places.gz", "where the compact form is written")
 	date := flag.String("date", time.Now().UTC().Format(time.DateOnly), "the day GeoNames' files were fetched")
 	check := flag.String("check", "", "tell how old this list is instead of converting one")
@@ -43,7 +46,7 @@ func main() {
 	if *check != "" {
 		err = runCheck(os.Stdout, *check, time.Now().UTC(), *warn, *fail)
 	} else {
-		err = run(os.Stdout, *cities, *admin1, *out, *date)
+		err = run(os.Stdout, *cities, *admin1, *alternate, *out, *date)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "gen:", err)
@@ -60,10 +63,10 @@ func readList(path string) (gazetteer.List, error) {
 	return gazetteer.Read(f)
 }
 
-// run converts GeoNames' two files into the compact form at out, dated
-// date. A list of fewer than shrink of the places of the list at out, if
+// run converts GeoNames' files into the compact form at out, dated date,
+// with the names in other languages when alternate names a file. A list of fewer than shrink of the places of the list at out, if
 // one is there, is refused and nothing is written.
-func run(w io.Writer, cities, admin1, out, date string) error {
+func run(w io.Writer, cities, admin1, alternate, out, date string) error {
 	c, err := os.Open(cities)
 	if err != nil {
 		return err
@@ -79,6 +82,17 @@ func run(w io.Writer, cities, admin1, out, date string) error {
 		return err
 	}
 	l.Date = date
+	if alternate != "" {
+		n, err := os.Open(alternate)
+		if err != nil {
+			return err
+		}
+		err = l.ReadNames(n)
+		n.Close()
+		if err != nil {
+			return err
+		}
+	}
 	if old, err := readList(out); err == nil && float64(len(l.Entries)) < shrink*float64(len(old.Entries)) {
 		return fmt.Errorf("the new list holds %d places, the one it would replace %d: the files were cut short", len(l.Entries), len(old.Entries))
 	} else if err != nil && !errors.Is(err, os.ErrNotExist) {

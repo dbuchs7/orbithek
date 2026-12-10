@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	"github.com/dbuchs7/orbithek/internal/gazetteer"
 )
 
 // The album's collections (ADR-0175). A collection is an item of the type
@@ -27,6 +29,10 @@ const (
 	// (ADR-0221). The type gains the field when a collection first keeps
 	// a folder, so a type defined earlier needs nothing.
 	fieldFolder = "folder"
+	// fieldTowns are the towns a collection gathers the pictures of, by
+	// their keys (ADR-draft-places-in-the-readers-language). The type
+	// gains the field when a collection first names a town.
+	fieldTowns = "towns"
 
 	matchAny = "any"
 	matchAll = "all"
@@ -49,6 +55,13 @@ func collectionType() TypeDef {
 // when a collection first keeps a folder (ADR-0221).
 func folderField() FieldDef {
 	return FieldDef{Name: fieldFolder, Kind: KindItem, Targets: []string{FolderType}}
+}
+
+// townsField is the field a collection's type gains, as its next
+// version, when a collection first names a town
+// (ADR-draft-places-in-the-readers-language).
+func townsField() FieldDef {
+	return FieldDef{Name: fieldTowns, Kind: KindText}
 }
 
 // ruleFields are the fields every version of the collection's type has.
@@ -74,6 +87,10 @@ func isCollectionType(td TypeDef) bool {
 	if f, ok := td.field(fieldFolder); ok && (f.Kind != KindItem || !slices.Equal(f.Targets, []string{FolderType})) {
 		return false
 	}
+	// So is the towns field, which is text where it is.
+	if f, ok := td.field(fieldTowns); ok && f.Kind != KindText {
+		return false
+	}
 	return !slices.ContainsFunc(td.Fields, func(f FieldDef) bool {
 		_, ours := collectionType().field(f.Name)
 		return f.Required && !ours
@@ -89,13 +106,29 @@ type CollectionRule struct {
 	// Items: the labels of a picture's item count as the picture's own.
 	// Else only the picture's own labels (ADR-0090) count.
 	Items bool
+	// Towns are the keys of the towns, as the gazetteer names them
+	// (ADR-0293), a picture must have been taken in, one of them; none
+	// asks nothing of the place (ADR-draft-places-in-the-readers-language).
+	Towns []string
 }
+
+// maxRuleTowns bounds the towns of a rule; maxTownKey the length of a key.
+const (
+	maxRuleTowns = 50
+	maxTownKey   = 300
+)
 
 // Matches reports whether a picture falls under the rule. A rule without
 // labels gathers nothing.
 func (r CollectionRule) Matches(p Picture) bool {
-	if len(r.Labels) == 0 {
+	if len(r.Labels) == 0 && len(r.Towns) == 0 {
 		return false
+	}
+	if len(r.Towns) > 0 && !slices.Contains(r.Towns, townOf(p.Attachment.Photo)) {
+		return false
+	}
+	if len(r.Labels) == 0 {
+		return true
 	}
 	has := func(l string) bool {
 		return slices.Contains(p.Attachment.Labels, l) || (r.Items && slices.Contains(p.Item.Labels, l))
@@ -104,6 +137,16 @@ func (r CollectionRule) Matches(p Picture) bool {
 		return !slices.ContainsFunc(r.Labels, func(l string) bool { return !has(l) })
 	}
 	return slices.ContainsFunc(r.Labels, has)
+}
+
+// townOf is the key of the town a photo was taken in, as the session
+// sees its place: a place kept from the reader names no town (ADR-0178).
+func townOf(p *Photo) string {
+	if !p.HasPlace() {
+		return ""
+	}
+	t, _ := gazetteer.Nearest(*p.Lat, *p.Lon)
+	return t.Key
 }
 
 // props is the rule as the collection's properties hold it.
@@ -115,7 +158,11 @@ func (r CollectionRule) props() Props {
 	if r.Items {
 		source = sourceItems
 	}
-	return Props{fieldRule: strings.Join(r.Labels, ", "), fieldMatch: match, fieldSource: source}
+	props := Props{fieldRule: strings.Join(r.Labels, ", "), fieldMatch: match, fieldSource: source}
+	if len(r.Towns) > 0 {
+		props[fieldTowns] = strings.Join(r.Towns, "; ")
+	}
+	return props
 }
 
 // ruleOfProps reads a collection's rule from its properties. A label of
@@ -133,13 +180,36 @@ func ruleOfProps(p Props) CollectionRule {
 	r.Labels = slices.Compact(r.Labels)
 	r.All = p[fieldMatch] == matchAll
 	r.Items = p[fieldSource] == sourceItems
+	towns, _ := p[fieldTowns].(string)
+	r.Towns = normalTowns(strings.Split(towns, ";"))
 	return r
+}
+
+// normalTowns trims town keys, leaves out empty ones and sorts them, each
+// once.
+func normalTowns(keys []string) []string {
+	var out []string
+	for _, k := range keys {
+		if k = strings.TrimSpace(k); k != "" {
+			out = append(out, k)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // normal checks and normalises a rule given by a person: at least one
 // label and at most as many as a picture may carry.
 func (r CollectionRule) normal() (CollectionRule, error) {
-	out := CollectionRule{All: r.All, Items: r.Items}
+	out := CollectionRule{All: r.All, Items: r.Items, Towns: normalTowns(r.Towns)}
+	for _, k := range out.Towns {
+		if len(k) > maxTownKey || strings.ContainsAny(k, ";\n") {
+			return CollectionRule{}, invalid("town %q is no key of a town", k)
+		}
+	}
+	if len(out.Towns) > maxRuleTowns {
+		return CollectionRule{}, invalid("a collection names at most %d towns", maxRuleTowns)
+	}
 	for _, l := range r.Labels {
 		n, ok := NormalLabel(l)
 		if !ok {
@@ -150,8 +220,8 @@ func (r CollectionRule) normal() (CollectionRule, error) {
 	slices.Sort(out.Labels)
 	out.Labels = slices.Compact(out.Labels)
 	switch {
-	case len(out.Labels) == 0:
-		return CollectionRule{}, invalid("a collection names at least one label")
+	case len(out.Labels) == 0 && len(out.Towns) == 0:
+		return CollectionRule{}, invalid("a collection names at least one label or town")
 	case len(out.Labels) > maxPictureLabels:
 		return CollectionRule{}, invalid("a collection names at most %d labels", maxPictureLabels)
 	}
@@ -190,6 +260,11 @@ func (x *Session) CreateCollection(space string, parent ID, name string, rule Co
 		}
 	case !isCollectionType(td):
 		return Item{}, invalid("the type %s is in use for something else than the album's collections", CollectionType)
+	}
+	if len(rule.Towns) > 0 {
+		if err := x.townsFieldDefined(); err != nil {
+			return Item{}, err
+		}
 	}
 	return x.Create(NewItem{Space: space, Type: CollectionType, Title: name, Parent: parent, Properties: rule.props()})
 }
@@ -287,7 +362,32 @@ func (x *Session) SetCollectionRule(id ID, rule CollectionRule) error {
 			return err
 		}
 	}
-	return nil
+	// The towns, written where they changed; none clears them
+	// (ADR-draft-places-in-the-readers-language).
+	nowTowns, _ := now[fieldTowns].(string)
+	wantTowns, _ := want[fieldTowns].(string)
+	if nowTowns == wantTowns {
+		return nil
+	}
+	if wantTowns == "" {
+		return x.SetProperty(id, fieldTowns, nil)
+	}
+	if err := x.townsFieldDefined(); err != nil {
+		return err
+	}
+	return x.SetProperty(id, fieldTowns, wantTowns)
+}
+
+// townsFieldDefined gives the collection's type the towns field, as its
+// next version, where it lacks it.
+func (x *Session) townsFieldDefined() error {
+	td, _ := x.s.latest(CollectionType)
+	if _, ok := td.field(fieldTowns); ok {
+		return nil
+	}
+	next := td
+	next.Fields = append(slices.Clone(td.Fields), townsField())
+	return x.s.DefineType(x.who, next)
 }
 
 // AlbumCollection is a collection as the album lists it.
