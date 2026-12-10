@@ -35,6 +35,7 @@ import { pickStarmap, starmapBlockElement, starmapSummary, starmapsReady } from 
 import { pickSearch, searchBlockElement, searchSummary, searchesReady } from "./searchblock.js";
 import { hostID, keepSlides, pickSlides, slidesElement, slidesReady } from "./slidesblock.js";
 import { headingNumbers } from "./numbering.js";
+import { slashPlugin } from "./slash.js";
 
 // Every block carries bid, its ID in a live session (ADR-0010); it is not
 // stored. Text blocks keep the mentions they had without a mention mark
@@ -2107,8 +2108,13 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     handleKeyDown: (v, ev) => { plain = ev.shiftKey && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "v"; return false; },
     handlePaste: (v, ev) => { const asText = plain; plain = false; return onPaste(ev, asText); },
   } });
+  // "/" lists the block kinds and insertions of the toolbar
+  // (ADR-draft-shortcuts-for-creating); both are known once the toolbar is made.
+  let slashGroups = () => [];
+  let slashChoose = () => {};
+  const slash = slashPlugin(() => slashGroups(), (group, entry) => slashChoose(group, entry));
   const view = new EditorView(mount, {
-    state: EditorState.create({ doc: docFromBlocks(blocks, embeds), plugins: [...extra, ...(editable ? [pastePlugin, ...aids.plugins, aidKeys] : []), ...plugins(), numberingPlugin(numbered), tocPlugin, statePlugin] }),
+    state: EditorState.create({ doc: docFromBlocks(blocks, embeds), plugins: [...extra, ...(editable ? [pastePlugin, slash, ...aids.plugins, aidKeys] : []), ...plugins(), numberingPlugin(numbered), tocPlugin, statePlugin] }),
     editable: () => editable,
     attributes: { "aria-label": t("editor.body"), role: "textbox", "aria-multiline": "true" },
     nodeViews: {
@@ -2167,15 +2173,31 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     ["panel:info", t("editor.panelInfo")], ["panel:note", t("editor.panelNote")], ["panel:warning", t("editor.panelWarning")],
     ["panel:tip", t("editor.panelTip")], ["panel:error", t("editor.panelError")],
   ].map(([v, label]) => h("option", { value: v, text: label })));
-  // insertBlock puts a block after the one the cursor is in.
+  // insertBlock puts a block after the one the cursor is in. Asked for by
+  // a slash command, it takes the place of the empty paragraph the command
+  // was typed into (ADR-draft-shortcuts-for-creating).
+  let replaceEmpty = false;
   const insertBlock = (node) => {
     const { $to } = view.state.selection;
-    view.dispatch(view.state.tr.insert($to.depth >= 1 ? $to.after(1) : $to.pos, node));
+    const block = $to.depth >= 1 ? $to.node(1) : null;
+    const empty = replaceEmpty && block?.type === schema.nodes.paragraph && block.content.size === 0;
+    replaceEmpty = false;
+    view.dispatch(empty ? view.state.tr.replaceWith($to.before(1), $to.after(1), node)
+      : view.state.tr.insert($to.depth >= 1 ? $to.after(1) : $to.pos, node));
     view.focus();
   };
   const insertSelect = h("select", { "aria-label": t("editor.insert"), onchange: (e) => {
     const kind = e.target.value;
     e.target.value = "";
+    replaceEmpty = false;
+    insertKind(kind);
+  } }, [["", t("editor.insert")], ["embed", t("assist.embedItem")], ["embedtext", t("editor.embedTextInsert")], ["markdown", t("editor.markdown")], markdown ? ["markdownfile", t("editor.markdownFile")] : null, tasks?.create ? ["newtask", t("editor.newTask")] : null, tasks?.pickLabel ? ["tasklist", t("editor.taskList")] : null, viewsReady() ? ["itemview", t("views.insert")] : null, starmapsReady() ? ["starmap", t("starmap.blockInsert")] : null, searchesReady() ? ["search", t("searchblock.insert")] : null, ["table", t("editor.table")], ["divider", t("editor.divider")], ["toc", t("editor.toc")], ["figures", t("editor.figures")], ["tables", t("editor.tables")], ["children", t("editor.children")],
+    files ? ["image", t("editor.image")] : null, files ? ["video", t("editor.video")] : null, files ? ["audio", t("editor.audio")] : null, files && canRecordHere() ? ["record", t("editor.record")] : null, files ? ["drawing", t("draw.insert")] : null, files ? ["album", t("album.fromAlbum")] : null, slidesReady() ? ["slides", t("slides.insert")] : null, files ? ["clip", t("editor.copiedPicture")] : null,
+    files ? ["bpmnnew", t("bpmn.insertNew")] : null, files ? ["bpmnfile", t("bpmn.insertFile")] : null, ["process", t("bpmn.insertProcess")],
+    ["form", t("form.insert")], ["startform", t("start.insert")], ["decision", t("decision.insert")], ["architecture", t("arch.insert")]].filter(Boolean)
+    .map(([v, label]) => h("option", { value: v, text: label })));
+  // insertKind does what the toolbar's Insert… offers under that value.
+  function insertKind(kind) {
     if (kind === "table") insertBlock(schema.nodes.table.create({ text: `${t("editor.heading", { n: 1 })}\t${t("editor.heading", { n: 2 })}\n\t` }));
     else if (kind === "image") picker.click();
     else if (kind === "video") videoPicker.click();
@@ -2203,11 +2225,20 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     else if (kind === "slides") slidesInsert();
     else if (kind === "markdownfile") markdownFile("");
     else if (kind) insertBlock(schema.nodes[kind].create());
-  } }, [["", t("editor.insert")], ["embed", t("assist.embedItem")], ["embedtext", t("editor.embedTextInsert")], ["markdown", t("editor.markdown")], markdown ? ["markdownfile", t("editor.markdownFile")] : null, tasks?.create ? ["newtask", t("editor.newTask")] : null, tasks?.pickLabel ? ["tasklist", t("editor.taskList")] : null, viewsReady() ? ["itemview", t("views.insert")] : null, starmapsReady() ? ["starmap", t("starmap.blockInsert")] : null, searchesReady() ? ["search", t("searchblock.insert")] : null, ["table", t("editor.table")], ["divider", t("editor.divider")], ["toc", t("editor.toc")], ["figures", t("editor.figures")], ["tables", t("editor.tables")], ["children", t("editor.children")],
-    files ? ["image", t("editor.image")] : null, files ? ["video", t("editor.video")] : null, files ? ["audio", t("editor.audio")] : null, files && canRecordHere() ? ["record", t("editor.record")] : null, files ? ["drawing", t("draw.insert")] : null, files ? ["album", t("album.fromAlbum")] : null, slidesReady() ? ["slides", t("slides.insert")] : null, files ? ["clip", t("editor.copiedPicture")] : null,
-    files ? ["bpmnnew", t("bpmn.insertNew")] : null, files ? ["bpmnfile", t("bpmn.insertFile")] : null, ["process", t("bpmn.insertProcess")],
-    ["form", t("form.insert")], ["startform", t("start.insert")], ["decision", t("decision.insert")], ["architecture", t("arch.insert")]].filter(Boolean)
-    .map(([v, label]) => h("option", { value: v, text: label })));
+  }
+  // A slash command takes a block kind as the toolbar's choice does, or
+  // inserts as Insert… does, in the empty paragraph it was typed into.
+  const optionsOf = (select) => [...select.options].filter((o) => o.value).map((o) => ({ value: o.value, label: o.textContent }));
+  slashGroups = () => [{ id: "kind", label: t("editor.blockKind"), entries: optionsOf(kindSelect) }, { id: "insert", label: t("editor.insert"), entries: optionsOf(insertSelect) }];
+  slashChoose = (group, entry) => {
+    if (group.id === "kind") {
+      kindSelect.value = entry.value;
+      kindSelect.dispatchEvent(new Event("change"));
+      return;
+    }
+    replaceEmpty = true;
+    insertKind(entry.value);
+  };
   // An image is uploaded as an attachment of the item, then shown.
   const picker = h("input", { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp", hidden: true, "aria-label": t("editor.image") });
   const uploadImage = async (file) => {

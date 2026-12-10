@@ -60,3 +60,25 @@ export function opens(ev, editing) {
   if (ev.shiftKey) return key === "p";
   return key === "k" && !editing;
 }
+
+// opensNew tells whether a key press opens the palette for creating:
+// Alt+Shift+N anywhere, read by the key's place so that a Mac's Option
+// key, which types a character, opens it too (ADR-draft-shortcuts-for-creating).
+export function opensNew(ev) {
+  return ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && ev.code === "KeyN";
+}
+
+// typedType reads "type: title" typed into the palette: the name of a type,
+// a colon and the title of the item to create. The type is the one of that
+// name, letter case and accents aside, else the only one whose name starts
+// with what is typed. It is null when nothing typed names a type
+// (ADR-draft-shortcuts-for-creating).
+export function typedType(typed, names) {
+  const m = String(typed || "").match(/^\s*([^:\s][^:]{0,63}?)\s*:\s*(.*)$/su);
+  if (!m) return null;
+  const prefix = fold(m[1]);
+  const exact = names.filter((n) => fold(n) === prefix);
+  const start = names.filter((n) => fold(n).startsWith(prefix));
+  const type = exact.length === 1 ? exact[0] : start.length === 1 ? start[0] : "";
+  return type ? { type, title: m[2].trim() } : null;
+}
