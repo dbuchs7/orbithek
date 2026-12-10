@@ -1,4 +1,4 @@
-# ADR-DRAFT: The list of places renews itself every quarter
+# ADR-0298: The list of places renews itself every quarter
 
 - **Status:** Proposed
 - **Implementation:** Partial

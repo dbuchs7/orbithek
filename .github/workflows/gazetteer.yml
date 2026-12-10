@@ -1,6 +1,6 @@
 name: Gazetteer
 
-# ADR-0293, ADR-0296, ADR-draft-the-gazetteer-renews-itself-every-quarter: renews the
+# ADR-0293, ADR-0296, ADR-0298: renews the
 # list of places the binary embeds, internal/gazetteer/places.gz, from
 # GeoNames. Every release checks how old the list is and stops when it is
 # older than a year; this workflow is how it is renewed. Run it from the
@@ -20,7 +20,7 @@ name: Gazetteer
 #   line "Changelog: not needed — <reason>" in its description (ADR-0275).
 #
 # It also runs by itself on the first day of every quarter
-# (ADR-draft-the-gazetteer-renews-itself-every-quarter): then it renews the
+# (ADR-0298): then it renews the
 # list on a branch of its own, gazetteer/<day>, made from the default branch,
 # and opens the pull request itself, unless the list is as it was, a
 # gazetteer pull request is already open, or another pull request is open,
