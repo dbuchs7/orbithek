@@ -3377,6 +3377,24 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .conv-palette[hidden] { display: none; }
 .conv-edit, .conv-composer { width: 100%; resize: vertical; font: inherit; }
 .conv-write { display: flex; gap: 8px; align-items: flex-end; }
+/* References to content in a message (ADR-0304). */
+.conv-attach { display: inline-flex; align-items: center; justify-content: center; padding: 6px; }
+.conv-ref { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); white-space: normal; }
+.conv-ref-kind { color: var(--muted); font-size: 12px; }
+.conv-ref.gone, .conv-ref.loading { color: var(--muted); font-style: italic; }
+.conv-ref-picture { flex-direction: column; align-items: flex-start; padding: 4px; vertical-align: top; }
+.conv-ref-picture img { width: 160px; height: 120px; object-fit: cover; border-radius: var(--radius); }
+.conv-drafted { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; }
+.conv-drafted:empty { display: none; }
+.conv-drafted .conv-ref-picture img { width: 48px; height: 36px; }
+.conv-ref-dialog { width: min(640px, 94vw); }
+.conv-ref-dialog input[type=search] { width: 100%; }
+.conv-ref-results { max-height: 60vh; overflow-y: auto; margin-top: 8px; }
+.conv-ref-section h3 { margin: 10px 0 4px; font-size: 14px; }
+.conv-ref-section ul { list-style: none; margin: 0; padding: 0; }
+.conv-ref-choice { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; background: none; text-align: left; font: inherit; color: var(--text); border-radius: var(--radius); }
+.conv-ref-choice:hover, .conv-ref-choice:focus-visible { background: var(--accent-soft); }
+.conv-ref-choice img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius); flex: none; }
 @media (max-width: 800px) {
   .conv-layout { grid-template-columns: 1fr; }
   .conv-layout.open .conv-side { display: none; }

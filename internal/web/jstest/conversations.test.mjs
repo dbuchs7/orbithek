@@ -6,7 +6,7 @@
 //   node --test "internal/web/jstest/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byActivity, continues, conversationHref, conversationName, countText, lastDay, mine, notificationConversation, reactionName, others, sendsOnKey, unreadOf } from "../static/assets/conversationparts.js";
+import { byActivity, continues, conversationHref, conversationName, countText, insertReference, lastDay, mine, notificationConversation, others, reactionName, referenceTarget, referenceText, referencesIn, sendsOnKey, splitReferences, unreadOf } from "../static/assets/conversationparts.js";
 
 const anna = { id: "u-anna", username: "anna" };
 const ben = { id: "u-ben", username: "ben" };
@@ -87,4 +87,52 @@ test("a notification of a message leads to its conversation (ADR-0303)", () => {
     { href: "#/conversations/01AB", name: "ben, deleted" });
   assert.equal(notificationConversation({ kind: "CommentAdded", key: "DOC-1" }), null);
   assert.equal(notificationConversation(null), null);
+
+});
+
+test("a reference names an item or a file of an item by IDs alone", () => {
+  assert.equal(referenceText({ kind: "item", item: "a1" }), "[[item:a1]]");
+  assert.equal(referenceText({ kind: "file", item: "a1", file: "f2" }), "[[file:a1/f2]]");
+});
+
+test("a message is cut into its text and its references", () => {
+  assert.deepEqual(splitReferences("See [[item:a1]] and [[file:a1/f2]]."), [
+    "See ", { kind: "item", item: "a1" }, " and ", { kind: "file", item: "a1", file: "f2" }, ".",
+  ]);
+  assert.deepEqual(splitReferences("[[item:a1]]"), [{ kind: "item", item: "a1" }]);
+  assert.deepEqual(splitReferences("plain"), ["plain"]);
+  assert.deepEqual(splitReferences(""), []);
+});
+
+test("what only looks like a reference stays text", () => {
+  for (const text of ["[[item:a1/f2]]", "[[file:a1]]", "[[page:a1]]", "[[item:]]", "[[item:a b]]", "[item:a1]"]) {
+    assert.deepEqual(splitReferences(text), [text], text);
+  }
+});
+
+test("the references of a text are listed once each", () => {
+  assert.deepEqual(referencesIn("[[item:a1]] [[file:a1/f2]] [[item:a1]] text"), [
+    { kind: "item", item: "a1" }, { kind: "file", item: "a1", file: "f2" },
+  ]);
+});
+
+test("a reference inserted is set apart from the words around it", () => {
+  const ref = { kind: "item", item: "a1" };
+  assert.deepEqual(insertReference("", 0, 0, ref), { value: "[[item:a1]] ", caret: 12 });
+  assert.deepEqual(insertReference("see", 3, 3, ref), { value: "see [[item:a1]] ", caret: 16 });
+  assert.deepEqual(insertReference("see  now", 4, 4, ref), { value: "see [[item:a1]] now", caret: 15 });
+  assert.deepEqual(insertReference("see this now", 4, 8, ref), { value: "see [[item:a1]] now", caret: 15 });
+});
+
+test("a reference leads to what it names, as the reader reads it", () => {
+  const page = { id: "a1", key: "DOC-1", title: "Plan", type: "page" };
+  assert.deepEqual(referenceTarget({ kind: "item", item: "a1" }, page),
+    { kind: "item", name: "Plan", type: "page", href: "#/item/DOC-1" });
+  const folder = { id: "b1", key: "PIC-2", title: "Trip", type: "folder" };
+  assert.deepEqual(referenceTarget({ kind: "item", item: "b1" }, folder),
+    { kind: "album", name: "Trip", href: "#/album?folder=PIC-2" });
+  assert.deepEqual(referenceTarget({ kind: "file", item: "a1", file: "f2" }, page, { name: "Sketch.drawing.png", type: "image/png" }),
+    { kind: "whiteboard", name: "Sketch", href: "#/whiteboard/DOC-1/f2" });
+  assert.deepEqual(referenceTarget({ kind: "file", item: "a1", file: "f3" }, page, { name: "lake.jpg", type: "image/jpeg" }),
+    { kind: "picture", name: "lake.jpg", href: "/api/items/a1/attachments/f3", thumbnail: "/api/items/a1/attachments/f3/thumbnail?edge=400" });
 });
