@@ -177,7 +177,7 @@ async function openConversation(box, id, wanted, { me, reactions, names }) {
   };
   days.addEventListener("change", () => { shown = days.value; history.replaceState(history.state, "", conversationHref(id, shown)); load(); });
 
-  // edits holds the message being changed, so a refresh does not undo
+  // editing holds the message being changed, so a refresh does not undo
   // what is being typed.
   let editing = "";
 
