@@ -41,12 +41,12 @@ type (
 	// conversationJSON is a conversation; held and holdReason are told to
 	// inspectors only.
 	conversationJSON struct {
-		ID           item.ID           `json:"id"`
+		ID           item.ID                  `json:"id"`
 		Participants []conversationPersonJSON `json:"participants"`
-		Created      time.Time         `json:"created"`
-		Days         []string          `json:"days"`
-		Held         bool              `json:"held,omitempty"`
-		HoldReason   string            `json:"holdReason,omitempty"`
+		Created      time.Time                `json:"created"`
+		Days         []string                 `json:"days"`
+		Held         bool                     `json:"held,omitempty"`
+		HoldReason   string                   `json:"holdReason,omitempty"`
 	}
 	// conversationPersonJSON is one person of a conversation; username is empty
 	// when the account is gone.
