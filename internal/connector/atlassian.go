@@ -16,7 +16,8 @@ import (
 )
 
 // atlassianReader imports the spaces and projects of an Atlassian Cloud
-// site with the import of ADR-0023, on a schedule and with a dry run
+// site, or the spaces of a Confluence Data Center or Server site, with the
+// import of ADR-0023, on a schedule and with a dry run
 // (ADR-0128). Unlike the other kinds it writes what it read itself: the
 // import decides the spaces, types, keys, restrictions and roles, and its
 // items carry the same origin as those of the import command, so a site
@@ -33,12 +34,32 @@ var ErrNoCredential = errors.New("connector: the credential is not set")
 
 func (atlassianReader) Read(ctx context.Context, c site.Connector, env Env) (reading, error) {
 	var rd reading
-	if env.Email == "" || env.Token == "" {
-		return rd, fmt.Errorf("%w: set %s and %s in the server's environment to an account's e-mail address and API token",
-			ErrNoCredential, EmailVar(c.ID), TokenVar(c.ID))
-	}
 	a := c.Atlassian
-	snap, problems, err := migrate.ReadCloud(ctx, a.Site, env.Email, env.Token, env.HTTP, a.Spaces, a.Projects)
+	var snap migrate.Snapshot
+	var problems []migrate.Problem
+	var fetch migrate.Fetcher
+	var err error
+	if a.Edition == site.EditionDataCenter {
+		// A Data Center site signs in with a personal access token alone
+		// (ADR-0023).
+		if env.Token == "" {
+			return rd, fmt.Errorf("%w: set %s in the server's environment to a personal access token of the Data Center site",
+				ErrNoCredential, TokenVar(c.ID))
+		}
+		snap, problems, err = migrate.ReadDataCenter(ctx, a.Site, env.Token, env.HTTP, a.Spaces, a.Projects)
+		if err == nil {
+			fetch, err = migrate.DataCenterFetcher(a.Site, env.Token, env.HTTP)
+		}
+	} else {
+		if env.Email == "" || env.Token == "" {
+			return rd, fmt.Errorf("%w: set %s and %s in the server's environment to an account's e-mail address and API token",
+				ErrNoCredential, EmailVar(c.ID), TokenVar(c.ID))
+		}
+		snap, problems, err = migrate.ReadCloud(ctx, a.Site, env.Email, env.Token, env.HTTP, a.Spaces, a.Projects)
+		if err == nil {
+			fetch, err = migrate.CloudFetcher(a.Site, env.Email, env.Token, env.HTTP)
+		}
+	}
 	for _, p := range problems {
 		rd.problem("%s: %s", p.Source, p.Message)
 	}
@@ -46,10 +67,6 @@ func (atlassianReader) Read(ctx context.Context, c site.Connector, env Env) (rea
 		return rd, err
 	}
 	rd.datasets = len(snap.Pages) + len(snap.Issues)
-	fetch, err := migrate.CloudFetcher(a.Site, env.Email, env.Token, env.HTTP)
-	if err != nil {
-		return rd, err
-	}
 	rd.write = func(db *storage.DB, dry bool) (Result, error) { return writeAtlassian(ctx, db, c, snap, fetch, dry) }
 	return rd, nil
 }

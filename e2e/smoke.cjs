@@ -6201,6 +6201,11 @@ function webSource() {
     await page.goto(base + "/#/admin");
     await page.click("#connector-new-atlassian");
     await page.waitForSelector("#connector-settings [name=site]");
+    check(await page.inputValue("#connector-settings [name=edition]") === "cloud", "an Atlassian import reads a Cloud site unless another edition is chosen");
+    await page.selectOption("#connector-settings [name=edition]", "datacenter");
+    check(await page.isHidden("#connector-settings [name=projects]"), "a Data Center site's projects are not read");
+    await page.waitForSelector("#connector-edition-help:has-text('OT_CONNECTOR_<ID>_TOKEN')");
+    await page.selectOption("#connector-settings [name=edition]", "cloud");
     check(await page.$("#connector-settings [name=space]") === null, "the import names its rooms itself");
     await page.fill("#connector-settings [name=id]", "acme");
     await page.fill("#connector-settings [name=name]", "Acme");

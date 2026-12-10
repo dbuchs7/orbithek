@@ -42,6 +42,18 @@ func ReadCloud(ctx context.Context, site, email, token string, client *http.Clie
 	return snap, problems, nil
 }
 
+// ReadDataCenter reads spaces of one Confluence Data Center or Server site
+// into a snapshot with a personal access token (ADR-0023): the same
+// snapshot ReadCloud makes, so the import command and the connector of
+// ADR-0128 write it alike. Jira Data Center is not read: naming projects is
+// an error, not a silent omission.
+func ReadDataCenter(ctx context.Context, site, token string, client *http.Client, spaces, projects []string) (Snapshot, []Problem, error) {
+	if len(projects) > 0 {
+		return Snapshot{}, nil, fmt.Errorf("%s: projects are not read from a Data Center site, only Confluence spaces; name no projects", dcLabel)
+	}
+	return ConfluenceDataCenter{Site: site, Token: token, Client: client}.Read(ctx, spaces)
+}
+
 // Roles are the roles a grant names, by their names.
 var Roles = map[string]item.Role{"viewer": item.Viewer, "editor": item.Editor, "space-admin": item.SpaceAdmin}
 

@@ -248,3 +248,128 @@ func TestManyProblemsAreCounted(t *testing.T) {
 		t.Fatalf("%d problems, the last %q: %v", len(res.Problems), res.Problems[len(res.Problems)-1], err)
 	}
 }
+
+// dataCenterSite answers the requests of the Confluence Data Center reader
+// below the context path /wiki, with a personal access token: one space
+// with two pages, the second readable only by jdoe and a group, and a file
+// on the first, whose download link is relative to the site's base.
+func dataCenterSite(t *testing.T) *httptest.Server {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer pat" {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		answer := func(v any) { _ = json.NewEncoder(w).Encode(v) }
+		user := map[string]any{"type": "known", "username": "jdoe", "userKey": "k1", "displayName": "Jane Doe"}
+		page := func(id, title string, ancestors ...string) map[string]any {
+			var anc []any
+			for _, a := range ancestors {
+				anc = append(anc, map[string]any{"id": a, "type": "page"})
+			}
+			return map[string]any{"id": id, "type": "page", "title": title, "ancestors": anc,
+				"version": map[string]any{"number": 1, "by": user, "when": "2026-10-01T12:00:00.000Z"},
+				"body":    map[string]any{"storage": map[string]any{"value": "<p>" + title + "</p>"}}}
+		}
+		none := map[string]any{"results": []any{}, "_links": map[string]any{}}
+		switch p := r.URL.Path; {
+		case p == "/wiki/rest/api/space/DOCS":
+			answer(map[string]any{"key": "DOCS", "name": "Documentation"})
+		case p == "/wiki/rest/api/content" && r.URL.Query().Get("start") == "0":
+			answer(map[string]any{"results": []any{page("11", "Start")}, "_links": map[string]any{"next": "/rest/api/content?spaceKey=DOCS&type=page&start=1&limit=1"}})
+		case p == "/wiki/rest/api/content":
+			answer(map[string]any{"results": []any{page("12", "Private", "11")}, "_links": map[string]any{}})
+		case p == "/wiki/rest/api/content/12/restriction/byOperation/read":
+			answer(map[string]any{"restrictions": map[string]any{"user": map[string]any{"results": []any{user}},
+				"group": map[string]any{"results": []any{map[string]any{"name": "writers"}}}}})
+		case strings.HasSuffix(p, "/restriction/byOperation/read") || strings.HasSuffix(p, "/restriction/byOperation/update"):
+			answer(map[string]any{"restrictions": map[string]any{"user": none, "group": none}})
+		case p == "/wiki/rest/api/content/11/child/attachment":
+			answer(map[string]any{"results": []any{map[string]any{"id": "att9", "title": "plan.txt", "extensions": map[string]any{"fileSize": 5},
+				"_links": map[string]any{"download": "/download/attachments/11/plan.txt?version=1"}}}})
+		case p == "/wiki/download/attachments/11/plan.txt":
+			_, _ = w.Write([]byte("plan\n"))
+		case strings.HasPrefix(p, "/wiki/rest/api/content/"):
+			answer(none)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// A connector to a Data Center site is checked when it is saved and reads
+// the site with its token alone (ADR-0128): one connector per space.
+func TestADataCenterSpaceIsImportedByAConnector(t *testing.T) {
+	f := setup(t)
+	anna, err := f.db.Accounts.CreateUser("Anna", "a long enough password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := dataCenterSite(t)
+	c := site.ConnectorTemplates()[2]
+	c.ID, c.Name, c.Enabled = "docs", "Docs", true
+	c.Atlassian.Edition, c.Atlassian.Site, c.Atlassian.Spaces = "datacenter", srv.URL+"/wiki", []string{"DOCS"}
+	c.Atlassian.Users = map[string]string{"jdoe": "anna"}
+	c.Atlassian.Groups = map[string]string{"writers": "@writers"}
+	c.Atlassian.Grants = []string{"@writers=editor"}
+	bad := c
+	bad.Atlassian = &site.Atlassian{Edition: "datacenter", Site: srv.URL + "/wiki", Spaces: []string{"DOCS"}, Projects: []string{"PLAT"}}
+	if _, err := f.db.Site.SetConnector("admin", bad); !errors.Is(err, site.ErrInvalid) {
+		t.Fatalf("projects of a Data Center site: %v", err)
+	}
+	if err := CheckAccounts(f.db.Accounts, c); err != nil {
+		t.Fatal(err)
+	}
+	if c, err = f.db.Site.SetConnector("admin", c); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	f.r.getenv = allowPrivate(func(string) string { return "" })
+	if _, err := f.r.Run(ctx, "docs", true, "admin"); !errors.Is(err, ErrNoCredential) || !strings.Contains(err.Error(), "OT_CONNECTOR_DOCS_TOKEN") || strings.Contains(err.Error(), "EMAIL") {
+		t.Errorf("no credential: %v", err)
+	}
+	if st := f.r.Status("docs"); st.EmailVar != "" || st.CredentialVar != "OT_CONNECTOR_DOCS_TOKEN" || st.Credential {
+		t.Errorf("status %+v", st)
+	}
+	f.r.getenv = allowPrivate(func(k string) string { return map[string]string{TokenVar("docs"): "pat"}[k] })
+	if st := f.r.Status("docs"); !st.Credential {
+		t.Errorf("status %+v", st)
+	}
+	dry, err := f.r.Run(ctx, "docs", true, "admin")
+	if err != nil || dry.Datasets != 2 || dry.New != 2 {
+		t.Fatalf("dry run %+v %v", dry, err)
+	}
+	res, err := f.r.Run(ctx, "docs", false, "admin")
+	if err != nil || res.New != 2 {
+		t.Fatalf("run %+v %v", res, err)
+	}
+	var pages []item.Item
+	f.db.Read(func(s *item.Store) {
+		pages = s.Find(item.Query{Space: "DOCS"})
+		if s.GrantedRole("DOCS", "@writers") != item.Editor {
+			t.Error("the role is not granted")
+		}
+	})
+	if len(pages) != 2 {
+		t.Fatalf("pages %+v", pages)
+	}
+	for _, it := range pages {
+		if it.Managed != "sync:docs" || it.Origin.System != "confluence" {
+			t.Errorf("%s is managed by %q, from %q", it.Key, it.Managed, it.Origin.System)
+		}
+		if want := []string{string(anna.ID), "@writers"}; it.Title == "Private" && !slices.Equal(it.Restriction.Read, want) {
+			t.Errorf("the restriction names %v, want %v", it.Restriction.Read, want)
+		}
+		if it.Title == "Start" && (len(it.Attachments) != 1 || it.Attachments[0].Name != "plan.txt") {
+			t.Errorf("the file below the context path: %+v", it.Attachments)
+		}
+	}
+	again, err := f.r.Run(ctx, "docs", false, "admin")
+	if err != nil || again.Unchanged != 2 || again.New+again.Changed != 0 {
+		t.Errorf("a second run %+v %v", again, err)
+	}
+	if spaces, err := f.r.ReleaseAtlassian("docs", "admin"); err != nil || !slices.Equal(spaces, []string{"DOCS"}) {
+		t.Errorf("released %v %v", spaces, err)
+	}
+}

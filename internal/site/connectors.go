@@ -77,20 +77,28 @@ func (h HighlightsSource) validate() error {
 	return nil
 }
 
-// Atlassian is an Atlassian Cloud site whose spaces and projects are
-// imported and kept in step (ADR-0023, ADR-0128). The import decides
-// where they go and as what: a space each, keeping its key, pages as
-// pages, issue types as types of their own. So a connector of this kind
+// Atlassian is an Atlassian site whose spaces and projects are imported
+// and kept in step (ADR-0023, ADR-0128): a Cloud site, or with Edition
+// "datacenter" a Data Center or Server site, of which spaces only are
+// read. The import decides where they go and as what: a space each,
+// keeping its key, pages as pages, issue types as types of their own. So a connector of this kind
 // has no space, type or fields of its own.
 type Atlassian struct {
-	// Site is the site's address, e.g. https://example.atlassian.net.
+	// Site is the site's address, e.g. https://example.atlassian.net; a
+	// Data Center site's may carry its context path, e.g.
+	// https://wiki.example.com/wiki.
 	Site string `json:"site"`
+	// Edition is EditionCloud, kept as "", or EditionDataCenter: a Data
+	// Center or Server site, signed in with a personal access token alone,
+	// whose spaces are read and whose projects are not.
+	Edition string `json:"edition,omitempty"`
 	// Spaces and Projects are the keys of the site's spaces and projects
 	// to import.
 	Spaces   []string `json:"spaces"`
 	Projects []string `json:"projects"`
-	// Users maps source account IDs to local usernames; the source hides
-	// e-mail addresses by default, so it is written by hand.
+	// Users maps source account IDs, on a Data Center site usernames, to
+	// local usernames; the source hides e-mail addresses by default, so it
+	// is written by hand.
 	Users map[string]string `json:"users,omitempty"`
 	// Groups maps source groups to local groups, "@name".
 	Groups map[string]string `json:"groups,omitempty"`
@@ -462,12 +470,33 @@ var atlassianKeyRE = regexp.MustCompile(`^~?[A-Za-z0-9_-]{1,128}$`)
 // accountRE accepts an Atlassian account ID.
 var accountRE = regexp.MustCompile(`^[A-Za-z0-9:_-]{1,128}$`)
 
+// usernameRE accepts the username a Data Center site names an account by:
+// anything but spaces and control characters, as the mapping is written a
+// pair a line.
+var usernameRE = regexp.MustCompile(`^[^\s\x00-\x1f\x7f]{1,255}$`)
+
+// The editions of an Atlassian site (Atlassian.Edition).
+const (
+	EditionCloud      = "cloud"
+	EditionDataCenter = "datacenter"
+)
+
+// contextPathRE accepts the context path a Data Center site is served
+// below, e.g. /wiki.
+var contextPathRE = regexp.MustCompile(`^(/[A-Za-z0-9._~-]{1,64}){1,8}$`)
+
 // localGroupRE accepts a local group, "@name".
 var localGroupRE = regexp.MustCompile(`^@[^\s@]{1,64}$`)
 
 func (a Atlassian) validate() error {
-	if !siteURL(a.Site) {
+	dc := a.Edition == EditionDataCenter
+	switch {
+	case a.Edition != "" && !dc:
+		return fmt.Errorf("%w: the edition is %q or %q, not %q", ErrInvalid, EditionCloud, EditionDataCenter, a.Edition)
+	case !siteURL(a.Site, dc):
 		return fmt.Errorf("%w: %q is not a site address: https, or http to this machine only, as the API token travels with every request", ErrInvalid, a.Site)
+	case dc && len(a.Projects) > 0:
+		return fmt.Errorf("%w: the projects of a Data Center site are not read; name its spaces only", ErrInvalid)
 	}
 	switch {
 	case len(a.Spaces)+len(a.Projects) == 0:
@@ -482,8 +511,12 @@ func (a Atlassian) validate() error {
 			return fmt.Errorf("%w: %q is not the key of a space or project", ErrInvalid, k)
 		}
 	}
+	account := accountRE
+	if dc {
+		account = usernameRE
+	}
 	for src, name := range a.Users {
-		if !accountRE.MatchString(src) || strings.ContainsAny(name, " \t\n") || name == "" || len(name) > 64 {
+		if !account.MatchString(src) || strings.ContainsAny(name, " \t\n") || name == "" || len(name) > 64 {
 			return fmt.Errorf("%w: %q for %q is not an account ID and a username", ErrInvalid, name, src)
 		}
 	}
@@ -503,10 +536,14 @@ func (a Atlassian) validate() error {
 
 // siteURL reports whether u is an address the API token may travel to:
 // https, or plain http to the local machine only, which a test or a
-// tunnel uses.
-func siteURL(u string) bool {
+// tunnel uses. A Data Center site (contextPath) may be served below a
+// path; a Cloud site is not.
+func siteURL(u string, contextPath bool) bool {
 	p, err := url.Parse(u)
-	if err != nil || p.Host == "" || p.User != nil || len(u) > 512 || p.Path != "" && p.Path != "/" || p.RawQuery != "" {
+	if err != nil || p.Host == "" || p.User != nil || len(u) > 512 || p.RawQuery != "" || p.ForceQuery || p.Fragment != "" {
+		return false
+	}
+	if path := strings.TrimRight(p.Path, "/"); path != "" && (!contextPath || p.RawPath != "" || !contextPathRE.MatchString(path)) {
 		return false
 	}
 	switch p.Scheme {
@@ -605,6 +642,10 @@ func (c Connector) Normalize() Connector {
 	if c.Atlassian != nil {
 		a := *c.Atlassian
 		a.Site = strings.TrimRight(strings.TrimSpace(a.Site), "/")
+		// A Cloud site is kept without its edition, as before editions.
+		if a.Edition = strings.ToLower(strings.TrimSpace(a.Edition)); a.Edition == EditionCloud {
+			a.Edition = ""
+		}
 		// A personal space's key, ~ and an account ID, keeps its case.
 		a.Spaces = clean(a.Spaces, func(k string) string {
 			if strings.HasPrefix(k, "~") {

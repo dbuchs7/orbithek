@@ -8299,12 +8299,24 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
     const i = l.search(/\s+\S*$/);
     return i < 0 ? [l, ""] : [l.slice(0, i).trim(), l.slice(i).trim()];
   }));
+  // A Cloud site, or a Data Center site whose spaces alone are read, with
+  // a personal access token alone (ADR-0128).
+  const dataCenter = a?.edition === "datacenter";
+  const projectsField = a ? field(t("atlassian.projects"), h("input", { name: "projects", value: dataCenter ? "" : a.projects.join(", "), placeholder: "PLAT" })) : null;
+  if (projectsField) projectsField.hidden = dataCenter;
   const atlassianSource = () => [
+    field(t("atlassian.edition"), h("select", { name: "edition", onchange: (e) => {
+      projectsField.hidden = e.target.value === "datacenter";
+      if (projectsField.hidden) projectsField.querySelector("input").value = "";
+    } },
+      h("option", { value: "cloud", text: t("atlassian.editionCloud"), selected: !dataCenter }),
+      h("option", { value: "datacenter", text: t("atlassian.editionDataCenter"), selected: dataCenter }))),
+    h("p", { class: "muted", id: "connector-edition-help", text: t("atlassian.editionHelp") }),
     field(t("atlassian.site"), h("input", { name: "site", type: "url", required: true, value: a.site, maxlength: 512 })),
     field(t("atlassian.spaces"), h("input", { name: "spaces", value: a.spaces.join(", "), placeholder: "ENG, OPS" })),
-    field(t("atlassian.projects"), h("input", { name: "projects", value: a.projects.join(", "), placeholder: "PLAT" })),
+    projectsField,
     h("p", { class: "muted", text: t("atlassian.keysHelp") }),
-    field(t("atlassian.users"), h("textarea", { name: "users", rows: 4, placeholder: "5b10ac8d82e05b22cc7d4ef5 anna",
+    field(t("atlassian.users"), h("textarea", { name: "users", rows: 4, placeholder: dataCenter ? "j.doe anna" : "5b10ac8d82e05b22cc7d4ef5 anna",
       value: Object.entries(a.users || {}).map(([id, name]) => `${id} ${name}`).join("\n") })),
     h("p", { class: "muted", text: t("atlassian.usersHelp") }),
     field(t("atlassian.groups"), h("textarea", { name: "groups", rows: 3, placeholder: "dev team @engineering",
@@ -8375,7 +8387,8 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
         field(t("catalog.baseURL"), h("input", { name: "baseURL", type: "url", required: true, value: k.baseURL })),
         field(t("catalog.portalURL"), h("input", { name: "portalURL", type: "url", required: true, value: k.portalURL }))),
       c.isNew ? "" : h("p", { class: "muted", id: "connector-credential",
-        text: a ? t(st.credential && st.email ? "atlassian.credentialSet" : "atlassian.credentialUnset", { email: st.emailVar, token: st.credentialVar })
+        text: a && dataCenter ? t(st.credential ? "atlassian.tokenSet" : "atlassian.tokenUnset", { token: st.credentialVar })
+          : a ? t(st.credential && st.email ? "atlassian.credentialSet" : "atlassian.credentialUnset", { email: st.emailVar, token: st.credentialVar })
           : st.credential ? t("connector.credentialSet", { name: st.credentialVar }) : t("connector.credentialUnset", { name: st.credentialVar }) }),
       h("div", { class: "actions-row" }, h("button", { type: "submit", class: "primary", text: t("autobackup.save") }),
         c.isNew ? h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => reopen(null) })
@@ -8399,7 +8412,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
       } else if (hl) {
         body.highlights = { url: d.get("url").trim(), language: d.get("language"), fullDays: Number(d.get("fullDays")) || 7 };
       } else if (a) {
-        body.atlassian = { site: d.get("site").trim(), spaces: list(d.get("spaces")), projects: list(d.get("projects")), users: pairs(d.get("users")),
+        body.atlassian = { edition: d.get("edition"), site: d.get("site").trim(), spaces: list(d.get("spaces")), projects: list(d.get("projects") || ""), users: pairs(d.get("users")),
           groups: pairs(d.get("groups")), grants: lines(d.get("grants")) };
       } else if (j) {
         body.json = { url: d.get("url").trim(), items: d.get("items").trim(), id: d.get("idPath").trim(), title: d.get("titlePath").trim(), link: d.get("link").trim(),

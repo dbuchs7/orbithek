@@ -100,7 +100,8 @@ func TokenVar(id string) string { return envVar(id, "TOKEN") }
 
 // EmailVar is the environment variable that holds the e-mail address of
 // the account a connector of the kind atlassian signs in with, which goes
-// with its API token (ADR-0128).
+// with its API token (ADR-0128); a Data Center site needs none, its
+// personal access token being in TokenVar.
 func EmailVar(id string) string { return envVar(id, "EMAIL") }
 
 func envVar(id, what string) string {
@@ -370,7 +371,8 @@ type Status struct {
 func (r *Runner) Status(id string) Status {
 	c, _ := r.db.Site.Connector(id)
 	s := Status{CredentialVar: TokenVar(id), Credential: r.getenv(TokenVar(id)) != ""}
-	if c.Kind == site.KindAtlassian {
+	// A Data Center site signs in with its token alone (ADR-0128).
+	if c.Kind == site.KindAtlassian && (c.Atlassian == nil || c.Atlassian.Edition != site.EditionDataCenter) {
 		s.EmailVar, s.Email = EmailVar(id), r.getenv(EmailVar(id)) != ""
 	}
 	r.mu.Lock()
