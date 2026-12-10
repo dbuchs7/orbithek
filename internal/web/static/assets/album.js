@@ -51,7 +51,7 @@ const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
 // VIEWS are the album's ways of showing pictures (ADR-0177).
 const VIEWS = ["folders", "timeline", "favourites", "memories", "map", "towns", "people", "duplicates", "hidden"];
 // The symbols of the views and of the tree of folders in the column beside
-// the pictures (ADR-draft-album-sidebar), each one path drawn as a line.
+// the pictures (ADR-0301), each one path drawn as a line.
 const ICONS = {
   folders: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4",
   timeline: "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 7v5l3 2",
@@ -170,7 +170,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   // manage changes the open folder or collection itself and adds lists
   // the ways pictures are added to it; both are menus beside the trail,
   // and the forms they open stand in tools below it
-  // (ADR-draft-album-sidebar). While a picture is chosen for a text there
+  // (ADR-0301). While a picture is chosen for a text there
   // is neither.
   const manage = h("div", { class: "album-manage album-menu-items" });
   const adds = h("div", { class: "album-adds album-menu-items" });
@@ -386,7 +386,7 @@ export function albumBrowser({ pick, pickText } = {}) {
     if (closing) list.addEventListener("click", (e) => { if (e.target.closest("button")) d.open = false; });
     return d;
   };
-  // The menus beside the trail (ADR-draft-album-sidebar): what adds
+  // The menus beside the trail (ADR-0301): what adds
   // pictures where one is, and what changes the open folder or collection.
   const addMenu = menu("album-add", h("summary", { class: "button secondary", id: "album-add", text: t("album.add"), title: t("album.addTitle") }), adds, true);
   const folderMenu = menu("album-folder-menu", h("summary", { class: "button secondary album-dots", id: "album-folder-menu", "aria-label": t("album.folderMenu"), title: t("album.folderMenu") }), manage, true);
@@ -414,7 +414,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   };
 
   // moreMenu is the one menu of a card, beside its name
-  // (ADR-draft-album-sidebar): what every reader does with the picture —
+  // (ADR-0301): what every reader does with the picture —
   // open its original on a file share (ADR-0197), copy it, export it or
   // download a video (ADR-0173, ADR-0189), hide it — and below that what
   // one who may edit it does: rename it, clean up its older versions
@@ -1656,7 +1656,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   };
 
   // The tree of folders in the column beside the pictures
-  // (ADR-draft-album-sidebar): the rooms, below each its folders and
+  // (ADR-0301): the rooms, below each its folders and
   // collections, a folder opened to show what lies right below it. It is
   // read as far as it is opened, one request for a folder's content, as
   // the folders shown as tiles are; a search for a folder reads the rest,
@@ -1790,7 +1790,7 @@ export function albumBrowser({ pick, pickText } = {}) {
     memories: t("photos.viewMemories"), map: t("photos.viewMap"), people: t("faces.viewPeople"), duplicates: t("duplicates.view"),
     hidden: t("photos.viewHidden"), towns: t("photos.viewTowns") };
   // They stand in the column beside the pictures; the first, the folders,
-  // leads to their top (ADR-draft-album-sidebar).
+  // leads to their top (ADR-0301).
   const viewBar = h("div", { class: "album-views", role: "group", "aria-label": t("photos.views") },
     VIEWS.map((v) => h("button", { type: "button", class: "album-view", "data-view": v, id: "album-view-" + v, onclick: () => {
       view = v;
@@ -1908,7 +1908,7 @@ export function albumBrowser({ pick, pickText } = {}) {
         try { await zipPictures(list); say(t("photos.zipped", { n: list.length }), "notice"); } catch (err) { fail(err); }
       } }),
       // What is done less often stands in one menu
-      // (ADR-draft-album-sidebar).
+      // (ADR-0301).
       menu("album-bulk-more", h("summary", { class: "button secondary", id: "album-bulk-more", text: t("album.bulkMore") }), [
         // Hidden from one's own timeline, memories, map and people, or shown
         // there again (ADR-0292).
@@ -2253,7 +2253,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   const shows = [dropZone, grid, peopleBox, townsBox, hiddenBox, timeline, mapBox, more, files];
   // While a picture is chosen for a text the album is one column: the
   // filters, the trail, the folders and the pictures.
-  // Otherwise (ADR-draft-album-sidebar) a column beside the pictures holds
+  // Otherwise (ADR-0301) a column beside the pictures holds
   // the views and the tree of folders, and above the pictures stand, in
   // one row, where one is with the number of pictures and, at its end,
   // what is done there: present, add, choose several, and the menu of the

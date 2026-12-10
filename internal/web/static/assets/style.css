@@ -1262,7 +1262,7 @@ dialog.retention-dialog .drawing-bar button { margin-left: auto; }
 .album-folder-icon { flex: none; position: relative; width: 26px; height: 18px; margin-top: 4px; background: var(--accent); border-radius: 2px 3px 3px 3px; opacity: .8; }
 .album-folder-icon::before { content: ""; position: absolute; top: -4px; left: 0; width: 11px; height: 5px; background: inherit; border-radius: 2px 2px 0 0; }
 /* The album beside its column of views and folders, the row of what is
-   done where one is, and the menus (ADR-draft-album-sidebar). */
+   done where one is, and the menus (ADR-0301). */
 .album-split { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 24px; align-items: start; }
 .album-side { position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100dvh - var(--topbar-h) - 32px); overflow: auto; padding: 12px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 .album-side-head { margin: 14px 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -3256,7 +3256,7 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
   .tree-row a { padding-top: 10px; padding-bottom: 10px; }
   .tree-toggle { width: 36px; height: 44px; line-height: 44px; font-size: 14px; }
   /* The album's column: a view, a folder of the tree and its toggle
-     (ADR-draft-album-sidebar). */
+     (ADR-0301). */
   .album-view, .album-tree-row { min-height: 44px; }
   .album-tree-toggle { width: 36px; min-height: 44px; line-height: 44px; font-size: 14px; }
   .album-export-button { padding-top: 12px; padding-bottom: 12px; }

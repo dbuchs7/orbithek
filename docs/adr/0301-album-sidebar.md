@@ -1,4 +1,4 @@
-# ADR-DRAFT: The album shows its views and a tree of folders in a column, and what is done in one place each
+# ADR-0301: The album shows its views and a tree of folders in a column, and what is done in one place each
 
 - **Status:** Proposed
 - **Implementation:** Partial

@@ -368,7 +368,7 @@ export const withTag = (url, tag) => (tag ? `${url}${url.includes("?") ? "&" : "
 // share, which is shown as its share holds it.
 export const turnable = (p) => Boolean(p?.editable) && !isVideo(p) && !onShare(p) && ALBUM_TYPES.includes(p?.attachment?.type);
 
-// treeRows are the rows of the album's tree of folders (ADR-draft-album-sidebar), from
+// treeRows are the rows of the album's tree of folders (ADR-0301), from
 // top to bottom: every room that holds a folder or collection at its top,
 // in the order of rooms, and below an open room its folders and then its
 // collections, each open folder followed by what lies right below it.

@@ -2,7 +2,7 @@
 // (photoparts.js, zipread.js, ADR-0177): the map's projection, tiles,
 // clusters and zoom, the timeline's groups, choosing a range, what a
 // picture dragged onto a folder takes with it, where a folder may be moved
-// (ADR-0200), the rows of the tree of folders (ADR-draft-album-sidebar), where pictures dropped
+// (ADR-0200), the rows of the tree of folders (ADR-0301), where pictures dropped
 // among others go in the order of slides (ADR-0195), which files the album takes, the times set by hand (ADR-0198), pictures turned by hand (ADR-0231), and reading ZIP archives exported from photo apps.
 // They run in Node.js without a browser and without dependencies:
 //
@@ -347,7 +347,7 @@ test("only pictures and drawings one may edit are turned", () => {
   assert.equal(turnable(null), false);
 });
 
-test("the tree of folders lists rooms, their open folders and their collections (ADR-draft-album-sidebar)", () => {
+test("the tree of folders lists rooms, their open folders and their collections (ADR-0301)", () => {
   const rooms = [{ key: "FAM", name: "Family" }, { key: "CO", name: "Company" }, { key: "EMPTY", name: "Empty" }];
   const f = (id, name, space, parent = "") => ({ id, name, space, parent });
   const kids = new Map([

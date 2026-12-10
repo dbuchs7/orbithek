@@ -44,7 +44,7 @@ function check(cond, msg) {
 }
 
 // openMenus opens the menus of the album a control stands in
-// (ADR-draft-album-sidebar): the menu beside the trail, of a card or of
+// (ADR-0301): the menu beside the trail, of a card or of
 // the chosen pictures. menuClick then clicks the control.
 async function openMenus(pg, selector) {
   await pg.locator(selector).first().evaluate((el) => {
@@ -2224,7 +2224,7 @@ function webSource() {
     // (ADR-0189); the text file does not.
     check(await page.locator("#album .album-card").count() === 3, "the album shows the image, the drawing and the video, not the text file");
     // A card keeps what is done with its picture in one menu beside its
-    // name, and no row of buttons at its foot (ADR-draft-album-sidebar).
+    // name, and no row of buttons at its foot (ADR-0301).
     check(await page.locator("#album .album-grid > .album-card > .album-actions").count() === 0, "a card has no row of buttons at its foot");
     check(await page.locator("#album .album-grid > .album-card .album-more .album-copy").count() === 3, "every card offers Copy in its menu");
     await page.selectOption("#album select[aria-label=Kind]", "drawing");
@@ -2806,7 +2806,7 @@ function webSource() {
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.waitForSelector("#album .album-folder:has-text('Edits')");
 
-    step("album column: the views and a tree of folders stand beside the pictures; a folder is found by name and opened from any view, and what is done there stands in menus (ADR-draft-album-sidebar)");
+    step("album column: the views and a tree of folders stand beside the pictures; a folder is found by name and opened from any view, and what is done there stands in menus (ADR-0301)");
     {
       const edits = "#album-tree .album-tree-row[data-tree-folder]:has(.album-tree-name:text-is('Edits'))";
       await page.waitForSelector(edits);
