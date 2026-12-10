@@ -32,6 +32,9 @@ func conversationRoutes(h itemHandlers) []Route {
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}", Summary: "Delete one's own message: it stays in its place without text", Handler: http.HandlerFunc(h.deleteMessage)},
 		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Give one's reaction to a message, one of the reactions /api/conversations/reactions lists", Handler: http.HandlerFunc(h.react(true)), Response: messageAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Take back one's reaction to a message", Handler: http.HandlerFunc(h.react(false)), Response: messageAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations read up to its newest message (ADR-draft-conversations-read-and-unread)", Handler: http.HandlerFunc(h.markConversation(false)), Response: conversationReadAnswer{}},
+		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations unread from the newest message someone else wrote (ADR-draft-conversations-read-and-unread)", Handler: http.HandlerFunc(h.markConversation(true)), Response: conversationReadAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/conversations/unread", Summary: "How many of one's conversations hold messages one has not read, and how many such messages (ADR-draft-conversations-read-and-unread)", Handler: http.HandlerFunc(h.unreadConversations), Response: unreadConversationsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/people", Summary: "Accounts one may write to, whose username contains q, prefixes first: anyone signed in, so a conversation can be opened without a role in any room; suspended accounts and one's own are left out", Handler: http.HandlerFunc(a.conversationPeople), Response: searchUsersAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/reactions", Summary: "The reactions a message can be given", Handler: http.HandlerFunc(h.listReactions), Response: reactionsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/live", Summary: "A stream of server-sent events: event changed with the ID of one's conversation whenever a message in it is written, changed, deleted or reacted to; no content", Handler: http.HandlerFunc(h.conversationStream)},
@@ -56,6 +59,20 @@ type (
 		Days         []string                 `json:"days"`
 		Held         bool                     `json:"held,omitempty"`
 		HoldReason   string                   `json:"holdReason,omitempty"`
+		// Unread counts the messages by others one has not read
+		// (ADR-draft-conversations-read-and-unread).
+		Unread int `json:"unread"`
+	}
+	// conversationReadAnswer is where one stands in a conversation after
+	// marking it read or unread (ADR-draft-conversations-read-and-unread).
+	conversationReadAnswer struct {
+		Unread int `json:"unread"`
+	}
+	// unreadConversationsAnswer counts one's conversations with unread
+	// messages and those messages (ADR-draft-conversations-read-and-unread).
+	unreadConversationsAnswer struct {
+		Conversations int `json:"conversations"`
+		Messages      int `json:"messages"`
 	}
 	// conversationPersonJSON is one person of a conversation; username is empty
 	// when the account is gone.
@@ -135,7 +152,7 @@ func (h itemHandlers) toConversationJSON(c item.Conversation) conversationJSON {
 		ids[i] = auth.UserID(p)
 	}
 	names := h.d.DB.Accounts.Usernames(ids)
-	out := conversationJSON{ID: c.ID, Created: c.Created, Participants: make([]conversationPersonJSON, len(ids)), Days: make([]string, len(c.Days)), Held: c.Held, HoldReason: c.HoldReason}
+	out := conversationJSON{ID: c.ID, Created: c.Created, Participants: make([]conversationPersonJSON, len(ids)), Days: make([]string, len(c.Days)), Held: c.Held, HoldReason: c.HoldReason, Unread: c.Unread}
 	for i, id := range ids {
 		out.Participants[i] = conversationPersonJSON{ID: id, Username: names[id]}
 	}
@@ -167,10 +184,75 @@ func toMessagesJSON(ms []item.Message) []messageJSON {
 func (h itemHandlers) listConversations(w http.ResponseWriter, r *http.Request) {
 	h.readStore(w, r, func(x *item.Session, _ *item.Store) (any, error) {
 		out := conversationsAnswer{Conversations: []conversationJSON{}}
-		for _, c := range x.Conversations() {
+		for _, c := range h.reader(r, x).Conversations() {
 			out.Conversations = append(out.Conversations, h.toConversationJSON(c))
 		}
 		return out, nil
+	})
+}
+
+// readMarks are the marks up to which the caller has read their
+// conversations, kept in the accounts (ADR-draft-conversations-read-and-unread).
+func (h itemHandlers) readMarks(r *http.Request) map[item.ID]int {
+	return readMarksOf(h.d.DB.Accounts, auth.UserID(who(r)))
+}
+
+// readMarksOf are the marks up to which a user has read their
+// conversations.
+func readMarksOf(a *auth.Accounts, user auth.UserID) map[item.ID]int {
+	marks := a.ConversationsRead(user)
+	out := make(map[item.ID]int, len(marks))
+	for c, seq := range marks {
+		out[item.ID(c)] = seq
+	}
+	return out
+}
+
+// reader is the caller's session with their read marks.
+func (h itemHandlers) reader(r *http.Request, x *item.Session) *item.Session {
+	return x.ReadConversations(h.readMarks(r))
+}
+
+// markConversation marks one of the caller's conversations read, or with
+// unread, unread from the newest message someone else wrote. The mark is
+// the caller's own and kept in the accounts, so the item store only
+// reads.
+func (h itemHandlers) markConversation(unread bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := item.ID(r.PathValue("id"))
+		var mark int
+		var changed bool
+		var err error
+		h.d.DB.Read(func(s *item.Store) { mark, changed, err = s.As(who(r)).ConversationReadMark(id, unread) })
+		if err != nil {
+			h.fail(w, err)
+			return
+		}
+		if changed {
+			if err := h.d.DB.Accounts.SetConversationRead(auth.UserID(who(r)), string(id), mark); err != nil {
+				if errors.Is(err, auth.ErrInvalid) {
+					writeError(w, http.StatusBadRequest, err.Error())
+					return
+				}
+				h.log.Warn("conversation read mark not kept", "err", err)
+				writeError(w, http.StatusInternalServerError, "the mark was not kept")
+				return
+			}
+		}
+		h.read(w, r, func(x *item.Session) (any, error) {
+			c, err := h.reader(r, x).Conversation(id)
+			if err != nil {
+				return nil, err
+			}
+			return conversationReadAnswer{Unread: c.Unread}, nil
+		})
+	}
+}
+
+func (h itemHandlers) unreadConversations(w http.ResponseWriter, r *http.Request) {
+	h.read(w, r, func(x *item.Session) (any, error) {
+		n, m := h.reader(r, x).UnreadConversations()
+		return unreadConversationsAnswer{Conversations: n, Messages: m}, nil
 	})
 }
 
@@ -200,7 +282,7 @@ func (h itemHandlers) openConversation(w http.ResponseWriter, r *http.Request) {
 
 func (h itemHandlers) getConversation(w http.ResponseWriter, r *http.Request) {
 	h.readStore(w, r, func(x *item.Session, _ *item.Store) (any, error) {
-		c, err := x.Conversation(item.ID(r.PathValue("id")))
+		c, err := h.reader(r, x).Conversation(item.ID(r.PathValue("id")))
 		if err != nil {
 			return nil, err
 		}

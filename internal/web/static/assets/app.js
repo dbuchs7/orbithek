@@ -58,6 +58,7 @@ import { typeEditor, roomTypesCard } from "./typeeditor.js";
 import { usableIn, valueText } from "./typeparts.js";
 import { dailyView, installDailyKeys } from "./daily.js";
 import { conversationsView } from "./conversations.js";
+import { countText, notificationConversation } from "./conversationparts.js";
 import { conversationRetentionCard, inspectionView } from "./conversationadmin.js";
 import { installPalette, rememberItem } from "./palette.js";
 import { besidePane, installBeside, openBeside } from "./beside.js";
@@ -317,6 +318,13 @@ const spaceDecision = (n) => n.kind === "SpaceRequestApproved" || n.kind === "Sp
 // notificationRow is one notification: who did what, a link to what it is
 // about, and when.
 function notificationRow(n) {
+  // A message leads to its conversation, named by its people (ADR-draft-conversations-read-and-unread).
+  const talk = notificationConversation(n, { gone: t("conv.gone") });
+  if (talk) {
+    return h("li", { class: ["conv-note", n.unread ? "unread" : ""].join(" ").trim() },
+      h("span", { text: `${person(n.actor)} ${n.mentioned ? t("notif.messageMentioned") : t("notif.message")} ` }),
+      link(talk.href, t("notif.conversationWith", { names: talk.name || t("conv.alone") })), h("span", { class: "muted", text: " · " + when(n.at) }));
+  }
   const governance = n.actor === "governance";
   const who = spaceDecision(n) ? t("notif.administration") : governance ? t("gov.title") : person(n.actor);
   // A new request for a room is decided in the administration
@@ -1318,7 +1326,9 @@ function renderModules(section) {
   updateHistoryNav();
   mount(document.getElementById("drawer-apps"), ...modules.filter((m) => (!m.admin || me?.admin) && (!m.inspection || me?.inspection)).map((m) =>
     h("a", { href: m.href, "data-module": m.id, class: m.match.includes(section) ? "active" : "", "aria-current": m.match.includes(section) ? "page" : "false" },
-      lineIcon(m.icon), h("span", { text: t(m.name) }))));
+      lineIcon(m.icon), h("span", { text: t(m.name) }),
+      // Conversations with unread messages (ADR-draft-conversations-read-and-unread).
+      m.id === "conversations" ? drawTalkBadge(h("span", { class: "count module-count", "data-conv-unread": "" })) : null)));
   // "New" is offered to whoever may create somewhere, as in the header.
   const making = document.querySelector("#drawer-apps [data-module=new]");
   if (me && making) createsSomewhere().then((can) => { making.hidden = !can; });
@@ -1569,20 +1579,8 @@ function renderNav() {
   const count = h("span", { class: "count", hidden: true });
   const bell = h("a", { href: "#/notifications", id: "nav-notifications", class: "bell", title: t("nav.notifications"), "aria-label": t("nav.notifications") },
     bellIcon(), count);
-  get("/api/notifications?limit=1").then((n) => {
-    const shown = n.unread >= 100 ? "99+" : String(n.unread);
-    count.textContent = shown;
-    count.hidden = !n.unread;
-    // Open governance findings one is responsible for show as a dot until
-    // they are resolved (ADR-0057); the number counts unread changes.
-    const open = n.findings ? n.findings.sensitive + n.findings.stale + n.findings.implausible + (n.findings.personal || 0) + (n.findings.reviews || 0) : 0;
-    bell.classList.toggle("findings", open > 0);
-    const name = (n.unread ? t("nav.notificationsUnread", { n: shown }) : t("nav.notifications"))
-      + (open ? " · " + t("nav.findingsOpen", { n: open }) : "");
-    bell.title = name;
-    bell.setAttribute("aria-label", name);
-    bell.classList.toggle("unread", n.unread > 0);
-  }).catch(() => {});
+  refreshBell(bell);
+  listenToConversations();
   // The spaces are reached through the logo and the module switcher; the
   // page tree navigates within a space (ADR-0041).
   creating = null;
@@ -1600,6 +1598,76 @@ function renderNav() {
     input.focus();
     input.setSelectionRange(keep.at, keep.at);
   }
+}
+
+// refreshBell counts the unread notifications into the bell in the header,
+// the one given or the one drawn (ADR-0046). A message read in its
+// conversation is not counted (ADR-draft-conversations-read-and-unread).
+function refreshBell(bell = document.getElementById("nav-notifications")) {
+  if (!bell || !me) return;
+  const count = bell.querySelector(".count");
+  get("/api/notifications?limit=1").then((n) => {
+    const shown = countText(n.unread);
+    count.textContent = shown;
+    count.hidden = !n.unread;
+    // Open governance findings one is responsible for show as a dot until
+    // they are resolved (ADR-0057); the number counts unread changes.
+    const open = n.findings ? n.findings.sensitive + n.findings.stale + n.findings.implausible + (n.findings.personal || 0) + (n.findings.reviews || 0) : 0;
+    bell.classList.toggle("findings", open > 0);
+    const name = (n.unread ? t("nav.notificationsUnread", { n: shown }) : t("nav.notifications"))
+      + (open ? " · " + t("nav.findingsOpen", { n: open }) : "");
+    bell.title = name;
+    bell.setAttribute("aria-label", name);
+    bell.classList.toggle("unread", n.unread > 0);
+  }).catch(() => {});
+  refreshConversationBadges();
+}
+
+// refreshConversationBadges shows how many conversations hold messages
+// one has not read on the module Conversations behind the nine dots and
+// on its tile on the start page (ADR-draft-conversations-read-and-unread).
+let unreadTalkCount = 0;
+function refreshConversationBadges() {
+  if (!me) return;
+  get("/api/conversations/unread").then((u) => {
+    unreadTalkCount = u.conversations;
+    for (const el of document.querySelectorAll("[data-conv-unread]")) drawTalkBadge(el);
+  }).catch(() => {});
+}
+
+// drawTalkBadge writes the last count of conversations with unread
+// messages into a badge.
+function drawTalkBadge(el) {
+  el.textContent = countText(unreadTalkCount);
+  el.hidden = !unreadTalkCount;
+  el.title = t("conv.unreadConversations", { n: unreadTalkCount });
+  return el;
+}
+
+// listenToConversations keeps one stream of server-sent events per page
+// open while someone is signed in: whenever one of their conversations
+// changes, the bell and the badges count again and the window event
+// "orbithek:conversation" tells the view of conversations which one
+// (ADR-0302, ADR-draft-conversations-read-and-unread). The stream names a conversation, never what was
+// written; the browser reconnects it by itself.
+let conversationStream = null;
+let conversationCount = 0;
+function listenToConversations() {
+  if (!me) {
+    conversationStream?.close();
+    conversationStream = null;
+    return;
+  }
+  if (conversationStream || typeof EventSource === "undefined") return;
+  conversationStream = new EventSource("/api/conversations/live");
+  conversationStream.addEventListener("changed", (ev) => {
+    let id = "";
+    try { id = JSON.parse(ev.data).conversation; } catch { return; }
+    window.dispatchEvent(new CustomEvent("orbithek:conversation", { detail: { conversation: id } }));
+    // A burst of changes counts once.
+    clearTimeout(conversationCount);
+    conversationCount = setTimeout(() => refreshBell(), 400);
+  });
 }
 
 // createsSomewhere says whether the person signed in may create in some
@@ -1851,7 +1919,7 @@ function accountMenu() {
     me.admin ? item("#/admin", me.spaceRequests ? t("nav.adminWaiting", { list: waitingLabel() }) : me.requests ? t("nav.adminRequests", { n: me.requests }) : t("nav.admin")) : null,
     h("hr"),
     h("button", { type: "button", role: "menuitem", tabindex: "-1", class: "link", id: "logout", text: t("nav.logout"),
-      onclick: () => action(async () => { await post("/api/logout"); me = null; location.hash = "#/"; }) }));
+      onclick: () => action(async () => { await post("/api/logout"); me = null; listenToConversations(); location.hash = "#/"; }) }));
   popupMenu(button, menu);
   return h("div", { class: "account" }, button, menu);
 }
@@ -2111,7 +2179,7 @@ async function draw() {
       case "calendar": return await calendarScreen(params);
       case "view": return await viewRoute(params);
       case "journal": return await dailyScreen(arg, params);
-      case "conversations": return await conversationsView(screen(), arg || "", params, { me: me.user.id, onLeave });
+      case "conversations": return await conversationsView(screen(), arg || "", params, { me: me.user.id, onLeave, changed: () => refreshBell() });
       case "inspection": return await inspectionView(screen(), { inspection: Boolean(me.inspection) });
       case "spaces": return await spacesView();
       case "space": return await spaceView(arg);
@@ -2651,6 +2719,13 @@ function roleText(role) {
 // mayEdit says whether a role lets one create and change pages.
 const mayEdit = (role) => role === "editor" || role === "space-admin";
 
+// unreadTalks is the chip of the tile Conversations: how many messages
+// one has not read, none when there are none (ADR-draft-conversations-read-and-unread).
+function unreadTalks(conversations) {
+  const messages = conversations.reduce((sum, c) => sum + (c.unread > 0 ? c.unread : 0), 0);
+  return messages ? h("span", { class: "chip unread-chip", id: "home-conversations-unread", text: t("home.conversationsUnread", { n: messages }) }) : null;
+}
+
 async function homeView() {
   const show = screen();
   if (me.admin) await loadTypeTemplates();
@@ -2733,8 +2808,9 @@ async function homeView() {
         findings ? h("span", { class: "chip", text: t("nav.findingsOpen", { n: findings }) }) : null, "conversations"),
       // Direct messages (ADR-0302), and how many
       // conversations one has.
+      // Those with unread messages say so (ADR-draft-conversations-read-and-unread).
       quick("#/conversations", t("nav.conversations"), talks.conversations.length ? t("home.conversationsText", { n: talks.conversations.length }) : t("home.conversationsNone"),
-        t("home.tip.conversations"), "home-conversations", null, "chat"),
+        t("home.tip.conversations"), "home-conversations", unreadTalks(talks.conversations), "chat"),
       quick("#/album", t("nav.album"), t("home.albumText"), t("home.tip.album"), "home-album", null, "pictures"),
       // The whiteboards, and how many are in use now (ADR-0169).
       quick("#/whiteboards", t("nav.whiteboards"), boards.whiteboards.length ? t("home.whiteboardsLive", { n: boards.whiteboards.length }) : t("home.whiteboardsText"),

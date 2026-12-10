@@ -163,3 +163,78 @@ func TestMessagesAreEditedReactedToAndDeliveredLive(t *testing.T) {
 	case <-time.After(200 * time.Millisecond):
 	}
 }
+
+// A message waits unread in its conversation and in the bell until its
+// reader opens the conversation; the reader marks it unread again, and
+// the mark survives the request (ADR-draft-conversations-read-and-unread).
+func TestConversationsAreReadAndUnreadAndToldInTheBell(t *testing.T) {
+	w := newWorld(t)
+	opened := w.bert.expect("POST", "/api/conversations", `{"people":["`+w.ids["carla"]+`"]}`, http.StatusOK)
+	id := field(opened, "conversation", "id").(string)
+	// Nothing to mark unread yet, and marking read changes nothing.
+	w.carla.expect("DELETE", "/api/conversations/"+id+"/read", "", http.StatusBadRequest)
+	w.carla.expect("PUT", "/api/conversations/"+id+"/read", "", http.StatusOK)
+	w.bert.expect("POST", "/api/conversations/"+id+"/messages", `{"text":"Hallo Carla"}`, http.StatusCreated)
+	w.bert.expect("POST", "/api/conversations/"+id+"/messages", `{"text":"Kommst du?"}`, http.StatusCreated)
+
+	unread := w.carla.expect("GET", "/api/conversations/unread", "", http.StatusOK)
+	if unread["conversations"] != 1.0 || unread["messages"] != 2.0 {
+		t.Fatalf("carla's unread %v", unread)
+	}
+	if n := field(w.carla.expect("GET", "/api/conversations/"+id, "", http.StatusOK), "conversation", "unread"); n != 2.0 {
+		t.Errorf("the conversation has %v unread, want 2", n)
+	}
+	if list := w.carla.expect("GET", "/api/conversations", "", http.StatusOK)["conversations"].([]any); list[0].(map[string]any)["unread"] != 2.0 {
+		t.Errorf("the list says %v", list)
+	}
+	if mine := w.bert.expect("GET", "/api/conversations/unread", "", http.StatusOK); mine["messages"] != 0.0 {
+		t.Errorf("bert's own messages are unread to him: %v", mine)
+	}
+	// The bell tells both messages, leading to the conversation.
+	bell := w.carla.expect("GET", "/api/notifications", "", http.StatusOK)
+	notes := bell["notifications"].([]any)
+	if bell["unread"] != 2.0 || len(notes) != 2 {
+		t.Fatalf("carla's bell %v", bell)
+	}
+	for _, n := range notes {
+		c, _ := n.(map[string]any)["conversation"].(map[string]any)
+		if c["id"] != id || fmt.Sprint(c["people"]) != "[bert]" || n.(map[string]any)["unread"] != true {
+			t.Errorf("notification %v, want an unread message of %s with bert", n, id)
+		}
+	}
+
+	// Read: nothing unread, in the conversation or in the bell.
+	if got := w.carla.expect("PUT", "/api/conversations/"+id+"/read", "", http.StatusOK); got["unread"] != 0.0 {
+		t.Fatalf("after reading %v", got)
+	}
+	if bell := w.carla.expect("GET", "/api/notifications", "", http.StatusOK); bell["unread"] != 0.0 {
+		t.Errorf("the bell after reading %v", bell)
+	}
+	if only := w.carla.expect("GET", "/api/notifications?unread=1", "", http.StatusOK)["notifications"].([]any); len(only) != 0 {
+		t.Errorf("unread notifications after reading %v", only)
+	}
+	// Unread again: the newest message counts, in the bell too.
+	if got := w.carla.expect("DELETE", "/api/conversations/"+id+"/read", "", http.StatusOK); got["unread"] != 1.0 {
+		t.Fatalf("after marking unread %v", got)
+	}
+	if bell := w.carla.expect("GET", "/api/notifications", "", http.StatusOK); bell["unread"] != 1.0 {
+		t.Errorf("the bell after marking unread %v", bell)
+	}
+	// Nobody else marks it.
+	for _, c := range []*client{w.admin, w.vera} {
+		c.expect("PUT", "/api/conversations/"+id+"/read", "", http.StatusNotFound)
+		c.expect("DELETE", "/api/conversations/"+id+"/read", "", http.StatusNotFound)
+	}
+}
+
+// The watches that bring a conversation's messages to the bell are not
+// listed among what one watches (ADR-draft-conversations-read-and-unread).
+func TestConversationWatchesAreNotListed(t *testing.T) {
+	w := newWorld(t)
+	opened := w.bert.expect("POST", "/api/conversations", `{"people":["`+w.ids["carla"]+`"]}`, http.StatusOK)
+	id := field(opened, "conversation", "id").(string)
+	w.bert.expect("POST", "/api/conversations/"+id+"/messages", `{"text":"Hallo"}`, http.StatusCreated)
+	if watches := w.carla.expect("GET", "/api/me/watches", "", http.StatusOK)["watches"].([]any); len(watches) != 0 {
+		t.Errorf("carla's watches list the conversation: %v", watches)
+	}
+}

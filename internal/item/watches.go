@@ -99,6 +99,9 @@ type Notification struct {
 	// Mentioned reports a comment that names the principal by @username,
 	// told whether or not they watch the item.
 	Mentioned bool
+	// Conversation is the conversation of direct messages a message
+	// belongs to, for a notification of a message (ADR-draft-conversations-read-and-unread).
+	Conversation ID
 }
 
 // --- sessions ---------------------------------------------------------------
@@ -181,21 +184,45 @@ func (x *Session) NotificationsWhere(before, limit int, keep func(Notification) 
 	return out, more
 }
 
-// Unread counts the notifications after the event seen, up to limit.
+// Unread counts the notifications after the event seen, up to limit,
+// those of messages read in their conversation left out (ADR-draft-conversations-read-and-unread).
 func (x *Session) Unread(seen, limit int) int {
 	n := 0
-	x.scan(0, seen, func(Notification) bool {
-		n++
+	x.scan(0, seen, func(c Notification) bool {
+		if !x.IsSeen(c, seen) {
+			n++
+		}
 		return n < limit
 	})
 	return n
 }
 
+// IsSeen reports whether a notification counts as seen: up to the event
+// seen, the principal's mark of the notifications, or, for a message, up
+// to where they have read its conversation (ADR-draft-conversations-read-and-unread).
+func (x *Session) IsSeen(n Notification, seen int) bool {
+	if n.Seq <= seen {
+		return true
+	}
+	mark, ok := x.read[n.Conversation]
+	return n.Conversation != "" && ok && n.Seq <= mark
+}
+
 // scan walks the log backwards from before (exclusive; 0 is the end) down
 // to after (exclusive) and calls fn with each notification until it
 // returns false.
-func (x *Session) scan(before, after int, fn func(Notification) bool) {
+func (x *Session) scan(before, after int, report func(Notification) bool) {
 	watches := x.s.watches[x.who]
+	// A notification of a message names its conversation, so it leads
+	// there and is seen once the conversation is read (ADR-draft-conversations-read-and-unread).
+	fn := func(n Notification) bool {
+		if n.Item != "" {
+			if conv, _, ok := x.s.ConversationOf(n.Item); ok {
+				n.Conversation = conv
+			}
+		}
+		return report(n)
+	}
 	// Governance's restrictions are told without watching, so the walk goes
 	// back to after, not only to the oldest watch.
 	since := func(item ID, space string) (int, bool) {
@@ -219,6 +246,11 @@ func (x *Session) scan(before, after int, fn func(Notification) bool) {
 			continue
 		}
 		if e.Item == "" {
+			continue
+		}
+		// In the room of direct messages only a message is told: opening a
+		// conversation or a day is not news to its people (ADR-draft-conversations-read-and-unread).
+		if e.Kind != CommentAdded && x.s.inConversationRoom(e.Item) {
 			continue
 		}
 		if x.governanceAlert(e) {

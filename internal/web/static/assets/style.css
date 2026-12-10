@@ -1490,6 +1490,7 @@ section.hold .chip, #governance .chip { font-size: 11px; padding: 1px 8px; borde
 .module-chat { --module: #0891b2; }
 .module-page { --module: linear-gradient(135deg, #0b5cff, #7c5cff); --module-ink: #3f5cf0; background: linear-gradient(135deg, #0b5cff, #7c5cff); box-shadow: 0 2px 6px rgba(63, 92, 240, .35); }
 .home-tile .chip { align-self: flex-start; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: #fff4e5; color: #8a5300; }
+.home-tile .chip.unread-chip { background: var(--accent); color: #fff; font-weight: 600; }
 .space-tiles { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .space-key { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
 .space-tile .badge { align-self: flex-start; }
@@ -3343,7 +3344,19 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .conv-row.unread .conv-row-name { font-weight: 600; }
 .conv-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conv-row-day { grid-column: 1; font-size: 12px; }
-.conv-dot { grid-column: 2; grid-row: 1 / span 2; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+/* A conversation's unread messages, counted by the server, and the
+   button that marks it read or unread (ADR-draft-conversations-read-and-unread). */
+.conv-item { position: relative; }
+.conv-badge { grid-column: 2; grid-row: 1 / span 2; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+  background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+.conv-row.unread .conv-row-day { color: var(--text); }
+.conv-mark { display: block; margin: -4px 10px 4px auto; font-size: 12px; opacity: 0; }
+.conv-item:hover .conv-mark, .conv-mark:focus-visible { opacity: 1; }
+@media (hover: none) { .conv-mark { opacity: 1; } }
+.conv-mark-unread { font-size: 13px; white-space: nowrap; }
+/* Conversations with unread messages, behind the nine dots. */
+#drawer-apps a .module-count { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .conv-main { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; min-height: 240px; display: flex; flex-direction: column; }
 .conv-title { display: flex; align-items: center; gap: 10px; }
 .conv-title h2 { margin: 0 auto 0 0; font-size: 17px; }
@@ -3366,7 +3379,7 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
 .conv-write { display: flex; gap: 8px; align-items: flex-end; }
 @media (max-width: 800px) {
   .conv-layout { grid-template-columns: 1fr; }
-  .conv-layout.open .conv-list { display: none; }
+  .conv-layout.open .conv-side { display: none; }
   .conv-layout:not(.open) .conv-main { display: none; }
   .conv-back { display: inline; }
   .conv-actions { display: flex; }

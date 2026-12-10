@@ -155,3 +155,4 @@ Strongest form: a conversation belongs to its people, not to a room; access by a
 - relates to ADR-0035 (comments), ADR-0046 (watching and notifications)
 - relates to ADR-0078 (restrictions), ADR-0205 (the daily note, whose pattern opening follows)
 - relates to ADR-0270 (the trash's retention, whose run this follows)
+- extended by ADR-draft-conversations-read-and-unread (read and unread per person, messages in the bell)
