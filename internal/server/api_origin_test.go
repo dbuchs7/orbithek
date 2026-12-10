@@ -9,7 +9,7 @@ import (
 )
 
 // An old Confluence link names a page by its ID on its site. The routes of
-// ADR-draft-links-of-a-source-system-lead-to-its-imported-items lead it to
+// ADR-0308 lead it to
 // the imported item, as the caller reads it (D10).
 func TestAnOldLinkLeadsToTheImportedItem(t *testing.T) {
 	w := newWorld(t)

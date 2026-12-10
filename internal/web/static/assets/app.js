@@ -567,7 +567,7 @@ function labelsLine(path, item, live) {
 // originView resolves an old link of a source system, such as a Confluence
 // page ID on its site, to the item imported from it, as one reads it, and
 // replaces the address with the item's; otherwise it says the link leads to
-// nothing here (ADR-draft-links-of-a-source-system-lead-to-its-imported-items).
+// nothing here (ADR-0308).
 async function originView(params) {
   const show = screen();
   const parts = ["system", "instance", "id"].map((k) => params.get(k) || "");

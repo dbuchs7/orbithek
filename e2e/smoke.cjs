@@ -6239,7 +6239,7 @@ function webSource() {
     await page.goto(base + "/#/item/" + handbook.key);
     await page.waitForSelector("#edit");
 
-    step("connectors: an old link of the switched-off site leads to its imported page, through signing in when followed signed out (ADR-draft-links-of-a-source-system-lead-to-its-imported-items)");
+    step("connectors: an old link of the switched-off site leads to its imported page, through signing in when followed signed out (ADR-0308)");
     const oldSite = `127.0.0.1:${atlassian.address().port}`;
     await page.goto(base + `/go/confluence/${oldSite}/1`);
     await page.waitForSelector("h1.item-title:text-is('Handbook')");
