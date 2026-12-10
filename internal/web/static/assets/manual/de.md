@@ -808,6 +808,96 @@ Beides wird weder für das eigene Konto noch für die letzte Administratorin ode
 eine gesperrte Administratorin oder ein gesperrter Administrator zählt nicht.
 Frühere Einträge des Kontenjournals und Sicherungen enthalten weiterhin, was sie enthielten, bis sie ersetzt werden.
 
+## Konnektoren {#connectors}
+
+Konnektoren halten Räume mit externen Quellen aktuell. Sie werden unter **Administration → Konnektoren** von der Administration eingerichtet; jede Quelle ist ein eigener Konnektor, höchstens 20 je Installation. Das Fragezeichen neben der Überschrift eines Konnektors öffnet den Abschnitt dieses Kapitels zu seiner Art.
+
+### Einen Konnektor einrichten {#connectors-setup}
+
+1. Mit **Neuer Konnektor** und der gewünschten Art (in Klammern auf der Schaltfläche) beginnen. Die Vorlage der Art füllt die Einstellungen vor.
+2. Eine **Kennung** vergeben: Kleinbuchstaben, Ziffern, Punkte und Bindestriche, höchstens 40 Zeichen. Sie nennt die Quelle in der Herkunft jedes Eintrags und lässt sich später nicht ändern.
+3. Einen **Name** wählen, unter dem der Konnektor in der Liste erscheint.
+4. Den **Raum des Katalogs** wählen, in den der Konnektor schreibt. Ohne Raum lässt er sich weder ausführen noch automatisch abgleichen (ausser beim Atlassian-Import, der seine Räume selbst bestimmt).
+5. Die Quelle einstellen, wie es die Art verlangt (siehe die folgenden Abschnitte).
+6. Unter **Was der Konnektor schreibt** den **Typ der Einträge** wählen und dessen Felder den Werten der Quelle zuordnen.
+7. Optional eine Person unter **Beobachtet neue Seiten** wählen und unter **Abgleich alle … Stunden** das Intervall festlegen (1 bis 744 Stunden).
+8. **Speichern**, dann **Probelauf**. Erst wenn der Bericht des Probelaufs stimmt, **Jetzt abgleichen** oder **Automatisch abgleichen** einschalten.
+
+Zugangsdaten werden nie in den Einstellungen gespeichert. Braucht eine Quelle ein Token, setzt der Betrieb es in der Umgebung des Servers, in einer Variable `OT_CONNECTOR_<KENNUNG>_TOKEN`; die Kennung steht darin in Grossbuchstaben, jedes andere Zeichen als Ziffern und Buchstaben als `_`. Der Konnektor `opendata.swiss` liest also `OT_CONNECTOR_OPENDATA_SWISS_TOKEN`. Die Seite des Konnektors zeigt den Namen der Variable und ob sie gesetzt ist, nie ihren Wert.
+
+Ein Konnektor erreicht nur Adressen im öffentlichen Internet. Für Quellen im eigenen Netz des Servers muss der Betrieb `OT_CONNECTOR_ALLOW_PRIVATE=on` setzen.
+
+### Abgleich, Probelauf und Bericht {#connectors-runs}
+
+- Der Server prüft alle zehn Minuten, welche Konnektoren mit **Automatisch abgleichen** fällig sind, und führt sie aus. Ein Konnektor läuft nie zweimal gleichzeitig; verschiedene Konnektoren laufen unabhängig.
+- Ein **Probelauf** liest die Quelle und berichtet, was ein Abgleich schreiben würde, ohne etwas zu ändern. **Jetzt abgleichen** führt einen Abgleich sofort aus, auch wenn der Zeitplan ausgeschaltet ist.
+- Der Bericht jedes Laufs nennt die gelesenen Datensätze und Einträge, was neu, geändert, unverändert und zurückgezogen ist, einige Beispiele mit Link und die **Probleme des Laufs**, etwa Werte, die nicht zu einem Feld passen. Die letzten zehn Läufe bleiben bis zum nächsten Neustart des Servers sichtbar.
+- Ein Eintrag, den die Quelle nicht mehr führt, erhält das Label «withdrawn»; er wird nicht gelöscht. Liefert die Quelle weit weniger Einträge, als der Raum enthält, zieht der Lauf nichts zurück, damit eine gestörte Quelle den Raum nicht leert.
+- Die Seiten eines Konnektors werden bei jedem Lauf aus der Quelle neu geschrieben. Anmerkungen gehören deshalb in Kommentare; diese bleiben erhalten. Felder, die keinem Wert der Quelle zugeordnet sind, behalten, was Personen gesetzt haben.
+- **Konnektor entfernen** löscht nur die Einstellungen; seine Einträge bleiben im Raum. Ein laufender Konnektor lässt sich nicht entfernen.
+
+Ein Lauf, der nichts schreibt, nennt den Grund im Bericht, etwa wenn die Quelle Datensätze findet, aber keiner davon ein Format der Liste hat, oder wenn ein Herausgeber der Quelle unbekannt ist. Bei einem Fehlschlag steht die Meldung der Quelle in der Zusammenfassung des Laufs.
+
+### Typ und Felder {#connectors-fields}
+
+Jeder Eintrag der Quelle wird ein Eintrag des gewählten Typs. Der Typ braucht einen Text, und jedes Pflichtfeld muss einem Wert der Quelle zugeordnet sein. In der Tabelle unter **Was der Konnektor schreibt** wählt man für jedes Feld einen **Wert der Quelle** oder lässt es leer (—). Ein Wert, der nicht zum Feld passt, wird im Bericht gemeldet und ausgelassen. Hat der Konnektor Einträge geschrieben, lässt sich der Typ nicht mehr ändern.
+
+### Offene Daten aus einem CKAN-Portal {#connectors-ckan}
+
+Die Vorlage *opendata.swiss* liest ein CKAN-Portal. Jeder Datensatz mit mindestens einer Ressource in einem Format, das als Schnittstelle gilt, wird eine Seite, verlinkt mit dem Datensatz im Portal.
+
+- **Formate, die als Schnittstelle gelten**: durch Komma getrennt; die Vorgabe ist API, WMS, WFS, WCS, WMTS und SPARQL. Downloads wie CSV gehören nicht dazu. **Formate der Quelle anzeigen** fragt das Portal nach seinen Formaten mit der Zahl der Datensätze; angekreuzte Formate werden in die Liste übernommen.
+- **Nur diese Herausgeber (optional)**: die Kürzel der Herausgeber, wie sie in ihrer Adresse im Portal stehen, etwa `bundesamt-fur-statistik-bfs`, nicht ihr ausgeschriebener Name. Leer übernimmt alle.
+- **Sprache der Seiten**: die Texte der Quelle in dieser Sprache, wo vorhanden.
+- Unter **Quelle** stehen die **CKAN-API** und die **Adresse der Datensätze im Portal**; für ein anderes CKAN-Portal als opendata.swiss werden beide angepasst.
+
+### Eine beliebige JSON-Quelle {#connectors-json}
+
+Die Vorlage *JSON* liest eine Liste aus einer Schnittstelle, die mit JSON antwortet.
+
+- **Adresse der Liste**: die Adresse, die die Liste liefert. Ist ein Token gesetzt, wird es als Bearer-Token mitgesendet.
+- Die Pfade nennen Schlüssel und Listenpositionen, durch Punkte verbunden, etwa `result.items` oder `data.0.rows`. **Pfad zur Liste in der Antwort** leer bedeutet: Die Antwort selbst ist die Liste. **Pfad zur Kennung eines Eintrags** und **Pfad zum Titel eines Eintrags** sind Pflicht; Adresse und Text eines Eintrags sind optional.
+- **Lesen einer langen Liste**: über die Adresse der nächsten Seite in der Antwort, über eine Seitenzahl oder über einen Offset in der Adresse. Der Konnektor hört immer bei einer Seite auf, die nichts Neues bringt, und nach 500 Seiten; nennt die Antwort die Anzahl aller Einträge nicht, auch bei einer leeren oder kürzeren Seite.
+- **Nur Geändertes lesen (optional)**: Mit einem Parameter fragt jeder Lauf nur nach dem seit dem letzten Lauf Geänderten. Ein solcher Lauf zieht nichts zurück; das tut ein vollständiger Lauf, mindestens alle so vielen Tage oder mit **Jetzt vollständig abgleichen**.
+- **Weitere Werte, je Zeile als Name = Pfad**, etwa `owner = contact.name`. Sie erscheinen als Tabelle auf jeder Seite und stehen in der Zuordnung der Felder zur Wahl.
+
+### Aus einer API-Beschreibung (OpenAPI) {#connectors-openapi}
+
+Die Vorlage *OpenAPI* ist eine JSON-Quelle, deren Einstellungen aus einer API-Beschreibung nach OpenAPI 3 oder Swagger 2.0 (JSON oder YAML) übernommen werden.
+
+1. Die **Adresse der Beschreibung** eintragen und **Listen anzeigen** wählen.
+2. Eine der angebotenen Listen wählen. Sie füllt Adresse, Pfade, Blättern und weitere Werte vor; Operationen, die sich nicht eignen, werden mit Begründung aufgeführt.
+3. Die übernommenen Einstellungen prüfen, bei Bedarf anpassen und speichern.
+
+Der Konnektor liest danach die API selbst, nicht mehr die Beschreibung. Alles Weitere gilt wie bei einer JSON-Quelle.
+
+### Ein Ordner eines Git-Repositorys {#connectors-git}
+
+Die Vorlage *Git* spiegelt einen Ordner oder eine Datei eines Repositorys als Baum von Seiten.
+
+- **Adresse des Ordners oder der Datei**: so, wie der Host sie im Browser zeigt, mit Branch, Tag oder Commit, etwa `https://github.com/owner/repository/tree/main/docs`. Einem Branch wird gefolgt, ein Commit bleibt fest. Gelesen werden GitHub, GitLab, Bitbucket, Gitea und Forgejo, auch auf eigenen Servern.
+- Jede Markdown-Datei wird eine Seite unter der Seite ihres Ordners; `README.md`, `index.md` oder `_index.md` ist der Text der Ordnerseite. Links zwischen den Dateien führen zu ihren Seiten, Bilder werden angehängt.
+- Eine Seite wird nur neu geschrieben, wenn sich ihre Datei ändert; hat sich der Commit seit dem letzten Lauf nicht geändert, liest der Lauf nichts weiter. Hier bearbeiteter Text bleibt bis zur nächsten Änderung der Datei und steht danach in der Versionsgeschichte.
+- Ohne Token werden nur öffentliche Repositories gelesen; ein Token erhöht zudem das Anfragelimit des Hosts. Die Vorlage gleicht stündlich ab.
+
+### Markierungen aus Readwise {#connectors-highlights}
+
+Die Vorlage *Readwise* liest die Markierungen eines Kontos über die Export-API des Dienstes; die Wirkung für Leserinnen und Leser beschreibt der Abschnitt *Markierungen importieren*.
+
+- **Adresse des Dienstes**: die Adresse, unter der die Export-API antwortet; Vorgabe `https://readwise.io`.
+- Das Token des Kontos setzt der Betrieb in der Variable, die die Seite des Konnektors nennt. Ohne Token liest der Konnektor nichts.
+- **Vollständiger Lauf alle … Tage**: Ein gewöhnlicher Lauf liest nur Geändertes und bemerkt nicht, wenn ein Buch beim Dienst entfernt wurde; ein vollständiger Lauf kennzeichnet es als zurückgezogen. **Jetzt vollständig abgleichen** startet einen sofort.
+
+### Import aus Atlassian Cloud {#connectors-atlassian}
+
+Die Vorlage *Atlassian Cloud* übernimmt Bereiche und Projekte einer Atlassian-Cloud-Site wie der Import und hält sie aktuell. Sie hat keinen eigenen Raum, Typ oder Feldzuordnung: Jeder Bereich und jedes Projekt wird ein Raum mit demselben Schlüssel.
+
+- **Adresse der Site**, **Zu übernehmende Bereiche (Schlüssel)** und **Zu übernehmende Projekte (Schlüssel)**, durch Komma getrennt.
+- Konten werden von Hand zugeordnet, je Zeile Konto-ID und lokaler Benutzername, weil die Quelle E-Mail-Adressen verbirgt. Ein nicht zugeordnetes Konto wird ein Platzhalter, sodass eine Einschränkung nie mehr Personen zulässt als in der Quelle.
+- Gruppen werden je Zeile einer lokalen Gruppe (`@name`) zugeordnet; Rollen in jedem übernommenen Raum je Zeile als `Benutzername=Rolle` oder `@Gruppe=Rolle` vergeben (viewer, editor, space-admin). Ein Lauf ergänzt Rollen nur, er senkt oder entzieht nie eine.
+- Zugangsdaten: der Betrieb setzt `OT_CONNECTOR_<KENNUNG>_EMAIL` auf die E-Mail-Adresse eines Kontos und `OT_CONNECTOR_<KENNUNG>_TOKEN` auf dessen API-Token.
+- Solange der Konnektor abgleicht, liest man die übernommenen Einträge nur, da jeder Lauf Änderungen überschreiben würde. **Umstellen** beendet den Abgleich: Die Einträge werden gewöhnliche Einträge, und der Zeitplan wird ausgeschaltet. Ein späterer Lauf würde sie wieder übernehmen.
+
 ## Tastenkürzel
 
 | Tasten | Aktion |
