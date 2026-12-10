@@ -922,6 +922,7 @@ Die Vorlage *Atlassian Cloud* übernimmt Bereiche und Projekte einer Atlassian-C
 - Gruppen werden je Zeile einer lokalen Gruppe (`@name`) zugeordnet; Rollen in jedem übernommenen Raum je Zeile als `Benutzername=Rolle` oder `@Gruppe=Rolle` vergeben (viewer, editor, space-admin). Ein Lauf ergänzt Rollen nur, er senkt oder entzieht nie eine.
 - Zugangsdaten: der Betrieb setzt `OT_CONNECTOR_<KENNUNG>_EMAIL` auf die E-Mail-Adresse eines Kontos und `OT_CONNECTOR_<KENNUNG>_TOKEN` auf dessen API-Token.
 - Solange der Konnektor abgleicht, liest man die übernommenen Einträge nur, da jeder Lauf Änderungen überschreiben würde. **Umstellen** beendet den Abgleich: Die Einträge werden gewöhnliche Einträge, und der Zeitplan wird ausgeschaltet. Ein späterer Lauf würde sie wieder übernehmen.
+- Alte Links funktionieren weiter, solange unter der Adresse der alten Site etwas antwortet: Der Betrieb lässt sie auf einen Webserver zeigen, der Links mit einer Seiten-ID an `/go/confluence/<Host>/<Seiten-ID>` weitergibt (die Regeln stehen im Leitfaden zu den Konnektoren). Wer einem solchen Link folgt, kommt zur übernommenen Seite, nötigenfalls nach der Anmeldung, sofern er sie lesen darf; sonst sagt die Seite **Ein alter Link**, dass er hier zu nichts führt, und bietet die Suche an. Ob es eine Seite gibt, die man nicht lesen darf, verrät sie nie.
 
 ## Tastenkürzel
 

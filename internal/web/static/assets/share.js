@@ -31,5 +31,7 @@ export function mailHref(title, link) {
 // KEPT_AFTER_LOGIN are the sections of the UI whose address is kept
 // through signing in, single sign-on included, which returns to the start
 // page: an assistant's consent page (ADR-0068), a capture (ADR-0209) and
-// an item someone sent a link to.
-export const KEPT_AFTER_LOGIN = new Set(["oauth", "capture", "item"]);
+// an item someone sent a link to, and an old link of a source system that
+// leads to an imported item
+// (ADR-0310).
+export const KEPT_AFTER_LOGIN = new Set(["oauth", "capture", "item", "origin"]);

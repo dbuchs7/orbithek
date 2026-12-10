@@ -922,6 +922,7 @@ The template *Atlassian Cloud* imports spaces and projects of an Atlassian Cloud
 - Groups are mapped one per line to a local group (`@name`); roles in every imported room are granted one per line as `username=role` or `@group=role` (viewer, editor, space-admin). A run only adds roles; it never lowers or takes one away.
 - Credentials: the operators set `OT_CONNECTOR_<ID>_EMAIL` to an account's e-mail address and `OT_CONNECTOR_<ID>_TOKEN` to its API token.
 - While the connector syncs, the imported items are only read, since every run would overwrite changes. **Cut over** ends the sync: the items become ordinary items and the schedule is switched off. A later run would take them over again.
+- Old links keep working while something answers on the old site's address: the operators point it at a web server that sends links naming a page ID to `/go/confluence/<host>/<page ID>` (the connectors guide has the rules). Whoever follows such a link arrives at the imported page, after signing in if needed, provided they may read it; otherwise a page **An old link** says it leads to nothing here and offers the search. It never says whether a page they may not read exists.
 
 ## Keyboard shortcuts
 

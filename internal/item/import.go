@@ -183,6 +183,25 @@ func (s *Store) FindByOrigin(system, instance, externalID string) (Item, bool) {
 	return s.items[id].clone(), true
 }
 
+// ByOrigin resolves the place of an imported item in its source system —
+// system, instance and external ID, e.g. a Confluence page ID on its site —
+// to the item as the principal reads it. An origin nobody imported and an
+// item the principal may not read are answered alike, in the same words and
+// without the item's ID (D10), so an old link reveals nothing
+// (ADR-0310).
+func (x *Session) ByOrigin(system, instance, externalID string) (Item, error) {
+	ref := system + " " + instance + " " + externalID
+	id, ok := x.s.bySource[Origin{System: system, Instance: instance, ExternalID: externalID}.key()]
+	if !ok {
+		return Item{}, notFound("origin %q", ref)
+	}
+	it, err := x.Get(id)
+	if err != nil {
+		return Item{}, notFound("origin %q", ref)
+	}
+	return it, nil
+}
+
 // FindBySystem returns the live items whose origin names a system, in the
 // order they were made, e.g. the pages that mirror files of Git
 // repositories (ADR-0138).
