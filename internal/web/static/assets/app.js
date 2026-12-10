@@ -5634,16 +5634,18 @@ async function itemView(ref, params = new URLSearchParams()) {
   const threads = commentThreads(path, comments, canEdit, attachments, item.key);
   // One's own notes on passages, seen by no one else (ADR-0107).
   const notes = live ? personalNotes(path, myNotes.notes) : null;
-  // Who edits the text now, as faces beside the bell, for readers too
-  // (ADR-0115).
+  // Who is in the text now, as faces beside the bell, for readers too:
+  // those who edit first, then those who read, marked apart (ADR-0115,
+  // ADR-draft-readers-show-as-faces).
   const editors = h("span", { class: "live-editors", id: "live-editors", role: "status", hidden: true });
   const showEditors = async (participants) => {
     const others = participants.filter((p) => p.principal !== me.user.id);
+    others.sort((a, b) => Number(Boolean(a.reading)) - Number(Boolean(b.reading)));
     await learnNames(others.map((p) => p.principal)).catch(() => {});
     editors.replaceChildren(...others.map((p) => {
-      const name = t("live.holder", { name: p.name });
+      const name = t(p.reading ? "live.reader" : "live.holder", { name: p.name });
       const f = face(p.principal, 32);
-      return h("span", { class: "live-editor", "data-principal": p.principal, title: name, role: "img", "aria-label": name }, f);
+      return h("span", { class: p.reading ? "live-reader" : "live-editor", "data-principal": p.principal, title: name, role: "img", "aria-label": name }, f);
     }));
     editors.hidden = others.length === 0;
   };

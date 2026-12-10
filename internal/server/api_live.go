@@ -73,7 +73,7 @@ var HeartbeatInterval = 20 * time.Second
 
 func liveRoutes(h itemHandlers) []Route {
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/items/{ref}/live", Summary: "Join the item's live editing session: a stream of server-sent events, starting with a snapshot; watch=1 follows it as a reader, who edits nothing and is no participant", Handler: http.HandlerFunc(h.liveEvents)},
+		{Method: http.MethodGet, Pattern: "/api/items/{ref}/live", Summary: "Join the item's live editing session: a stream of server-sent events, starting with a snapshot; watch=1 follows it as a reader, who edits nothing and is named in the presence as reading", Handler: http.HandlerFunc(h.liveEvents)},
 		{Method: http.MethodPost, Pattern: "/api/items/{ref}/live", Summary: "Apply operations in the live session (lock, set, insert, delete, release); a release commits the body", Handler: http.HandlerFunc(h.liveOps), Request: liveOpsRequest{}},
 	}
 }
@@ -223,6 +223,8 @@ type liveBlockJSON struct {
 type participantJSON struct {
 	Principal string `json:"principal"`
 	Name      string `json:"name"`
+	// Reading marks one who only follows the text (ADR-draft-readers-show-as-faces).
+	Reading bool `json:"reading,omitempty"`
 }
 
 type liveEventJSON struct {
@@ -263,7 +265,7 @@ func toLiveEventJSON(e collab.Event) liveEventJSON {
 		j.Blocks = append(j.Blocks, liveBlockJSON{ID: b.ID, Block: toBlockJSON(b.Block), Holder: toHolderJSON(b.Holder)})
 	}
 	for _, p := range e.Participants {
-		j.Participants = append(j.Participants, participantJSON{Principal: p.Principal, Name: p.Name})
+		j.Participants = append(j.Participants, participantJSON{Principal: p.Principal, Name: p.Name, Reading: p.Reading})
 	}
 	return j
 }

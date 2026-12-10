@@ -234,3 +234,30 @@ func TestNumberedHeadingsThroughTheAPI(t *testing.T) {
 		t.Fatalf("version %v", v)
 	}
 }
+
+// TestReadersAreNamedInThePresence: a reader who follows the text with
+// watch=1 is named in the presence, marked as reading
+// (ADR-draft-readers-show-as-faces).
+func TestReadersAreNamedInThePresence(t *testing.T) {
+	w := newWorld(t)
+	srv := httptest.NewServer(w.bert.h)
+	defer srv.Close()
+	w.bert.expect("POST", "/api/items", `{"space":"PLAT","type":"task","title":"Runbook","properties":{"priority":"low"}}`, http.StatusCreated)
+	w.bert.expect("PUT", "/api/items/PLAT-1/body", `{"blocks":[{"kind":"paragraph","text":"one"}]}`, http.StatusOK)
+
+	bert := openStream(t, srv, w.bert, "PLAT-1")
+	bert.next("snapshot")
+	bert.next("presence")
+	vera := openStreamAt(t, srv, w.vera, "/api/items/PLAT-1/live?watch=1")
+	vera.next("snapshot")
+	p := bert.next("presence")["participants"].([]any)
+	if len(p) != 2 {
+		t.Fatalf("presence %v", p)
+	}
+	for _, x := range p {
+		m := x.(map[string]any)
+		if reading, _ := m["reading"].(bool); reading != (m["name"] == "vera") {
+			t.Fatalf("who reads: %v", p)
+		}
+	}
+}

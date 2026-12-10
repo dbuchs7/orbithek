@@ -33,6 +33,18 @@ function blockAt(doc, pos) {
   return $p.depth >= 1 ? $p.node(1).attrs.bid : $p.nodeAfter?.attrs.bid ?? null;
 }
 
+// serverForm is a block as the server has it, in the form the editor
+// gives it back: the block made into the editor's node and read from it
+// again, as ops() reads every block. A block the editor did not change
+// then compares equal, whatever its kind, and is no operation. A copy of
+// the editor's conversion kept here fell behind it (list levels,
+// protected blocks, task lists and other kinds), and every block it
+// misread was sent as changed with each edit elsewhere, locking it for
+// everyone else.
+export function serverForm(block, embeds) {
+  return JSON.stringify(blockFromNode(nodeFromBlock(block, embeds)));
+}
+
 // liveBody joins the live session of an item and returns the editor
 // element and a close function. resolve(keyOrId) finds an item;
 // childPages() lists the item's child pages and files serves and stores
@@ -280,7 +292,7 @@ export function liveBody({ ref, embeds, resolve, childPages, files, extra = [], 
     asked.clear();
     taken.clear();
     const blocks = (e.blocks || []).map((b) => {
-      known.set(b.id, JSON.stringify(normal(b.block)));
+      known.set(b.id, serverForm(b.block, embeds));
       setHolder(b.id, b.holder);
       return { ...b.block, id: b.id };
     });
@@ -306,46 +318,6 @@ export function liveBody({ ref, embeds, resolve, childPages, files, extra = [], 
     view.setProps({ editable: () => editable && !closed });
   }
 
-  // normal is a block as blockFromNode would produce it, so JSON compares.
-  function normal(b) {
-    const out = { kind: b.kind, text: b.text ?? "" };
-    if (b.kind === "embed") return { kind: "embed", ref: b.ref, ...(b.view ? { view: b.view } : {}) };
-    if (b.kind === "toc") return { kind: "toc", ...(b.level ? { level: b.level } : {}) };
-    if (b.kind === "children") {
-      return { kind: "children", ...(b.depth && b.depth !== 1 ? { depth: b.depth } : {}), ...(b.hideTypes?.length ? { hideTypes: [...new Set(b.hideTypes)].sort() } : {}) };
-    }
-    if (["figures", "tables", "divider"].includes(b.kind)) return { kind: b.kind };
-    if (b.kind === "bpmn") return { kind: "bpmn", text: b.text ?? "", ref: b.ref, ...(b.view ? { view: b.view } : {}) };
-    if (b.kind === "audio") return { kind: "audio", text: b.text ?? "", ref: b.ref };
-    if (b.kind === "process") return { kind: "process", text: b.text ?? "", engine: b.engine, process: b.process, ...(b.view ? { view: b.view } : {}) };
-    if (b.kind === "form") return { kind: "form", text: b.text ?? "", engine: b.engine, form: b.form, ...(b.process ? { process: b.process } : {}), ...(b.view ? { view: b.view } : {}) };
-    if (b.kind === "startform") {
-      return { kind: "startform", text: b.text ?? "", engine: b.engine, link: b.link, ...(b.process ? { process: b.process } : {}),
-        ...(b.prefill?.length ? { prefill: b.prefill.map((p) => ({ field: p.field, from: p.from })) } : {}) };
-    }
-    if (b.kind === "decision") return { kind: "decision", text: b.text ?? "", engine: b.engine, decision: b.decision };
-    if (b.kind === "architecture") {
-      return { kind: "architecture", text: b.text ?? "", engine: b.engine, application: b.application, ...(b.release ? { release: b.release } : {}), ...(b.layers?.length ? { layers: b.layers } : {}) };
-    }
-    if (b.kind === "table") {
-      return { kind: "table", text: b.text ?? "", ...(b.marks?.length ? { marks: b.marks } : {}), ...(b.widths ? { widths: b.widths } : {}),
-        ...(b.heights ? { heights: b.heights } : {}), ...(b.cells ? { cells: b.cells } : {}) };
-    }
-    if (b.kind === "image" || b.kind === "video") {
-      const img = { kind: b.kind, text: b.text ?? "", ref: b.ref };
-      if (b.width) img.width = b.width;
-      if (b.align) img.align = b.align;
-      return img;
-    }
-    if (b.kind === "heading") out.level = b.level;
-    if (b.marks?.length) out.marks = b.marks;
-    if (b.mentions?.length) out.mentions = b.mentions;
-    if (b.kind === "task" && b.checked) out.checked = true;
-    if (b.kind === "panel") out.tone = b.tone;
-    if (b.align) out.align = b.align;
-    return out;
-  }
-
   function setHolder(bid, holder) {
     asked.delete(bid);
     foreign.delete(bid);
@@ -364,7 +336,7 @@ export function liveBody({ ref, embeds, resolve, childPages, files, extra = [], 
     presence(e) {
       // The page may show who edits itself, as faces (ADR-0115).
       if (onPresence) return onPresence(e.participants || []);
-      const others = (e.participants || []).map((p) => p.name);
+      const others = (e.participants || []).filter((p) => !p.reading).map((p) => p.name);
       presence.textContent = others.length ? t("live.present", { names: others.join(", ") }) : "";
     },
     lock(e) {
@@ -374,7 +346,7 @@ export function liveBody({ ref, embeds, resolve, childPages, files, extra = [], 
     },
     block(e) {
       if (e.holder?.client === me) return; // our own change, echoed
-      known.set(e.id, JSON.stringify(normal(e.block)));
+      known.set(e.id, serverForm(e.block, embeds));
       remote((tr) => {
         const f = find(tr.doc, e.id);
         if (f) tr.replaceWith(f.offset, f.offset + f.node.nodeSize, nodeFromBlock({ ...e.block, id: e.id }, embeds));
@@ -383,7 +355,7 @@ export function liveBody({ ref, embeds, resolve, childPages, files, extra = [], 
     },
     insert(e) {
       if (e.holder?.client === me) return;
-      known.set(e.id, JSON.stringify(normal(e.block)));
+      known.set(e.id, serverForm(e.block, embeds));
       setHolder(e.id, e.holder);
       remote((tr) => {
         const node = nodeFromBlock({ ...e.block, id: e.id }, embeds);
