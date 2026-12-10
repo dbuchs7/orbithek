@@ -147,6 +147,7 @@ Choose **Edit** to edit the text and **Done** to finish. Changes are saved conti
 - **Text colour** and **Size** for the text of a paragraph, a heading, a list item, a task, a quote or a panel: the selected text, or what you type next at the cursor; a code block keeps the text's own colour and size;
 - **Link** (Ctrl+K): a web address, or a page or task found by its title;
 - **Mention** (@): a person or an item;
+- slash commands (/): a slash at the start of a line or after a space lists the block kinds and everything **Insert…** offers; the letters typed after it narrow the list, also by the editor's own names such as `/table`, `/toc` or `/h2`. Arrow keys choose, Enter or Tab takes the entry, Esc leaves the slash as typed. What is inserted takes the place of the empty line the slash was typed into. When nothing matches, the slash stays text;
 - **Number headings** (1.1): numbers the headings of the whole text by their level (see below);
 - **Undo** and **Redo**.
 
@@ -373,6 +374,12 @@ Exports name the field instead of searching.
 ### Command palette
 
 Ctrl+K (when you are not editing a text, where Ctrl+K inserts a link) or Ctrl+Shift+P opens the **Command palette**. Type part of a title, a key or a command: it finds items, offers your **Recently opened** items (remembered in this browser) and **Commands** such as a new item, today's daily note, a module or room, the query, the calendar, the light or dark look, reading mode and the manual. The letters you type need only appear in order, so `tdn` finds *Today's daily note*. Arrow keys choose, Enter opens, Esc closes.
+
+The palette also offers a command to create an item of each type you may create where you are, such as *New task*, which opens the type's form.
+Typed as `type: title`, for example `task: Order paper`, it offers under **Create** to make the item at once: in the room shown, or else your first room where you may create, below the item shown when the type has a text, as an item made from a mention.
+The beginning of a type's name is enough when only one type begins so; a type that needs more than a title opens its form with the title filled in.
+
+Alt+Shift+N opens the palette for creating anywhere, also while editing a text: it lists the types, and a title typed alone, without a type, creates a page.
 
 ### Queries {#queries}
 
@@ -928,6 +935,8 @@ The template *Atlassian Cloud* imports spaces and projects of an Atlassian Cloud
 | Alt+Shift+D | Open today's daily note |
 | Shift+click | Open a linked item beside the current one; Esc closes it |
 | @ | Mention a person or an item |
+| / | In a text: block kinds and insertions (slash commands) |
+| Alt+Shift+N | Create an item: the palette for creating; `type: title` creates at once |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+Shift+V | Paste as plain text |
 | Ctrl+Enter | Run a query |

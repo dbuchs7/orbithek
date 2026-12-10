@@ -8,7 +8,7 @@
 // The palette itself is in e2e/smoke.cjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RECENT, opens, rank, remember, score } from "../static/assets/paletteparts.js";
+import { RECENT, opens, opensNew, rank, remember, score, typedType } from "../static/assets/paletteparts.js";
 
 test("the letters typed match in their order", () => {
   assert.ok(score("tdn", "Today's daily note") > 0);
@@ -52,4 +52,31 @@ test("Ctrl+Shift+P opens the palette anywhere, Ctrl+K outside a text being edite
   assert.equal(opens({ ctrlKey: true, altKey: true, key: "k" }, false), false);
   assert.equal(opens({ key: "k" }, false), false);
   assert.equal(opens({ ctrlKey: true, key: "p" }, false), false);
+});
+
+test("Alt+Shift+N opens the palette for creating, by the key's place", () => {
+  const ev = (o) => ({ ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, code: "", ...o });
+  assert.equal(opensNew(ev({ altKey: true, shiftKey: true, code: "KeyN" })), true);
+  // A Mac's Option key types a character, but the key's place stays.
+  assert.equal(opensNew(ev({ altKey: true, shiftKey: true, code: "KeyN", key: "˜" })), true);
+  assert.equal(opensNew(ev({ altKey: true, code: "KeyN" })), false);
+  assert.equal(opensNew(ev({ altKey: true, shiftKey: true, ctrlKey: true, code: "KeyN" })), false);
+  assert.equal(opensNew(ev({ altKey: true, shiftKey: true, code: "KeyD" })), false);
+});
+
+test("type: title names a type and the title of the new item", () => {
+  const names = ["page", "task", "topic", "daily-note", "Meeting"];
+  assert.deepEqual(typedType("task: Buy milk", names), { type: "task", title: "Buy milk" });
+  assert.deepEqual(typedType("  Task :  Buy milk  ", names), { type: "task", title: "Buy milk" });
+  // A beginning that only one name has is enough; an exact name wins.
+  assert.deepEqual(typedType("me: Weekly", names), { type: "Meeting", title: "Weekly" });
+  assert.deepEqual(typedType("ta: x", names), { type: "task", title: "x" });
+  assert.equal(typedType("t: x", names), null, "task and topic both begin with t");
+  // Accents and case aside; a colon in the title stays.
+  assert.deepEqual(typedType("méeting: 10:30 review", names), { type: "Meeting", title: "10:30 review" });
+  // Nothing typed after the colon is an empty title.
+  assert.deepEqual(typedType("page:", names), { type: "page", title: "" });
+  assert.equal(typedType("Buy milk", names), null);
+  assert.equal(typedType("note: x", names), null);
+  assert.equal(typedType(": x", names), null);
 });

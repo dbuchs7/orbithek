@@ -15,7 +15,7 @@ import { h } from "./dom.js";
 import { showDialog } from "./dialogs.js";
 import { hitConversation } from "./conversationparts.js";
 import { t } from "./i18n.js";
-import { opens, rank, remember } from "./paletteparts.js";
+import { opens, opensNew, rank, remember } from "./paletteparts.js";
 
 const STORE = "ot.recent";
 
@@ -46,11 +46,16 @@ let open = null;
 
 // installPalette listens for the keys that open the palette. commands()
 // returns, or resolves with, the commands offered now: { id, name, hint,
-// run }. Another dialog that is open keeps the keys.
-export function installPalette(commands) {
+// run }, or { commands, lead } where lead(typed) gives commands offered
+// first for what is typed. creating(), if given, resolves the same way
+// with what Alt+Shift+N offers: the palette for creating, which finds no
+// items (ADR-0309). Another dialog that is open
+// keeps the keys.
+export function installPalette(commands, creating = null) {
   let asking = false;
   document.addEventListener("keydown", async (ev) => {
-    if (!opens(ev, editingText(ev.target))) return;
+    const making = Boolean(creating) && opensNew(ev);
+    if (!making && !opens(ev, editingText(ev.target))) return;
     if (open) {
       ev.preventDefault();
       open.focus();
@@ -61,22 +66,25 @@ export function installPalette(commands) {
     if (asking) return;
     asking = true;
     try {
-      const list = await commands();
-      if (list.length) openPalette(list);
+      const got = await (making ? creating() : commands());
+      const list = Array.isArray(got) ? got : got.commands;
+      if (list.length) openPalette(list, making ? { lead: got.lead, creating: true } : { lead: got.lead });
     } finally {
       asking = false;
     }
   });
 }
 
-// openPalette shows the palette with the commands given.
-export function openPalette(commands) {
+// openPalette shows the palette with the commands given. lead(typed), if
+// given, returns the commands offered first, under Create, for what is
+// typed; creating shows the palette for creating, which finds no items.
+export function openPalette(commands, { lead = null, creating = false } = {}) {
   if (open) return;
   const listId = "palette-list";
   const input = h("input", { type: "text", id: "palette-input", class: "palette-input", role: "combobox", autocomplete: "off", spellcheck: "false",
-    "aria-expanded": "true", "aria-controls": listId, "aria-autocomplete": "list", "aria-label": t("palette.label"), placeholder: t("palette.placeholder") });
+    "aria-expanded": "true", "aria-controls": listId, "aria-autocomplete": "list", "aria-label": creating ? t("palette.createLabel") : t("palette.label"), placeholder: creating ? t("palette.createPlaceholder") : t("palette.placeholder") });
   const list = h("ul", { id: listId, class: "palette-list", role: "listbox", "aria-label": t("palette.results") });
-  const hint = h("p", { class: "palette-hint muted", id: "palette-hint", text: t("palette.hint") });
+  const hint = h("p", { class: "palette-hint muted", id: "palette-hint", text: creating ? t("palette.createHint") : t("palette.hint") });
   const live = h("p", { class: "visually-hidden", role: "status", "aria-live": "polite" });
   const dialog = h("dialog", { class: "palette", id: "palette", "aria-label": t("palette.title") }, input, list, hint, live);
   let options = [];
@@ -104,7 +112,8 @@ export function openPalette(commands) {
   };
   const draw = () => {
     const typed = input.value.trim();
-    const recent = rank(typed, recentItems(), (e) => `${e.title} ${e.key}`).slice(0, typed ? 4 : 6);
+    const leads = lead ? lead(typed) : [];
+    const recent = creating ? [] : rank(typed, recentItems(), (e) => `${e.title} ${e.key}`).slice(0, typed ? 4 : 6);
     const cmds = rank(typed, commands, (c) => `${c.name} ${c.hint || ""}`).slice(0, typed ? 8 : 12);
     const seen = new Set(recent.map((e) => e.key));
     // A message found leads into its conversation
@@ -124,6 +133,8 @@ export function openPalette(commands) {
       ? [h("li", { role: "presentation", class: "palette-group", id: "palette-group-" + id, text }), ...entries] : [];
     const go = (key) => () => { location.hash = "#/item/" + encodeURIComponent(key); };
     list.replaceChildren(
+      ...group("create", t("palette.create"), leads.map((c) => option(c.run, "create",
+        h("span", { class: "palette-name", text: c.name }), c.hint ? h("span", { class: "palette-meta muted", text: c.hint }) : null))),
       ...group("items", t("palette.items"), items.map((it) => option(go(it.key), "item",
         h("span", { class: "palette-name", text: it.title || it.key }), h("span", { class: "palette-meta muted", text: `${it.key} · ${it.type}` })))),
       ...group("conversations", t("palette.conversations"), talks.map(({ talk }) => option(() => { location.hash = talk.href; }, "conversation",
@@ -139,7 +150,7 @@ export function openPalette(commands) {
   const search = () => {
     clearTimeout(timer);
     const typed = input.value.trim();
-    if (!/[\p{L}\p{N}]/u.test(typed)) {
+    if (creating || !/[\p{L}\p{N}]/u.test(typed)) {
       found = [];
       return draw();
     }

@@ -147,6 +147,7 @@ Mit **Bearbeiten** wird der Text bearbeitet, mit **Fertig** abgeschlossen. Ände
 - **Schriftfarbe** und **Grösse** für den Text eines Absatzes, einer Überschrift, eines Listenpunkts, einer Aufgabe, eines Zitats oder einer Box: den markierten Text oder das, was man am Cursor als Nächstes tippt; ein Codeblock behält Farbe und Grösse des Textes;
 - **Link** (Ctrl+K): eine Webadresse oder eine Seite bzw. Aufgabe, gesucht nach ihrem Titel;
 - **Erwähnen** (@): eine Person oder einen Eintrag;
+- Slash-Befehle (/): Ein Schrägstrich am Zeilenanfang oder nach einem Leerzeichen listet die Blockarten und alles, was **Einfügen…** anbietet; die danach getippten Buchstaben schränken die Liste ein, auch nach den eigenen Namen des Editors wie `/table`, `/toc` oder `/h2`. Pfeiltasten wählen, Enter oder Tab übernimmt den Eintrag, Esc lässt den Schrägstrich als Text stehen. Was eingefügt wird, tritt an die Stelle der leeren Zeile, in die der Schrägstrich getippt wurde. Passt nichts, bleibt der Schrägstrich Text;
 - **Überschriften nummerieren** (1.1): nummeriert die Überschriften des ganzen Texts nach ihrer Ebene (siehe unten);
 - **Rückgängig** und **Wiederholen**.
 
@@ -373,6 +374,12 @@ Exporte nennen das Feld, statt zu suchen.
 ### Befehlspalette
 
 Ctrl+K (ausser beim Bearbeiten eines Texts, wo Ctrl+K einen Link einfügt) oder Ctrl+Shift+P öffnet die **Befehlspalette**. Man tippt einen Teil eines Titels, eines Schlüssels oder eines Befehls: Sie findet Einträge, bietet unter **Zuletzt geöffnet** die zuletzt geöffneten Einträge an (in diesem Browser gemerkt) und **Befehle** wie einen neuen Eintrag, die Tagesnotiz von heute, ein Modul oder einen Raum, die Abfrage, den Kalender, die helle oder dunkle Darstellung, den Lesemodus und das Handbuch. Die getippten Buchstaben müssen nur in ihrer Reihenfolge vorkommen, so findet `tvh` die *Tagesnotiz von heute*. Pfeiltasten wählen, Enter öffnet, Esc schliesst.
+
+Die Palette bietet zudem für jeden Typ, den man am aktuellen Ort erstellen darf, einen Befehl wie *Neu: task*, der das Formular des Typs öffnet.
+Tippt man `Typ: Titel`, zum Beispiel `task: Papier bestellen`, bietet sie unter **Erstellen** an, den Eintrag sofort zu erstellen: im angezeigten Raum, sonst im ersten Raum, in dem man erstellen darf, unter dem angezeigten Eintrag, wenn der Typ einen Text hat, wie ein aus einer Erwähnung erstellter Eintrag.
+Der Anfang eines Typnamens genügt, wenn nur ein Typ so beginnt; ein Typ, der mehr als einen Titel verlangt, öffnet sein Formular mit dem Titel ausgefüllt.
+
+Alt+Shift+N öffnet die Palette zum Erstellen überall, auch beim Bearbeiten eines Texts: Sie listet die Typen, und ein Titel allein, ohne Typ, erstellt eine Seite.
 
 ### Abfragen {#queries}
 
@@ -928,6 +935,8 @@ Die Vorlage *Atlassian Cloud* übernimmt Bereiche und Projekte einer Atlassian-C
 | Alt+Shift+D | Tagesnotiz von heute öffnen |
 | Shift+Klick | Verlinkten Eintrag neben dem aktuellen öffnen; Esc schliesst ihn |
 | @ | Person oder Eintrag erwähnen |
+| / | In einem Text: Blockarten und Einfügen (Slash-Befehle) |
+| Alt+Shift+N | Eintrag erstellen: die Palette zum Erstellen; `Typ: Titel` erstellt sofort |
 | Ctrl+Z, Ctrl+Y | Rückgängig, wiederholen |
 | Ctrl+Shift+V | Als reinen Text einfügen |
 | Ctrl+Enter | Abfrage ausführen |
