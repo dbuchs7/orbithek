@@ -43,6 +43,20 @@ function check(cond, msg) {
   if (!cond) throw new Error("check failed: " + msg);
 }
 
+// openMenus opens the menus of the album a control stands in
+// (ADR-draft-album-sidebar): the menu beside the trail, of a card or of
+// the chosen pictures. menuClick then clicks the control.
+async function openMenus(pg, selector) {
+  await pg.locator(selector).first().evaluate((el) => {
+    const from = el.matches("summary") ? el.parentElement.parentElement : el.parentElement;
+    for (let d = from?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+  });
+}
+async function menuClick(pg, selector) {
+  await openMenus(pg, selector);
+  await pg.click(selector);
+}
+
 // recordLiveStatus keeps, in the page, every text the status line of a live
 // session shows (ADR-0010), with the time since the page loaded. A message
 // such as "reloading the body" lasts only until the next save; the record
@@ -2209,10 +2223,10 @@ function webSource() {
     // The video of the page plays there and shows in the album too
     // (ADR-0189); the text file does not.
     check(await page.locator("#album .album-card").count() === 3, "the album shows the image, the drawing and the video, not the text file");
-    // Cards have their parts in the same places: the actions of a row of
-    // cards line up, whatever else a card shows (ADR-0173).
-    const actionTops = await page.$$eval("#album .album-grid > .album-card > .album-actions", (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    check(actionTops.length === 3 && new Set(actionTops).size === 1, "the actions of a row of cards line up: " + actionTops);
+    // A card keeps what is done with its picture in one menu beside its
+    // name, and no row of buttons at its foot (ADR-draft-album-sidebar).
+    check(await page.locator("#album .album-grid > .album-card > .album-actions").count() === 0, "a card has no row of buttons at its foot");
+    check(await page.locator("#album .album-grid > .album-card .album-more .album-copy").count() === 3, "every card offers Copy in its menu");
     await page.selectOption("#album select[aria-label=Kind]", "drawing");
     await page.waitForFunction(() => document.querySelectorAll("#album .album-card").length === 1);
 
@@ -2221,14 +2235,14 @@ function webSource() {
       const fs = require("fs");
       const card = "#album .album-card";
       const saved = async (format) => {
-        await page.click(card + " .album-export summary");
+        await menuClick(page, card + " .album-export summary");
         const [file] = await Promise.all([page.waitForEvent("download"), page.click(`${card} .album-export button[data-format=${format}]`)]);
         await page.waitForSelector("#album .status .notice");
         return { name: file.suggestedFilename(), bytes: fs.readFileSync(await file.path()) };
       };
-      await page.click(card + " .album-export summary");
+      await menuClick(page, card + " .album-export summary");
       check((await page.locator(card + " .album-export button").allTextContents()).join("|") === "PNG (lossless)|JPEG (no transparency)|SVG (vector, drawn from the drawing)", "a drawing offers PNG, JPEG and SVG");
-      await page.click(card + " .album-export summary");
+      await menuClick(page, card + " .album-export summary");
       // The card shows a thumbnail (ADR-0177); the stored file is its picture's address without it.
       const src = (await page.evaluate(() => (document.querySelector("#album .album-card .album-front") || document.querySelector("#album .album-card .album-thumb > img")).getAttribute("src"))).replace(/\/thumbnail\?edge=\d+$/, "");
       const stored = await (await page.request.get(base + src)).body();
@@ -2271,17 +2285,17 @@ function webSource() {
     await page.goto(base + "/#/album");
     await page.waitForSelector("#album .album-card img");
     await page.selectOption("#album select[aria-label=Room]", "PLAT");
-    await page.click("#album-new-folder");
+    await menuClick(page, "#album-new-folder");
     check(await page.inputValue("#album-folder-space") === "PLAT", "the room filter preselects the room of a new folder");
-    await page.click("#album-new-folder");
+    await menuClick(page, "#album-new-folder");
     await page.selectOption("#album select[aria-label=Room]", "");
-    await page.click("#album-new-folder");
+    await menuClick(page, "#album-new-folder");
     check(await page.inputValue("#album-folder-space") === "", "with all rooms shown, a new folder's room is chosen in its form");
     await page.selectOption("#album-folder-space", "PLAT");
     await page.fill("#album-folder-name", "Logos");
     await page.click("#album .album-new-folder button[type=submit]");
     await page.click("#album .album-folder:has-text('Logos')");
-    await page.waitForSelector("#album-add-existing"); // inside the folder: the top offers uploading too (ADR-0187)
+    await page.waitForSelector("#album-add-existing", { state: "attached" }); // inside the folder: the top offers uploading too (ADR-0187)
     await page.setInputFiles("#album-files", { name: "brand.png", mimeType: "image/png", buffer: own("brand") });
     const brandCard = "#album .album-card:has(.album-name:text-is('brand'))";
     await page.waitForSelector(brandCard + " .album-labels-edit");
@@ -2299,7 +2313,7 @@ function webSource() {
 
     step("album collections: a collection gathers the labelled pictures of every room, and its rule is changed (ADR-0175)");
     await page.selectOption("#album-label", "");
-    await page.click("#album-new-collection");
+    await menuClick(page, "#album-new-collection");
     await page.selectOption("#album-collection-space", "PLAT");
     await page.fill("#album-collection-name", "Print");
     await page.fill("#album-new-collection-form-labels", "Print");
@@ -2309,7 +2323,7 @@ function webSource() {
     // The collection's answer replaces the whole album's, which may still be on its way.
     await page.waitForFunction(() => { const c = document.querySelectorAll("#album .album-card"); return c.length === 1 && c[0].textContent.includes("brand"); });
     check((await page.textContent("#album-rule-text")).includes("print"), "the collection says which labels it gathers");
-    await page.click("#album-rule-edit");
+    await menuClick(page, "#album-rule-edit");
     await page.fill("#album-rule-form-labels", "nothing-here");
     await page.click("#album-rule-form button[type=submit]");
     await page.waitForFunction(() => document.querySelectorAll("#album .album-card").length === 0 && document.querySelector("#album-rule-text").textContent.includes("nothing-here"));
@@ -2317,7 +2331,7 @@ function webSource() {
     step("album adding: pictures go into a collection by its labels, uploaded into a folder chosen each time or added from the album; labels set after Show more keep the album shown (ADR-0187)");
     // An empty collection invites pictures instead of saying there are none.
     await page.waitForSelector("#album-drop-zone:not([hidden]) #album-drop-choose");
-    check(!(await page.textContent("#album .album-count-row")).includes("No pictures found"), "an empty collection invites pictures");
+    check(!(await page.textContent("#album .album-where")).includes("No pictures found"), "an empty collection invites pictures");
     // A file uploaded into a collection asks for its folder and gets the collection's labels.
     await page.setInputFiles("#album-files", { name: "collected.png", mimeType: "image/png", buffer: own("collected") });
     await page.waitForSelector("dialog#album-target[open] #album-target-folder option:has-text('Logos')", { state: "attached" });
@@ -2335,7 +2349,7 @@ function webSource() {
     check(keptFolder[0] && keptFolder[0] === keptFolder[1], "the collection keeps the folder chosen: " + JSON.stringify(keptFolder));
     check((await page.textContent("#album .status")).includes("Kept in the folder Logos."), "the album says which folder keeps the pictures");
     // A picture already in the album is added by giving it the collection's labels.
-    await page.click("#album-add-existing");
+    await menuClick(page, "#album-add-existing");
     await page.waitForSelector("dialog#album-add[open] .album-card:has(.album-name:text-is('brand')) .album-pick");
     await page.click("dialog#album-add .album-card:has(.album-name:text-is('brand')) .album-pick");
     await page.waitForSelector("dialog#album-add .album-card:has(.album-name:text-is('brand')) .album-pick:text-is('Added')");
@@ -2371,9 +2385,9 @@ function webSource() {
     // choice says, which the browser keeps (ADR-0222).
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.click("#album .album-folder:has-text('Logos')");
-    await page.waitForSelector("#album-add-existing");
+    await page.waitForSelector("#album-add-existing", { state: "attached" });
     const addPicture = async (name, mode, done) => {
-      await page.click("#album-add-existing");
+      await menuClick(page, "#album-add-existing");
       await page.waitForSelector("dialog#album-add[open] #album-add-copy");
       await page.click(`#album-add-${mode}`);
       await page.fill("dialog#album-add input[type=search]", name);
@@ -2389,7 +2403,7 @@ function webSource() {
     await page.waitForSelector("#album .album-card:has(.album-name:text-is('many-02'))");
     const stayed = await page.evaluate(async (id) => (await (await fetch(`/api/album?folder=${id}&limit=200`)).json()).pictures.map((p) => p.attachment.name), many.id);
     check(!stayed.includes("many-01.png") && stayed.includes("many-02.png"), "a picture moved leaves its folder, a copy leaves the original: " + stayed.length);
-    await page.click("#album-add-existing");
+    await menuClick(page, "#album-add-existing");
     await page.waitForSelector("dialog#album-add[open] #album-add-copy[aria-pressed=true]");
     await page.click("#album-add-done");
     // The two pictures added leave again, so later steps count as before.
@@ -2428,7 +2442,7 @@ function webSource() {
     // A collection is deleted from the album, into the trash; its pictures
     // stay where they are (ADR-0193).
     answer = true;
-    await page.click("#album-collection-delete");
+    await menuClick(page, "#album-collection-delete");
     await page.waitForSelector("#album-collection-restore");
     check((await page.textContent("#album .status")).includes('"Print" is in the trash.'), "a deleted collection goes to the trash");
     check(await page.locator("#album .album-collection:has-text('Print')").count() === 0, "a deleted collection leaves the album");
@@ -2462,8 +2476,9 @@ function webSource() {
       return Buffer.concat([...parts, dir, end]);
     };
     await page.click("#album .album-folder:has-text('Logos')");
-    await page.waitForSelector("#album-add-existing");
+    await page.waitForSelector("#album-add-existing", { state: "attached" });
     // The place is left behind on import, a choice this browser keeps (ADR-0177, ADR-0178).
+    await openMenus(page, "#album-import-place");
     await page.selectOption("#album-import-place", "strip");
     await page.setInputFiles("#album-files", { name: "export.zip", mimeType: "application/zip", buffer: storedZip([["Export/holiday.png", own("holiday")], ["Export/IMG_2.HEIC", Buffer.from("heic")], ["__MACOSX/._holiday.png", Buffer.from("x")]]) });
     const holiday = "#album .album-card:has(.album-name:text-is('holiday'))";
@@ -2498,10 +2513,11 @@ function webSource() {
     await page.click("#album-cleanup-ok");
     await page.waitForSelector("#album .status .notice:has-text('1 duplicate deleted.')");
     await page.waitForSelector("#album .album-card:has(.album-name:text-is('holiday-again'))", { state: "detached" });
-    await page.click("#album-view-folders"); // back in the folder Logos, which the view kept
+    await page.click("#album-tree .album-tree-row[data-tree-folder]:has(.album-tree-name:text-is('Logos'))"); // back in the folder Logos, from the tree of folders
     await page.waitForSelector(holiday);
     check(await page.inputValue("#album-import-place") === "strip", "the choice to remove the place stays after the import");
     check((await page.locator("#album-import-place option").allTextContents()).join("|") === "Keep for every reader|Keep to me only|Remove from the file", "imports keep the place, keep it to oneself or remove it");
+    await openMenus(page, "#album-import-place");
     await page.selectOption("#album-import-place", "");
     await page.click(holiday + " .album-favourite");
     await page.waitForSelector(holiday + " .album-favourite[aria-pressed=true]");
@@ -2557,7 +2573,7 @@ function webSource() {
     await page.waitForFunction(() => { const c = document.querySelectorAll("#album .album-timeline .album-card"); return c.length === 1 && c[0].textContent.includes("holiday"); });
     await page.click("#album-choose");
     await page.click("#album-choose-all");
-    await page.click("#album-bulk-unhide");
+    await menuClick(page, "#album-bulk-unhide");
     await page.waitForFunction(() => /1 picture shown again\./.test(document.querySelector("#album")?.textContent || ""));
     await page.waitForSelector("#album .album-timeline .album-card", { state: "detached" });
     await page.click("#album-view-timeline");
@@ -2585,7 +2601,7 @@ function webSource() {
     const [archive] = await Promise.all([page.waitForEvent("download"), page.click("#album-bulk-zip")]);
     check(archive.suggestedFilename() === "album.zip", "the chosen pictures download as one archive");
     // The chosen pictures' time is shifted by an hour (ADR-0198).
-    await page.click("#album-bulk-time");
+    await menuClick(page, "#album-bulk-time");
     await page.waitForSelector("dialog.photo-time-dialog[open]");
     await page.click("#album-time-mode-shift");
     await page.fill("#album-shift-hours", "1");
@@ -2593,20 +2609,20 @@ function webSource() {
     await page.waitForSelector("dialog.photo-time-dialog", { state: "detached" });
     await page.waitForFunction(() => /Time set for \d+ pictures?\./.test(document.querySelector("#album")?.textContent || ""));
     // The chosen pictures are turned and turned back (ADR-0231).
-    await page.click("#album-bulk-turn-right");
+    await menuClick(page, "#album-bulk-turn-right");
     await page.waitForFunction(() => /\d+ pictures? turned\./.test(document.querySelector("#album")?.textContent || ""));
     check(await page.locator("#album .album-thumb img[src*='o=']").count() > 0, "the cards of turned pictures show them turned");
-    await page.click("#album-bulk-turn-left");
+    await menuClick(page, "#album-bulk-turn-left");
     await page.waitForFunction(() => !document.querySelector("#album .album-thumb img[src*='o=']"));
     await page.click("#album-choose");
     await page.click("#album-view-map");
     await page.waitForSelector("#album .photo-map-note");
-    await page.click("#album-view-folders");
-    await page.waitForSelector("#album-add-existing"); // back in the folder, with its tools
+    await page.click("#album-tree .album-tree-row[data-tree-folder]:has(.album-tree-name:text-is('Logos'))");
+    await page.waitForSelector("#album-add-existing", { state: "attached" }); // back in the folder, with its tools
     // A picture dragged onto a folder below moves there, and back onto a
     // folder above it in the trail (ADR-0184), keeping its identity
     // (ADR-0188).
-    await page.click("#album-new-folder");
+    await menuClick(page, "#album-new-folder");
     await page.fill("#album-folder-name", "Prints");
     await page.click("#album .album-new-folder button[type=submit]");
     const prints = "#album .album-folder:has-text('Prints')";
@@ -2685,12 +2701,12 @@ function webSource() {
     // A folder is moved with what it holds: by Move folder into a folder
     // chosen, up by dragging it onto the trail, and down by dragging it
     // onto a folder beside it (ADR-0200).
-    await page.click("#album-new-folder");
+    await menuClick(page, "#album-new-folder");
     await page.fill("#album-folder-name", "Sub");
     await page.click("#album .album-new-folder button[type=submit]");
     const sub = "#album .album-folder:has-text('Sub')";
     await page.click(sub);
-    await page.click("#album-folder-move");
+    await menuClick(page, "#album-folder-move");
     await page.waitForFunction(() => [...document.querySelectorAll("#album-folder-move-target option")].some((o) => o.textContent.endsWith("› Prints")));
     const intoPrints = await page.evaluate(() => [...document.querySelectorAll("#album-folder-move-target option")].find((o) => o.textContent.endsWith("› Prints")).value);
     check(await page.evaluate(() => ![...document.querySelectorAll("#album-folder-move-target option")].some((o) => o.textContent.endsWith("› Sub"))), "a folder is not offered to move into itself");
@@ -2712,9 +2728,9 @@ function webSource() {
     // A folder is deleted from the album, into the trash with what is in
     // it, and its page restores it (ADR-0190).
     await page.click(prints);
-    await page.waitForSelector("#album-folder-delete");
+    await page.waitForSelector("#album-folder-delete", { state: "attached" });
     answer = true;
-    await page.click("#album-folder-delete");
+    await menuClick(page, "#album-folder-delete");
     await page.waitForSelector("#album-folder-restore");
     check((await page.textContent("#album .status")).includes('"Prints" is in the trash.'), "a deleted folder goes to the trash");
     check(await page.locator(prints).count() === 0, "a deleted folder leaves the album");
@@ -2738,12 +2754,12 @@ function webSource() {
       const b = await new Promise((done) => c.toBlob(done, "image/png"));
       return Array.from(new Uint8Array(await b.arrayBuffer()));
     });
-    await page.click("#album-new-folder");
+    await menuClick(page, "#album-new-folder");
     await page.selectOption("#album-folder-space", "PLAT");
     await page.fill("#album-folder-name", "Edits");
     await page.click("#album .album-new-folder button[type=submit]");
     await page.click("#album .album-folder:has-text('Edits')");
-    await page.waitForSelector("#album-add-existing");
+    await page.waitForSelector("#album-add-existing", { state: "attached" });
     await page.setInputFiles("#album-files", { name: "sunset.png", mimeType: "image/png", buffer: Buffer.from(editPng) });
     const sunset = "#album .album-card:has(.album-name:text-is('sunset'))";
     await page.click(sunset + " .album-open");
@@ -2783,12 +2799,55 @@ function webSource() {
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.waitForSelector("#album .album-folder:has-text('Edits')");
 
+    step("album column: the views and a tree of folders stand beside the pictures; a folder is found by name and opened from any view, and what is done there stands in menus (ADR-draft-album-sidebar)");
+    {
+      const edits = "#album-tree .album-tree-row[data-tree-folder]:has(.album-tree-name:text-is('Edits'))";
+      await page.waitForSelector(edits);
+      check(await page.getAttribute("#album-view-folders", "aria-pressed") === "true", "at the top of the folders, All pictures is marked");
+      await page.click("#album-view-timeline");
+      await page.waitForSelector("#album-title:text-is('Timeline')");
+      check(await page.isHidden("#album-add") && await page.isHidden("#album-folder-menu"), "a view that shows no folder adds nothing and changes no folder");
+      await page.fill("#album-tree-search", "edi");
+      await page.waitForFunction(() => {
+        const rows = [...document.querySelectorAll("#album-tree .album-tree-row[data-tree-folder] .album-tree-name")].map((e) => e.textContent);
+        return rows.includes("Edits") && !rows.includes("Logos");
+      });
+      await page.click(edits);
+      await page.waitForSelector("#album .album-trail strong:text-is('Edits')");
+      await page.fill("#album-tree-search", "");
+      await page.waitForSelector(edits + "[aria-current=true]");
+      check(await page.getAttribute("#album-view-folders", "aria-pressed") === "false", "an open folder is marked in the tree, not among the views");
+      // What adds pictures and what changes the folder are menus beside the trail.
+      await page.click("#album-add");
+      await page.waitForSelector("#album-upload");
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#album-upload", { state: "hidden" });
+      await page.click("#album-folder-menu");
+      await page.waitForSelector("#album-folder-delete");
+      check((await page.locator("#album .album-manage button").allTextContents()).join("|") === "New folder|New collection|Move folder|Hide folder|Move folder to trash", "the menu of a folder holds what changes it");
+      await page.click("#album-new-folder");
+      await page.waitForSelector("#album-folder-name");
+      check(await page.isHidden("#album-folder-delete"), "the menu closes once an entry is chosen");
+      await menuClick(page, "#album-new-folder");
+      await page.waitForSelector("#album-folder-name", { state: "hidden" });
+      // On a narrow screen the column opens with a button.
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 600, height: 800 });
+      await page.waitForSelector("#album-side", { state: "hidden" });
+      await page.click("#album-side-toggle");
+      await page.waitForSelector("#album-view-folders");
+      await page.click("#album-view-folders");
+      await page.waitForSelector("#album-side", { state: "hidden" });
+      await page.setViewportSize(size);
+      await page.waitForSelector("#album .album-folder:has-text('Edits')");
+    }
+
     step("album hidden folder: a reader hides a folder with what lies below it, finds it under Hidden and shows it again; a card hides its picture (ADR-0297)");
     const sunsetCard = (where) => `${where} li.album-card:has(.album-name:text-is('sunset'))`;
     await page.click("#album .album-folder:has-text('Edits')");
-    await page.waitForSelector("#album-folder-hide[aria-pressed=false]");
-    await page.click("#album-folder-hide");
-    await page.waitForSelector("#album-folder-hide[aria-pressed=true]");
+    await page.waitForSelector("#album-folder-hide[aria-pressed=false]", { state: "attached" });
+    await menuClick(page, "#album-folder-hide");
+    await page.waitForSelector("#album-folder-hide[aria-pressed=true]", { state: "attached" });
     await page.waitForSelector(sunsetCard("#album .album-grid") + " .album-hidden-chip");
     check(await page.isDisabled(sunsetCard("#album .album-grid") + " .album-hide"), "a picture hidden with its folder is shown again with the folder");
     await page.click("#album-view-timeline");
@@ -2801,15 +2860,13 @@ function webSource() {
     await page.waitForSelector("#album-hidden-folders li", { state: "detached" });
     await page.click("#album-view-timeline");
     await page.waitForSelector(sunsetCard("#album .album-timeline"));
-    await page.click(sunsetCard("#album .album-timeline") + " .album-hide");
+    await menuClick(page, sunsetCard("#album .album-timeline") + " .album-hide");
     await page.waitForSelector(sunsetCard("#album .album-timeline"), { state: "detached" });
     await page.click("#album-view-hidden");
-    await page.waitForSelector(sunsetCard("#album .album-timeline") + " .album-hide[aria-pressed=true]");
-    await page.click(sunsetCard("#album .album-timeline") + " .album-hide");
+    await page.waitForSelector(sunsetCard("#album .album-timeline") + " .album-hide[aria-pressed=true]", { state: "attached" });
+    await menuClick(page, sunsetCard("#album .album-timeline") + " .album-hide");
     await page.waitForSelector(sunsetCard("#album .album-timeline"), { state: "detached" });
-    await page.click("#album-view-folders");
-    await page.waitForSelector("#album-add-existing");
-    await page.click("#album .album-trail button:has-text('All pictures')");
+    await page.click("#album-view-folders"); // the first view is the top of the folders
     await page.waitForSelector("#album .album-folder:has-text('Edits')");
 
     step("album presentation: a folder's pictures are slides by name, with speaker's notes, a presentation window, laser pointer, zoom and stepping (ADR-0176)");
@@ -2824,12 +2881,12 @@ function webSource() {
     });
     await page.goto(base + "/#/album");
     await page.waitForSelector("#album .album-card img");
-    await page.click("#album-new-folder");
+    await menuClick(page, "#album-new-folder");
     await page.selectOption("#album-folder-space", "PLAT");
     await page.fill("#album-folder-name", "Talk");
     await page.click("#album .album-new-folder button[type=submit]");
     await page.click("#album .album-folder:has-text('Talk')");
-    await page.waitForSelector("#album-add-existing");
+    await page.waitForSelector("#album-add-existing", { state: "attached" });
     await page.setInputFiles("#album-files", [
       { name: "10 Outlook.png", mimeType: "image/png", buffer: Buffer.from(slidePng) },
       { name: "2 Plan.png", mimeType: "image/png", buffer: Buffer.from(slidePng) },
@@ -3072,7 +3129,7 @@ function webSource() {
       await page.click("#photo-viewer-close");
       await page.click("#album-people-back");
       await page.waitForSelector(ada);
-      await page.click("#album-view-folders");
+      await page.click("#album-tree .album-tree-row[data-tree-folder]:has(.album-tree-name:text-is('Talk'))");
       await page.waitForSelector("#album .album-card .album-name:text-is('2 Plan')"); // back in the folder Talk
     }
 
@@ -3115,7 +3172,7 @@ function webSource() {
       check((await setFaces(other, [])) === 200, "the face named for the test is removed again");
       check((await page.request.put(base + "/api/settings/faces", { data: { recognition: false } })).status() === 200, "recognition turned off again");
       await page.click("#album-people-back");
-      await page.click("#album-view-folders");
+      await page.click("#album-tree .album-tree-row[data-tree-folder]:has(.album-tree-name:text-is('Talk'))");
       await page.waitForSelector("#album .album-card .album-name:text-is('2 Plan')");
     }
 
@@ -3307,7 +3364,7 @@ function webSource() {
     await page.fill("#album input[type=search]", drawingKey);
     await page.selectOption("#album select[aria-label=Kind]", "drawing");
     await page.waitForFunction(() => document.querySelectorAll("#album .album-card").length === 1);
-    await page.click("#album .album-card .album-copy");
+    await menuClick(page, "#album .album-card .album-copy");
     await page.waitForSelector("#album .notice:has-text('copied')");
     check(await page.evaluate(() => Boolean(JSON.parse(localStorage.getItem("ot.albumClip"))?.attachment?.id)), "this browser keeps the copied picture");
     await page.goto(base + "/#/item/PLAT-2?edit");

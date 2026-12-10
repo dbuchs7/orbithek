@@ -433,9 +433,9 @@ The **Calendar** shows items with date fields as a **Month**, **Week** or **Agen
 
 ### Views of the album
 
-The **Album** shows the pictures and drawings of every page and task you may read. Resting the mouse on a picture for two to three seconds shows it larger beside its card; the preview goes when the pointer leaves, and a click opens the picture as before. Choose how it shows them:
+The **Album** shows the pictures and drawings of every page and task you may read. Resting the mouse on a picture for two to three seconds shows it larger beside its card; the preview goes when the pointer leaves, and a click opens the picture as before. Choose how it shows them in the column on the left, under **Library**:
 
-- **Folders**: pictures in folders of a room; a **collection** gathers labelled pictures of every room;
+- **All pictures**: the pictures of every folder, with the folders of each room at the top; a **collection** gathers labelled pictures of every room;
 - **Timeline**: by the month they were taken;
 - **Favourites**: the pictures you marked with the star;
 - **On this day**: pictures taken on this day in earlier years;
@@ -445,19 +445,21 @@ The **Album** shows the pictures and drawings of every page and task you may rea
 - **Hidden**: the pictures you hid (see below).
 
 A picture you hid stays out of your **Timeline**, **On this day**, the **Map**, **Places** and **People**, but stays in its folder, in collections and among your favourites, and nobody else's album changes. Hide a picture with **Hide** in the viewer, or several at once under **Choose several**; **Show again** brings it back. A hidden picture shows the chip *Hidden* on its card.
-A whole folder is hidden the same way: in the folder, **Hide folder** keeps it, every folder below it and all their pictures out of these views; the folder and its pictures show the chip *Hidden*, a picture hidden with its folder says *Hidden with its folder*, and **Show folder again**, in the folder or in the list **Hidden folders** at the top of the view **Hidden**, brings them back. **Hide** also stands on every picture's card.
+A whole folder is hidden the same way: in the folder, **Hide folder** keeps it, every folder below it and all their pictures out of these views; the folder and its pictures show the chip *Hidden*, a picture hidden with its folder says *Hidden with its folder*, and **Show folder again**, in the folder or in the list **Hidden folders** at the top of the view **Hidden**, brings them back. **Hide** also stands in the menu of every picture's card.
 
 **Places** names the town each picture was taken in from its place, groups the towns by country and shows how many pictures each holds; click a town to see its pictures, and **All places** to go back. The names come from a list of the world's towns that Orbithek carries itself (GeoNames), so no place is sent anywhere to be named; a picture far from every town is counted but not named. A place its uploader keeps to themselves names no town for anyone else. The search also finds pictures by the name of their town or region, and the viewer names the town beside the place.
 
 Search by name, label, key or title, and narrow by kind, room and label. The search also takes a date and finds the pictures taken then, or added then when a picture tells no time: a year (*2026*), a month (*11.2026*, *2026-11*, *November 2026*), a day (*10.11.2026*, *2026-11-10*, *10 November 2026*), or a day or month without a year (*10.11.*, *November*), which finds it in every year.
 
-In the **Folders** view, the path to the open folder stands above its contents, with what changes the folder itself beside it: **New folder**, **New collection** and **Move folder to trash**, or **Change rule** and **Move collection to trash** in a collection. Below it are the ways to add pictures, then the folders, and right above the pictures their number, **Choose several** and **Present N pictures**.
+Below the library, the column shows the **Folders** as a tree: every room, and below it its folders and collections. A click on a folder opens it, from any view; the arrow before it shows the folders below it. The field **Find a folder or collection** finds a folder by its name and shows it with the folders above it. On a narrow screen, **Library and folders** opens the column.
+
+Above the pictures stands the path to the open folder with the number of pictures, and at the end of the same row what is done there: **Present N pictures**, **Add**, **Choose several** and the menu **Folder and collection** (⋯) with **New folder**, **New collection**, **Move folder**, **Hide folder** and **Move folder to trash**, or **Change rule** and **Move collection to trash** in a collection. Below follow the search and the filters with the order, then the folders and the pictures.
 
 ### Uploading and importing
 
 Pictures are added where you are, in the **Folders** view:
 
-- *In a folder*, choose **Upload pictures**, drop pictures and ZIP archives onto the album, or paste a picture with Ctrl+V, such as a screenshot. An empty folder shows a large area for this. **Add from the album…** brings pictures that are already in the album into the folder: choose **Copy**, and the original stays where it is, or **Move**, and the picture moves with its versions, unless you may not change it or a text shows it. The album remembers the choice.
+- *In a folder*, choose **Add** and there **Upload pictures**, drop pictures and ZIP archives onto the album, or paste a picture with Ctrl+V, such as a screenshot. An empty folder shows a large area for this. **Add from the album…** brings pictures that are already in the album into the folder: choose **Copy**, and the original stays where it is, or **Move**, and the picture moves with its versions, unless you may not change it or a text shows it. The album remembers the choice.
 - *In a collection*, the same ways work. A collection holds no files of its own, so the album asks which folder the new pictures are kept in, or makes a **New folder…**. The collection remembers the folder for everyone who adds to it and proposes it next time; only whoever may edit the collection changes it. Each picture gets the collection's labels and so shows in the collection. **Add from the album…** gives pictures already in the album the collection's labels, without copying them.
 - *At the top* of the album, uploading, dropping or pasting asks for the folder as well, and that folder then opens.
 
@@ -551,16 +553,16 @@ Only the pictures and the notes reach the server, not the presentation file. Ani
 
 ### Working with pictures
 
-A click opens a picture with its details: when and where it was taken, camera, exposure, labels and the item it belongs to. A picture's card and its menu offer:
+A click opens a picture with its details: when and where it was taken, camera, exposure, labels and the item it belongs to. The menu (⋯) beside the name on a picture's card offers:
 
 - **Rename**: gives the picture another name (see *Renaming pictures and files*);
 - **Copy**: to paste it into a page with Ctrl+V; the copy remembers its original and tells when the original changed;
 - **Export**: PNG, JPEG, or SVG for drawings;
 - **Insert** into the page being edited, **Delete**, and older versions.
 
-**Choose several** selects many pictures at once to add labels, mark favourites, move them to a folder, download them with **Download as ZIP** or delete them all at once with **Delete**; **Choose all shown** chooses every picture shown.
+**Choose several** selects many pictures at once to add labels, mark favourites, move them to a folder, download them with **Download as ZIP** or delete them all at once with **Delete**; **Choose all shown** chooses every picture shown. **More** holds hiding, place, time and turning.
 
-In the folders, a picture is moved or copied by dragging it onto a folder: onto a folder listed below the open one, or onto a folder above it in the path at the top. Where you drop it, a menu offers **Move here** and **Copy here**; Escape keeps the picture where it is. Holding Ctrl or Alt while dropping copies without the menu, holding Shift moves without it. A chosen picture takes every chosen picture with it. A moved picture stays the same picture: all its versions, labels, speaker's notes, place and favourite marks go with it, and copies of it in pages still find their original. A picture that you may not change, that a text shows or that is protected, and a drawing that comments are on, stay where they are; the album says which and why. Without a mouse, choose the pictures and use **Move to folder…**, which moves them the same way.
+In the folders, a picture is moved or copied by dragging it onto a folder: onto a folder listed below the open one, onto a folder of the tree on the left, or onto a folder above it in the path at the top. Where you drop it, a menu offers **Move here** and **Copy here**; Escape keeps the picture where it is. Holding Ctrl or Alt while dropping copies without the menu, holding Shift moves without it. A chosen picture takes every chosen picture with it. A moved picture stays the same picture: all its versions, labels, speaker's notes, place and favourite marks go with it, and copies of it in pages still find their original. A picture that you may not change, that a text shows or that is protected, and a drawing that comments are on, stay where they are; the album says which and why. Without a mouse, choose the pictures and use **Move to folder…**, which moves them the same way.
 
 ### Renaming pictures and files
 

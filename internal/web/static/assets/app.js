@@ -4919,7 +4919,7 @@ async function whiteboardsView() {
 }
 
 function albumView() {
-  screen()(h("h1", {}, t("album.title"), " ", helpLink("album")), h("p", { class: "muted", text: t("album.intro") }), h("section", { id: "album" }, albumBrowser()));
+  screen()(h("h1", {}, t("album.title"), " ", helpLink("album")), h("section", { id: "album" }, albumBrowser()));
 }
 
 // presentScreen is the presenter's window of a presentation of the

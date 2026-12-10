@@ -433,9 +433,9 @@ Der **Kalender** zeigt Einträge mit Datumsfeldern als **Monat**, **Woche** oder
 
 ### Ansichten des Albums
 
-Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die man lesen darf. Ruht die Maus zwei bis drei Sekunden auf einem Bild, erscheint es grösser neben seiner Karte; die Vorschau verschwindet, sobald der Zeiger das Bild verlässt, und ein Klick öffnet das Bild wie bisher. Man wählt, wie es sie zeigt:
+Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die man lesen darf. Ruht die Maus zwei bis drei Sekunden auf einem Bild, erscheint es grösser neben seiner Karte; die Vorschau verschwindet, sobald der Zeiger das Bild verlässt, und ein Klick öffnet das Bild wie bisher. Man wählt in der Spalte links unter **Bibliothek**, wie es sie zeigt:
 
-- **Ordner**: Bilder in Ordnern eines Raums; eine **Sammlung** trägt Bilder mit bestimmten Labels aus allen Räumen zusammen;
+- **Alle Bilder**: die Bilder aller Ordner, zuoberst die Ordner jedes Raums; eine **Sammlung** trägt Bilder mit bestimmten Labels aus allen Räumen zusammen;
 - **Zeitachse**: nach dem Monat der Aufnahme;
 - **Favoriten**: die mit dem Stern markierten Bilder;
 - **An diesem Tag**: Bilder, die an diesem Tag in früheren Jahren aufgenommen wurden;
@@ -445,19 +445,21 @@ Das **Album** zeigt die Bilder und Zeichnungen aller Seiten und Aufgaben, die ma
 - **Ausgeblendet**: die Bilder, die man ausgeblendet hat (siehe unten).
 
 Ein ausgeblendetes Bild erscheint nicht mehr in der eigenen **Zeitachse**, unter **An diesem Tag**, auf der **Karte**, unter **Orte** und unter **Personen**, bleibt aber in seinem Ordner, in Sammlungen und unter den Favoriten, und das Album aller anderen bleibt unverändert. Man blendet ein Bild mit **Ausblenden** in der Ansicht aus, oder mehrere zugleich unter **Mehrere auswählen**; **Wieder einblenden** holt es zurück. Ein ausgeblendetes Bild trägt auf seiner Karte den Chip *Ausgeblendet*.
-Ein ganzer Ordner wird gleich ausgeblendet: Im Ordner hält **Ordner ausblenden** ihn, alle Ordner darunter und alle ihre Bilder aus diesen Ansichten fern; Ordner und Bilder tragen den Chip *Ausgeblendet*, ein mit dem Ordner ausgeblendetes Bild sagt *Mit dem Ordner ausgeblendet*, und **Ordner wieder einblenden**, im Ordner oder in der Liste **Ausgeblendete Ordner** oben in der Ansicht **Ausgeblendet**, holt sie zurück. **Ausblenden** steht zudem auf der Karte jedes Bildes.
+Ein ganzer Ordner wird gleich ausgeblendet: Im Ordner hält **Ordner ausblenden** ihn, alle Ordner darunter und alle ihre Bilder aus diesen Ansichten fern; Ordner und Bilder tragen den Chip *Ausgeblendet*, ein mit dem Ordner ausgeblendetes Bild sagt *Mit dem Ordner ausgeblendet*, und **Ordner wieder einblenden**, im Ordner oder in der Liste **Ausgeblendete Ordner** oben in der Ansicht **Ausgeblendet**, holt sie zurück. **Ausblenden** steht zudem im Menü der Karte jedes Bildes.
 
 **Orte** nennt zu jedem Bild den Ort, an dem es aufgenommen wurde, gruppiert die Orte nach Ländern und zeigt, wie viele Bilder jeder enthält; ein Klick auf einen Ort zeigt seine Bilder, **Alle Orte** führt zurück. Die Namen stammen aus einer Liste der Orte der Welt, die Orbithek selbst mitbringt (GeoNames), so dass kein Aufnahmeort zur Benennung irgendwohin gesendet wird; ein Bild fern von jedem Ort wird gezählt, aber nicht benannt. Ein Aufnahmeort, den die hochladende Person für sich behält, nennt für niemanden sonst einen Ort. Die Suche findet Bilder auch nach dem Namen ihres Orts oder ihrer Region, und die Ansicht nennt den Ort neben dem Aufnahmeort.
 
 Man sucht nach Name, Label, Schlüssel oder Titel und schränkt nach Art, Raum und Label ein. Die Suche nimmt auch ein Datum und findet die Bilder, die dann aufgenommen wurden, oder, wenn ein Bild keine Zeit nennt, dann hinzugefügt wurden: ein Jahr (*2026*), einen Monat (*11.2026*, *2026-11*, *November 2026*), einen Tag (*10.11.2026*, *2026-11-10*, *10. November 2026*) oder einen Tag oder Monat ohne Jahr (*10.11.*, *November*), der in jedem Jahr gefunden wird.
 
-In der Ansicht **Ordner** steht über dem Inhalt der Pfad zum offenen Ordner, daneben, was den Ordner selbst ändert: **Neuer Ordner**, **Neue Sammlung** und **Ordner in den Papierkorb**, in einer Sammlung **Regel ändern** und **Sammlung in den Papierkorb**. Darunter folgen die Wege, Bilder hinzuzufügen, dann die Ordner und direkt über den Bildern ihre Zahl, **Mehrere auswählen** und **N Bilder präsentieren**.
+Unter der Bibliothek zeigt die Spalte die **Ordner** als Baum: jeden Raum, darunter seine Ordner und Sammlungen. Ein Klick auf einen Ordner öffnet ihn, aus jeder Ansicht; der Pfeil davor zeigt die Ordner darunter. Das Feld **Ordner oder Sammlung suchen** findet einen Ordner nach seinem Namen und zeigt ihn mit den Ordnern darüber. Auf einem schmalen Bildschirm öffnet **Bibliothek und Ordner** die Spalte.
+
+Über den Bildern steht der Pfad zum offenen Ordner mit der Zahl der Bilder, und am Ende derselben Zeile, was man dort tut: **N Bilder präsentieren**, **Hinzufügen**, **Mehrere auswählen** und das Menü **Ordner und Sammlung** (⋯) mit **Neuer Ordner**, **Neue Sammlung**, **Ordner verschieben**, **Ordner ausblenden** und **Ordner in den Papierkorb**, in einer Sammlung **Regel ändern** und **Sammlung in den Papierkorb**. Darunter folgen die Suche und die Filter mit der Reihenfolge, dann die Ordner und die Bilder.
 
 ### Hochladen und importieren
 
 Bilder werden dort hinzugefügt, wo man gerade ist, in der Ansicht **Ordner**:
 
-- *In einem Ordner* wählt man **Bilder hochladen**, legt Bilder und ZIP-Archive auf dem Album ab oder fügt ein Bild mit Strg+V ein, etwa ein Bildschirmfoto. Ein leerer Ordner zeigt dafür eine grosse Fläche. **Aus dem Album hinzufügen…** holt Bilder, die schon im Album sind, in den Ordner: Mit **Kopieren** bleibt das Original, wo es ist; mit **Verschieben** wandert das Bild mit seinen Versionen, ausser man darf es nicht ändern oder ein Text zeigt es. Das Album merkt sich die Wahl.
+- *In einem Ordner* wählt man **Hinzufügen** und dort **Bilder hochladen**, legt Bilder und ZIP-Archive auf dem Album ab oder fügt ein Bild mit Strg+V ein, etwa ein Bildschirmfoto. Ein leerer Ordner zeigt dafür eine grosse Fläche. **Aus dem Album hinzufügen…** holt Bilder, die schon im Album sind, in den Ordner: Mit **Kopieren** bleibt das Original, wo es ist; mit **Verschieben** wandert das Bild mit seinen Versionen, ausser man darf es nicht ändern oder ein Text zeigt es. Das Album merkt sich die Wahl.
 - *In einer Sammlung* gelten dieselben Wege. Eine Sammlung hält keine eigenen Dateien; das Album fragt deshalb, in welchem Ordner die neuen Bilder abgelegt werden, oder legt einen **Neuer Ordner…** an. Die Sammlung merkt sich den Ordner für alle, die Bilder hinzufügen, und schlägt ihn beim nächsten Mal vor; ändern kann ihn nur, wer die Sammlung bearbeiten darf. Jedes Bild erhält die Labels der Sammlung und erscheint so in ihr. **Aus dem Album hinzufügen…** gibt Bildern, die schon im Album sind, die Labels der Sammlung, ohne sie zu kopieren.
 - *Ganz oben* im Album fragt das Hochladen, Ablegen oder Einfügen ebenfalls nach dem Ordner, der sich danach öffnet.
 
@@ -551,16 +553,16 @@ Nur die Bilder und die Notizen gelangen auf den Server, nicht die Präsentations
 
 ### Mit Bildern arbeiten
 
-Ein Klick öffnet ein Bild mit seinen Angaben: Zeitpunkt und Ort der Aufnahme, Kamera, Belichtung, Labels und der zugehörige Eintrag. Die Karte eines Bildes und ihr Menü bieten:
+Ein Klick öffnet ein Bild mit seinen Angaben: Zeitpunkt und Ort der Aufnahme, Kamera, Belichtung, Labels und der zugehörige Eintrag. Das Menü (⋯) neben dem Namen auf der Karte eines Bildes bietet:
 
 - **Umbenennen**: gibt dem Bild einen anderen Namen (siehe *Bilder und Dateien umbenennen*);
 - **Kopieren**: um es mit Ctrl+V in eine Seite einzufügen; die Kopie kennt ihr Original und meldet, wenn es sich geändert hat;
 - **Exportieren**: PNG, JPEG oder bei Zeichnungen SVG;
 - **Einfügen** in die gerade bearbeitete Seite, **Löschen** und ältere Versionen.
 
-**Mehrere auswählen** wählt viele Bilder auf einmal aus, um Labels hinzuzufügen, Favoriten zu markieren, sie in einen Ordner zu verschieben, sie mit **Als ZIP herunterladen** herunterzuladen oder sie mit **Löschen** auf einmal zu löschen; **Alle angezeigten auswählen** wählt alle gezeigten Bilder.
+**Mehrere auswählen** wählt viele Bilder auf einmal aus, um Labels hinzuzufügen, Favoriten zu markieren, sie in einen Ordner zu verschieben, sie mit **Als ZIP herunterladen** herunterzuladen oder sie mit **Löschen** auf einmal zu löschen; **Alle angezeigten auswählen** wählt alle gezeigten Bilder. Unter **Mehr** stehen Ausblenden, Ort, Zeit und Drehen.
 
-In den Ordnern verschiebt oder kopiert man ein Bild, indem man es auf einen Ordner zieht: auf einen Ordner, der unter dem geöffneten aufgeführt ist, oder auf einen übergeordneten Ordner im Pfad oben. Beim Loslassen bietet ein Menü **Hierher verschieben** und **Hierher kopieren** an; Escape lässt das Bild, wo es ist. Wer beim Loslassen Strg oder Alt gedrückt hält, kopiert ohne Menü, mit Umschalt verschiebt man ohne Menü. Ein ausgewähltes Bild nimmt alle ausgewählten Bilder mit. Ein verschobenes Bild bleibt dasselbe Bild: Alle Versionen, Labels, Elementnotizen, der Ort und die Favoriten-Markierungen gehen mit, und Kopien in Seiten finden ihr Original weiterhin. Ein Bild, das man nicht ändern darf, das ein Text zeigt oder das geschützt ist, und eine Zeichnung mit Kommentaren bleiben, wo sie sind; das Album nennt sie mit dem Grund. Ohne Maus wählt man die Bilder aus und nutzt **In Ordner verschieben…**, das sie auf dieselbe Weise verschiebt.
+In den Ordnern verschiebt oder kopiert man ein Bild, indem man es auf einen Ordner zieht: auf einen Ordner, der unter dem geöffneten aufgeführt ist, auf einen Ordner im Baum links oder auf einen übergeordneten Ordner im Pfad oben. Beim Loslassen bietet ein Menü **Hierher verschieben** und **Hierher kopieren** an; Escape lässt das Bild, wo es ist. Wer beim Loslassen Strg oder Alt gedrückt hält, kopiert ohne Menü, mit Umschalt verschiebt man ohne Menü. Ein ausgewähltes Bild nimmt alle ausgewählten Bilder mit. Ein verschobenes Bild bleibt dasselbe Bild: Alle Versionen, Labels, Elementnotizen, der Ort und die Favoriten-Markierungen gehen mit, und Kopien in Seiten finden ihr Original weiterhin. Ein Bild, das man nicht ändern darf, das ein Text zeigt oder das geschützt ist, und eine Zeichnung mit Kommentaren bleiben, wo sie sind; das Album nennt sie mit dem Grund. Ohne Maus wählt man die Bilder aus und nutzt **In Ordner verschieben…**, das sie auf dieselbe Weise verschiebt.
 
 ### Bilder und Dateien umbenennen
 
