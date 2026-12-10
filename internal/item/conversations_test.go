@@ -2,6 +2,7 @@ package item
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -273,5 +274,99 @@ func TestAnInspectionIsNotInTheFeedOrHistoryOfTheParticipants(t *testing.T) {
 		if e.Kind == ConversationInspected || e.Kind == ConversationHeld {
 			t.Errorf("the history shows %s", e.Kind)
 		}
+	}
+}
+
+func TestOnlyItsAuthorEditsOrDeletesAMessage(t *testing.T) {
+	s := setup(t)
+	anna, ben := s.As("anna"), s.As("ben")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	m, err := anna.Say(c.ID, "Treffen um 9")
+	noErr(t, err)
+	if _, err := ben.EditMessage(c.ID, m.ID, "Treffen um 10"); !errors.Is(err, ErrForbidden) {
+		t.Errorf("ben edits anna's message: %v", err)
+	}
+	if err := ben.DeleteMessage(c.ID, m.ID); !errors.Is(err, ErrForbidden) {
+		t.Errorf("ben deletes anna's message: %v", err)
+	}
+	if _, err := s.As("cleo").EditMessage(c.ID, m.ID, "x"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("cleo edits it: %v", err)
+	}
+	if _, err := anna.EditMessage(c.ID, m.ID, " "); !errors.Is(err, ErrValidation) {
+		t.Errorf("an empty text: %v", err)
+	}
+	edited, err := anna.EditMessage(c.ID, m.ID, "Treffen um 10")
+	noErr(t, err)
+	if edited.Text != "Treffen um 10" || edited.Edited.IsZero() {
+		t.Fatalf("edited %+v", edited)
+	}
+	noErr(t, anna.DeleteMessage(c.ID, m.ID))
+	if err := anna.DeleteMessage(c.ID, m.ID); !errors.Is(err, ErrValidation) {
+		t.Errorf("deleted twice: %v", err)
+	}
+	msgs, err := ben.ConversationMessages(c.ID, edited.At)
+	noErr(t, err)
+	if len(msgs) != 1 || !msgs[0].Deleted || msgs[0].Text != "" {
+		t.Fatalf("ben reads %+v", msgs)
+	}
+}
+
+func TestReactionsAreGivenAndTakenBackOncePerPerson(t *testing.T) {
+	s := setup(t)
+	anna, ben := s.As("anna"), s.As("ben")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	m, err := anna.Say(c.ID, "Fertig!")
+	noErr(t, err)
+	if _, err := ben.React(c.ID, m.ID, "🙈", true); !errors.Is(err, ErrValidation) {
+		t.Errorf("a reaction outside the set: %v", err)
+	}
+	if _, err := s.As("cleo").React(c.ID, m.ID, "👍", true); !errors.Is(err, ErrNotFound) {
+		t.Errorf("cleo reacts: %v", err)
+	}
+	_, err = ben.React(c.ID, m.ID, "🎉", true)
+	noErr(t, err)
+	_, err = ben.React(c.ID, m.ID, "🎉", true)
+	noErr(t, err)
+	got, err := anna.React(c.ID, m.ID, "👍", true)
+	noErr(t, err)
+	want := []Reaction{{Reaction: "👍", People: []string{"anna"}}, {Reaction: "🎉", People: []string{"ben"}}}
+	if fmt.Sprint(got.Reactions) != fmt.Sprint(want) {
+		t.Fatalf("reactions %+v, want %+v", got.Reactions, want)
+	}
+	got, err = ben.React(c.ID, m.ID, "🎉", false)
+	noErr(t, err)
+	if len(got.Reactions) != 1 {
+		t.Errorf("taken back: %+v", got.Reactions)
+	}
+	if feed, _ := anna.Changes(0, 1000); slices.ContainsFunc(feed, func(ch Change) bool { return s.log[ch.Seq-1].Kind == MessageReactionAdded }) {
+		t.Error("a reaction reaches the feed")
+	}
+	// A purged day takes its reactions with it.
+	day := s.conversationDays(c.ID)[0].ID
+	_, _, err = s.ExpireConversations(ConversationExpiry{MessagesBefore: time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)}, 10)
+	noErr(t, err)
+	if _, ok := s.messageReactions[day]; ok {
+		t.Error("the reactions of a purged day are kept")
+	}
+}
+
+func TestConversationOfNamesTheConversationOfADay(t *testing.T) {
+	s := setup(t)
+	anna := s.As("anna")
+	c, _, err := anna.OpenConversation([]string{"ben"})
+	noErr(t, err)
+	_, err = anna.Say(c.ID, "eins")
+	noErr(t, err)
+	day := s.conversationDays(c.ID)[0].ID
+	for _, id := range []ID{c.ID, day} {
+		if conv, people, ok := s.ConversationOf(id); !ok || conv != c.ID || !slices.Equal(people, []string{"anna", "ben"}) {
+			t.Errorf("ConversationOf(%s) = %s %v %v", id, conv, people, ok)
+		}
+	}
+	page := mustItem(t)(s.Create("admin", NewItem{Space: "PLAT", Type: "page", Title: "Seite"}))
+	if _, _, ok := s.ConversationOf(page.ID); ok {
+		t.Error("a page is a conversation")
 	}
 }

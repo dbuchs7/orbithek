@@ -713,6 +713,11 @@ const (
 	ConversationInspected EventKind = "ConversationInspected"
 	ConversationHeld      EventKind = "ConversationHeld"
 	ConversationReleased  EventKind = "ConversationReleased"
+	// MessageReactionAdded and MessageReactionRemoved give and take back
+	// the actor's reaction Reaction, one of Reactions, to the message
+	// Comment on the item of a day Item.
+	MessageReactionAdded   EventKind = "MessageReactionAdded"
+	MessageReactionRemoved EventKind = "MessageReactionRemoved"
 )
 
 // TemplateRef names a version of a Word template (ADR-0167).
@@ -746,6 +751,7 @@ type Event struct {
 	TypeDef     *TypeDef // TypeDefined
 	Space       string   // SpaceCreated, ItemCreated, ItemMoved, SpaceTrashed, SpaceRestored, SpacePurged, SpaceRequested, SpaceRequestApproved
 	SpaceName   string   // SpaceCreated, SpaceRenamed, SpaceRequested, SpaceRequestApproved
+	Reaction    string   // MessageReactionAdded, MessageReactionRemoved: one of Reactions (ADR-draft-direct-messages)
 	Purpose     string   // SpaceCreated: what a room is for; SpaceForConversations, or empty for an ordinary room (ADR-draft-direct-messages)
 	TypeName    string   // ItemCreated, TypeRemoved, ItemRetyped
 	TypeVersion int      // ItemCreated, ItemRetyped

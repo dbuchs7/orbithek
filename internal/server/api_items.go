@@ -228,6 +228,9 @@ func (h itemHandlers) write(w http.ResponseWriter, r *http.Request, status int, 
 	if err == nil && h.d.Whiteboards != nil {
 		h.d.Whiteboards.Revalidate()
 	}
+	if err == nil && h.d.Conversations != nil {
+		h.d.Conversations.Notice(h.d.DB)
+	}
 	switch {
 	case err != nil:
 		h.fail(w, err)

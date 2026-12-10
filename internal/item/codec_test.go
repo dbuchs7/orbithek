@@ -1999,7 +1999,13 @@ func conversationLog(t *testing.T) []Event {
 	anna := s.As("anna")
 	c, _, err := anna.OpenConversation([]string{"ben"})
 	noErr(t, err)
-	_, err = anna.Say(c.ID, "Hallo Ben")
+	m, err := anna.Say(c.ID, "Hallo Ben")
+	noErr(t, err)
+	_, err = s.As("ben").React(c.ID, m.ID, "👍", true)
+	noErr(t, err)
+	_, err = s.As("ben").React(c.ID, m.ID, "👍", false)
+	noErr(t, err)
+	_, err = anna.EditMessage(c.ID, m.ID, "Hallo Ben!")
 	noErr(t, err)
 	noErr(t, s.GrantSystemRole("admin", "ines", RoleInspection))
 	ines := s.As("ines")
@@ -2677,7 +2683,7 @@ func (failingSealer) Seal(ID, []byte, []byte) ([]byte, error) { return nil, erro
 func (failingSealer) Open(ID, []byte, []byte) ([]byte, error) { return nil, errors.New("no") }
 
 var allEventKinds = []EventKind{
-	ConversationInspected, ConversationHeld, ConversationReleased,
+	ConversationInspected, ConversationHeld, ConversationReleased, MessageReactionAdded, MessageReactionRemoved,
 	ItemRetyped, SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn,
 	TypeDefined, TypeRemoved, SpaceCreated, ItemCreated, TitleSet, PropertySet, Transitioned, ItemMoved,
 	BodyCommitted, RelationAdded, RelationRemoved, ItemTrashed, ItemRestored, ItemPurged,

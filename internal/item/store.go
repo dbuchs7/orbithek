@@ -97,6 +97,10 @@ type Store struct {
 	// conversationHolds are the conversations kept from the retention
 	// rules, with the reason (ADR-draft-direct-messages).
 	conversationHolds map[ID]string
+	// messageReactions are the reactions to direct messages: by the item
+	// of a day, the message, the reaction, the people who gave it in the
+	// order given (ADR-draft-direct-messages).
+	messageReactions map[ID]map[ID]map[string][]string
 }
 
 // Journal makes batches of events durable. Append returns only after the
@@ -1094,7 +1098,7 @@ func (s *Store) apply(e Event) {
 		s.applySpace(e, touch)
 	case SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn:
 		s.applySpaceRequest(e)
-	case ConversationInspected, ConversationHeld, ConversationReleased:
+	case ConversationInspected, ConversationHeld, ConversationReleased, MessageReactionAdded, MessageReactionRemoved:
 		s.applyConversation(e)
 	case SecretSet, SecretRemoved, SecretRequested, SecretGranted, SecretDeclined, SecretErased:
 		s.applySecret(e)
@@ -1117,6 +1121,9 @@ func (s *Store) purgeItems(ids ...ID) []ID {
 	touched := slices.Clone(ids)
 	for _, id := range ids {
 		purged[id] = true
+		// Reactions to a day's messages go with the day
+		// (ADR-draft-direct-messages).
+		delete(s.messageReactions, id)
 		// The content leaves the history too, not only the item: what is
 		// purged must not be readable through History (ADR-0026).
 		for _, i := range s.touching[id] {

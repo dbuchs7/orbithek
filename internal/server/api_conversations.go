@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"time"
@@ -26,6 +27,12 @@ func conversationRoutes(h itemHandlers) []Route {
 		{Method: http.MethodGet, Pattern: "/api/conversations/{id}", Summary: "One of one's conversations: its people and the days with messages", Handler: http.HandlerFunc(h.getConversation), Response: conversationAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/{id}/messages", Summary: "The messages of one day (day=YYYY-MM-DD, by default the newest day with messages) of one of one's conversations, in the order written", Handler: http.HandlerFunc(h.conversationMessages), Response: messagesAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/conversations/{id}/messages", Summary: "Write a message into one of one's conversations", Handler: http.HandlerFunc(h.say), Request: sayRequest{}, Response: messageAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}", Summary: "Change the text of one's own message", Handler: http.HandlerFunc(h.editMessage), Request: sayRequest{}, Response: messageAnswer{}},
+		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}", Summary: "Delete one's own message: it stays in its place without text", Handler: http.HandlerFunc(h.deleteMessage)},
+		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Give one's reaction to a message, one of the reactions /api/conversations/reactions lists", Handler: http.HandlerFunc(h.react(true)), Response: messageAnswer{}},
+		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Take back one's reaction to a message", Handler: http.HandlerFunc(h.react(false)), Response: messageAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/conversations/reactions", Summary: "The reactions a message can be given", Handler: http.HandlerFunc(h.listReactions), Response: reactionsAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/conversations/live", Summary: "A stream of server-sent events: event changed with the ID of one's conversation whenever a message in it is written, changed, deleted or reacted to; no content", Handler: http.HandlerFunc(h.conversationStream)},
 		{Method: http.MethodPost, Pattern: "/api/conversations/search", Summary: "The conversations a person takes part in, without their messages, with a reason that is recorded (holders of the system role inspection)", Handler: http.HandlerFunc(h.searchConversations), Request: searchConversationsRequest{}, Response: conversationsAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/conversations/{id}/inspection", Summary: "Read a conversation one takes no part in, with every message it still holds, with a reason that is recorded (holders of the system role inspection)", Handler: http.HandlerFunc(h.inspectConversation), Request: reasonRequest{}, Response: inspectionAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/hold", Summary: "Keep a conversation from the retention rules, with a reason (holders of the system role inspection)", Handler: http.HandlerFunc(h.holdConversation), Request: reasonRequest{}},
@@ -55,11 +62,20 @@ type (
 		Username string      `json:"username"`
 	}
 	messageJSON struct {
-		ID      item.ID     `json:"id"`
-		Author  auth.UserID `json:"author"`
-		At      time.Time   `json:"at"`
-		Text    string      `json:"text"`
-		Deleted bool        `json:"deleted,omitempty"`
+		ID        item.ID        `json:"id"`
+		Author    auth.UserID    `json:"author"`
+		At        time.Time      `json:"at"`
+		Edited    *time.Time     `json:"edited,omitempty"`
+		Text      string         `json:"text"`
+		Deleted   bool           `json:"deleted,omitempty"`
+		Reactions []reactionJSON `json:"reactions,omitempty"`
+	}
+	reactionJSON struct {
+		Reaction string        `json:"reaction"`
+		People   []auth.UserID `json:"people"`
+	}
+	reactionsAnswer struct {
+		Reactions []string `json:"reactions"`
 	}
 	conversationDayJSON struct {
 		Day      string        `json:"day"`
@@ -131,6 +147,17 @@ func toMessagesJSON(ms []item.Message) []messageJSON {
 	out := make([]messageJSON, len(ms))
 	for i, m := range ms {
 		out[i] = messageJSON{ID: m.ID, Author: auth.UserID(m.Author), At: m.At, Text: m.Text, Deleted: m.Deleted}
+		if !m.Edited.IsZero() {
+			at := m.Edited
+			out[i].Edited = &at
+		}
+		for _, r := range m.Reactions {
+			people := make([]auth.UserID, len(r.People))
+			for k, p := range r.People {
+				people[k] = auth.UserID(p)
+			}
+			out[i].Reactions = append(out[i].Reactions, reactionJSON{Reaction: r.Reaction, People: people})
+		}
 	}
 	return out
 }
@@ -223,6 +250,91 @@ func (h itemHandlers) say(w http.ResponseWriter, r *http.Request) {
 		}
 		return messageAnswer{Message: toMessagesJSON([]item.Message{m})[0]}, nil
 	})
+}
+
+func (h itemHandlers) editMessage(w http.ResponseWriter, r *http.Request) {
+	var req sayRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	h.write(w, r, http.StatusOK, func(x *item.Session, _ *item.Store) (any, error) {
+		m, err := x.EditMessage(item.ID(r.PathValue("id")), item.ID(r.PathValue("message")), req.Text)
+		if err != nil {
+			return nil, err
+		}
+		return messageAnswer{Message: toMessagesJSON([]item.Message{m})[0]}, nil
+	})
+}
+
+func (h itemHandlers) deleteMessage(w http.ResponseWriter, r *http.Request) {
+	h.write(w, r, 0, func(x *item.Session, _ *item.Store) (any, error) {
+		return nil, x.DeleteMessage(item.ID(r.PathValue("id")), item.ID(r.PathValue("message")))
+	})
+}
+
+func (h itemHandlers) react(on bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		h.write(w, r, http.StatusOK, func(x *item.Session, _ *item.Store) (any, error) {
+			m, err := x.React(item.ID(r.PathValue("id")), item.ID(r.PathValue("message")), r.PathValue("reaction"), on)
+			if err != nil {
+				return nil, err
+			}
+			return messageAnswer{Message: toMessagesJSON([]item.Message{m})[0]}, nil
+		})
+	}
+}
+
+func (h itemHandlers) listReactions(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, reactionsAnswer{Reactions: item.Reactions})
+}
+
+// conversationStream tells the caller, while it is open, which of their
+// conversations changed; the page then fetches what it shows again. It
+// says which conversation, never what changed, so nothing is told that a
+// fetch would not tell.
+func (h itemHandlers) conversationStream(w http.ResponseWriter, r *http.Request) {
+	if h.d.Conversations == nil {
+		writeError(w, http.StatusServiceUnavailable, "no live delivery")
+		return
+	}
+	c, leave, err := h.d.Conversations.Subscribe(who(r))
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
+	defer leave()
+	rc := http.NewResponseController(w)
+	hd := w.Header()
+	hd.Set("Content-Type", "text/event-stream")
+	hd.Set("Cache-Control", "no-store")
+	hd.Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+	beat := time.NewTicker(HeartbeatInterval)
+	defer beat.Stop()
+	write := func(chunk string) bool {
+		_ = rc.SetWriteDeadline(time.Now().Add(HeartbeatInterval + 10*time.Second))
+		if _, err := io.WriteString(w, chunk); err != nil {
+			return false
+		}
+		return rc.Flush() == nil
+	}
+	if !write(": open\n\n") {
+		return
+	}
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-beat.C:
+			if !write(": ping\n\n") {
+				return
+			}
+		case id := <-c:
+			if !write("event: changed\ndata: {\"conversation\":\"" + string(id) + "\"}\n\n") {
+				return
+			}
+		}
+	}
 }
 
 func (h itemHandlers) searchConversations(w http.ResponseWriter, r *http.Request) {

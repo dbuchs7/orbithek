@@ -257,7 +257,9 @@ import (
 //   - 78: the field purpose of SpaceCreated, the room of direct
 //     messages being SpaceForConversations, and the kinds
 //     ConversationInspected, ConversationHeld and ConversationReleased,
-//     their reason in reason, plaintext
+//     their reason in reason, plaintext; and the kinds
+//     MessageReactionAdded and MessageReactionRemoved with the field
+//     reaction, one of a fixed set, plaintext
 //     (ADR-draft-direct-messages).
 //     Versions 1 to 77 are still read; they hold no direct messages.
 const CodecVersion = 78
@@ -407,6 +409,7 @@ type wireEvent struct {
 	Template     *TemplateRef          `json:"template,omitempty"`
 	Request      ID                    `json:"request,omitempty"`
 	Purpose      string                `json:"purpose,omitempty"`
+	Reaction     string                `json:"reaction,omitempty"`
 	Erased       bool                  `json:"erased,omitempty"`
 	// Sealed holds the encrypted content (wireContent) when a Sealer was
 	// used; the plaintext content fields are then empty.
@@ -614,7 +617,7 @@ func toWire(e Event) (wireEvent, error) {
 		Restriction: e.Restriction, Reason: e.Reason, Origin: e.Origin, Key: e.Key, Managed: e.Managed, Linked: e.Linked, LinkedFields: e.LinkedFields,
 		Comment: e.Comment, Text: e.Text, Labels: e.Labels, Attachment: e.Attachment, Erased: e.Erased,
 		Anchor: e.Anchor, Reply: e.Reply, Hold: e.Hold, Outcome: e.Outcome, Kanban: e.Kanban, Secret: e.Secret, Task: e.Task,
-		Template: e.Template, Request: e.Request, Purpose: e.Purpose,
+		Template: e.Template, Request: e.Request, Purpose: e.Purpose, Reaction: e.Reaction,
 	}
 	if e.Role != 0 {
 		name, ok := roleNames[e.Role]
@@ -654,7 +657,7 @@ func fromWire(w wireEvent) (Event, error) {
 		Restriction: w.Restriction, Reason: w.Reason, Origin: w.Origin, Key: w.Key, Managed: w.Managed, Linked: w.Linked, LinkedFields: w.LinkedFields,
 		Comment: w.Comment, Text: w.Text, Labels: w.Labels, Attachment: w.Attachment, Erased: w.Erased,
 		Anchor: w.Anchor, Reply: w.Reply, Hold: w.Hold, Outcome: w.Outcome, Kanban: w.Kanban, Secret: w.Secret, Task: w.Task,
-		Template: w.Template, Request: w.Request, Purpose: w.Purpose,
+		Template: w.Template, Request: w.Request, Purpose: w.Purpose, Reaction: w.Reaction,
 	}
 	if w.Role != "" {
 		for r, name := range roleNames {

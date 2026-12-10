@@ -77,12 +77,27 @@ type Conversation struct {
 
 // Message is one message of a conversation.
 type Message struct {
-	ID      ID
-	Author  string
-	At      time.Time
+	ID     ID
+	Author string
+	At     time.Time
+	// Edited is when its author last changed the text, or zero.
+	Edited  time.Time `json:",omitempty"`
 	Text    string
 	Deleted bool `json:",omitempty"`
+	// Reactions are the reactions given to it, in the order of Reactions.
+	Reactions []Reaction `json:",omitempty"`
 }
+
+// Reaction is one kind of reaction to a message and who gave it, in the
+// order given.
+type Reaction struct {
+	Reaction string
+	People   []string
+}
+
+// Reactions are the reactions a message can be given: a fixed set, so a
+// reaction carries no content of its own and stays plaintext in the log.
+var Reactions = []string{"👍", "❤️", "😂", "😮", "😢", "🎉", "✅", "👀"}
 
 // ConversationDay is the messages of one day of a conversation.
 type ConversationDay struct {
@@ -198,16 +213,27 @@ func (s *Store) conversationOf(it *Item, withHold bool) Conversation {
 	return c
 }
 
-func messagesOf(it *Item) []Message {
+func (s *Store) messagesOf(it *Item) []Message {
 	out := make([]Message, 0, len(it.Comments))
 	for _, c := range it.Comments {
-		m := Message{ID: c.ID, Author: c.Author, At: c.Created, Deleted: c.Deleted}
-		if !c.Deleted {
-			m.Text = c.Text
-		}
-		out = append(out, m)
+		out = append(out, s.messageOf(it.ID, c))
 	}
 	return out
+}
+
+func (s *Store) messageOf(day ID, c Comment) Message {
+	m := Message{ID: c.ID, Author: c.Author, At: c.Created, Edited: c.Edited, Deleted: c.Deleted}
+	if c.Deleted {
+		return m
+	}
+	m.Text = c.Text
+	given := s.messageReactions[day][c.ID]
+	for _, r := range Reactions {
+		if people := given[r]; len(people) > 0 {
+			m.Reactions = append(m.Reactions, Reaction{Reaction: r, People: slices.Clone(people)})
+		}
+	}
+	return m
 }
 
 // normalParticipants adds the caller to the people named, drops
@@ -341,7 +367,7 @@ func (x *Session) ConversationMessages(id ID, day time.Time) ([]Message, error) 
 	var out []Message
 	for _, d := range x.s.conversationDays(it.ID) {
 		if dd, _ := DayOf(d.Properties[ConversationField]); dd.Equal(day) {
-			out = append(out, messagesOf(d)...)
+			out = append(out, x.s.messagesOf(d)...)
 		}
 	}
 	return out, nil
@@ -391,7 +417,149 @@ func (x *Session) Say(id ID, text string) (Message, error) {
 		return Message{}, err
 	}
 	c, _ := x.s.items[dayID].comment(cid)
-	return Message{ID: c.ID, Author: c.Author, At: c.Created, Text: c.Text}, nil
+	return x.s.messageOf(dayID, *c), nil
+}
+
+// message finds a message of a conversation: the item of its day and the
+// message.
+func (s *Store) message(conv, id ID) (*Item, *Comment, error) {
+	for _, d := range s.conversationDays(conv) {
+		if c, ok := d.comment(id); ok {
+			return d, c, nil
+		}
+	}
+	return nil, nil, notFound("message %s", id)
+}
+
+// ownMessage is a message of one of the principal's conversations that the
+// principal wrote and has not deleted.
+func (x *Session) ownMessage(conv, id ID) (*Item, *Comment, error) {
+	if _, err := x.readableConversation(conv); err != nil {
+		return nil, nil, err
+	}
+	d, c, err := x.s.message(conv, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	switch {
+	case c.Author != x.who:
+		return nil, nil, forbidden("only its author changes a message")
+	case c.Deleted:
+		return nil, nil, invalid("message %s is deleted", id)
+	}
+	return d, c, nil
+}
+
+// EditMessage replaces the text of one of the principal's own messages.
+// The earlier text stays in the encrypted log until its day is erased
+// (ADR-0035).
+func (x *Session) EditMessage(conv, id ID, text string) (Message, error) {
+	d, c, err := x.ownMessage(conv, id)
+	if err != nil {
+		return Message{}, err
+	}
+	text = strings.TrimSpace(text)
+	switch {
+	case text == "":
+		return Message{}, invalid("a message says something; delete it instead")
+	case utf8.RuneCountInString(text) > MaxMessageRunes:
+		return Message{}, invalid("a message has at most %d characters", MaxMessageRunes)
+	case text == c.Text:
+		return x.s.messageOf(d.ID, *c), nil
+	}
+	if err := x.s.record(x.who, Event{Kind: CommentEdited, Item: d.ID, Comment: id, Text: text}); err != nil {
+		return Message{}, err
+	}
+	c, _ = x.s.items[d.ID].comment(id)
+	return x.s.messageOf(d.ID, *c), nil
+}
+
+// DeleteMessage hides one of the principal's own messages from everyone;
+// it stays in its place, without text and reactions.
+func (x *Session) DeleteMessage(conv, id ID) error {
+	d, _, err := x.ownMessage(conv, id)
+	if err != nil {
+		return err
+	}
+	return x.s.record(x.who, Event{Kind: CommentDeleted, Item: d.ID, Comment: id})
+}
+
+// React gives (on) or takes back the principal's reaction to a message of
+// one of their conversations; giving one given already, or taking back one
+// not given, changes nothing.
+func (x *Session) React(conv, id ID, reaction string, on bool) (Message, error) {
+	if !slices.Contains(Reactions, reaction) {
+		return Message{}, invalid("a reaction is one of %s", strings.Join(Reactions, " "))
+	}
+	if _, err := x.readableConversation(conv); err != nil {
+		return Message{}, err
+	}
+	d, c, err := x.s.message(conv, id)
+	if err != nil {
+		return Message{}, err
+	}
+	if c.Deleted {
+		return Message{}, invalid("message %s is deleted", id)
+	}
+	given := slices.Contains(x.s.messageReactions[d.ID][id][reaction], x.who)
+	if given != on {
+		kind := MessageReactionAdded
+		if !on {
+			kind = MessageReactionRemoved
+		}
+		if err := x.s.record(x.who, Event{Kind: kind, Item: d.ID, Comment: id, Reaction: reaction}); err != nil {
+			return Message{}, err
+		}
+	}
+	c, _ = x.s.items[d.ID].comment(id)
+	return x.s.messageOf(d.ID, *c), nil
+}
+
+// ConversationOf names the conversation an item of the room of direct
+// messages belongs to — the conversation itself or one of its days — and
+// its people; ok is false for any other item. It is for the server's live
+// delivery, which tells each participant that their conversation changed.
+func (s *Store) ConversationOf(id ID) (conv ID, people []string, ok bool) {
+	it := s.items[id]
+	if it == nil || !s.isConversationRoom(it.Space) {
+		return "", nil, false
+	}
+	if it.Parent != "" {
+		it = s.items[it.Parent]
+	}
+	if it == nil || !s.isConversation(it) {
+		return "", nil, false
+	}
+	return it.ID, participantsOf(it), true
+}
+
+// ConversationsChangedAfter names the conversations that events after seq
+// changed — a message written, edited or deleted, a reaction, a day
+// removed — each with its people, and the newest sequence number. An
+// inspection or a hold is no change its people are told of.
+func (s *Store) ConversationsChangedAfter(seq int) (changed map[ID][]string, last int) {
+	last = s.Seq()
+	if seq < 0 {
+		seq = 0
+	}
+	for _, e := range s.log[min(seq, len(s.log)):] {
+		if e.Item == "" || e.Kind == ConversationInspected || e.Kind == ConversationHeld || e.Kind == ConversationReleased {
+			continue
+		}
+		ids := []ID{e.Item}
+		if e.Kind == ItemPurged || e.Kind == ItemTrashed {
+			ids = append(ids, e.Members...)
+		}
+		for _, id := range ids {
+			if conv, people, ok := s.ConversationOf(id); ok {
+				if changed == nil {
+					changed = map[ID][]string{}
+				}
+				changed[conv] = people
+			}
+		}
+	}
+	return changed, last
 }
 
 // --- inspection ---------------------------------------------------------------
@@ -468,10 +636,10 @@ func (x *Session) InspectConversation(id ID, reason string) (Conversation, []Con
 	for _, d := range x.s.conversationDays(it.ID) {
 		day, _ := DayOf(d.Properties[ConversationField])
 		if n := len(days); n > 0 && days[n-1].Day.Equal(day) {
-			days[n-1].Messages = append(days[n-1].Messages, messagesOf(d)...)
+			days[n-1].Messages = append(days[n-1].Messages, x.s.messagesOf(d)...)
 			continue
 		}
-		days = append(days, ConversationDay{Day: day, Messages: messagesOf(d)})
+		days = append(days, ConversationDay{Day: day, Messages: x.s.messagesOf(d)})
 	}
 	return x.s.conversationOf(it, true), days, nil
 }
@@ -517,6 +685,29 @@ func (s *Store) applyConversation(e Event) {
 		s.conversationHolds[e.Item] = e.Reason
 	case ConversationReleased:
 		delete(s.conversationHolds, e.Item)
+	case MessageReactionAdded, MessageReactionRemoved:
+		if s.messageReactions == nil {
+			s.messageReactions = map[ID]map[ID]map[string][]string{}
+		}
+		day := s.messageReactions[e.Item]
+		if day == nil {
+			day = map[ID]map[string][]string{}
+			s.messageReactions[e.Item] = day
+		}
+		msg := day[e.Comment]
+		if msg == nil {
+			msg = map[string][]string{}
+			day[e.Comment] = msg
+		}
+		people := slices.DeleteFunc(msg[e.Reaction], func(p string) bool { return p == e.Actor })
+		if e.Kind == MessageReactionAdded {
+			people = append(people, e.Actor)
+		}
+		if len(people) == 0 {
+			delete(msg, e.Reaction)
+		} else {
+			msg[e.Reaction] = people
+		}
 	}
 	// ConversationInspected changes nothing: the log keeps it.
 }

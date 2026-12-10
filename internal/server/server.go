@@ -91,6 +91,10 @@ type Deps struct {
 	// one over DB when it is nil. NewCollab makes one to share, for a
 	// caller that runs its Tick.
 	Collab *collab.Hub
+	// Conversations tells the people of a conversation of direct messages
+	// that it changed; Routes creates one when it is nil
+	// (ADR-draft-direct-messages).
+	Conversations *ConversationHub
 	// Whiteboards holds the live whiteboards (ADR-0169); Routes creates
 	// one over DB when it is nil. NewWhiteboards makes one to share, for a
 	// caller that runs its Tick.
@@ -220,6 +224,11 @@ func NewCollab(db *storage.DB) *collab.Hub { return collab.NewHub(storeBackend{d
 
 // Routes is the product's route table.
 func Routes(d Deps) []Route {
+	if d.Conversations == nil && d.DB != nil {
+		var seq int
+		d.DB.Read(func(s *item.Store) { seq = s.Seq() })
+		d.Conversations = NewConversationHub(seq)
+	}
 	if d.Collab == nil && d.DB != nil {
 		d.Collab = NewCollab(d.DB)
 	}
@@ -324,7 +333,7 @@ func Routes(d Deps) []Route {
 		// Event streams, downloads and the change feed's long polls run as
 		// long as they take; their
 		// durations would only blur the latency of everything else.
-		long := (rt.Pattern == "/api/items/{ref}/live" || rt.Pattern == "/api/items/{ref}/whiteboards/{file}/live") && rt.Method == http.MethodGet ||
+		long := (rt.Pattern == "/api/items/{ref}/live" || rt.Pattern == "/api/items/{ref}/whiteboards/{file}/live" || rt.Pattern == "/api/conversations/live") && rt.Method == http.MethodGet ||
 			rt.Pattern == "/api/backup" || rt.Pattern == "/api/changes"
 		routes[i].Handler = d.Metrics.Instrument(rt.Pattern, long, rt.Handler)
 	}

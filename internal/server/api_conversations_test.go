@@ -3,11 +3,14 @@ package server
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/dbuchs7/orbithek/internal/audit"
+	"github.com/dbuchs7/orbithek/internal/item"
 )
 
 // Two people write to each other outside every room; an administrator
@@ -101,5 +104,54 @@ func TestDirectMessagesThroughTheAPI(t *testing.T) {
 	}
 	if msgs := w.carla.expect("GET", "/api/conversations/"+id+"/messages", "", http.StatusOK)["messages"].([]any); len(msgs) != 0 {
 		t.Fatalf("after the retention: %v", msgs)
+	}
+}
+
+// Messages are changed and deleted by their authors only, reacted to by
+// the participants, and each change reaches the other participant's
+// open stream at once, naming the conversation and nothing else
+// (ADR-draft-direct-messages).
+func TestMessagesAreEditedReactedToAndDeliveredLive(t *testing.T) {
+	w := newWorld(t)
+	srv := httptest.NewServer(w.bert.h)
+	// Closed after the streams, which the cleanups of openStreamAt close.
+	t.Cleanup(srv.Close)
+	id := field(w.bert.expect("POST", "/api/conversations", `{"people":["`+w.ids["carla"]+`"]}`, http.StatusOK), "conversation", "id").(string)
+	carla := openStreamAt(t, srv, w.carla, "/api/conversations/live")
+	vera := openStreamAt(t, srv, w.vera, "/api/conversations/live")
+
+	msg := field(w.bert.expect("POST", "/api/conversations/"+id+"/messages", `{"text":"Um 9?"}`, http.StatusCreated), "message", "id").(string)
+	if got := carla.next("changed"); got["conversation"] != id || len(got) != 1 {
+		t.Fatalf("carla's stream %v", got)
+	}
+	base := "/api/conversations/" + id + "/messages/" + msg
+	w.carla.expect("PUT", base, `{"text":"Um 10?"}`, http.StatusForbidden)
+	w.carla.expect("DELETE", base, "", http.StatusForbidden)
+	w.vera.expect("PUT", base, `{"text":"x"}`, http.StatusNotFound)
+	edited := w.bert.expect("PUT", base, `{"text":"Um 10?"}`, http.StatusOK)
+	if field(edited, "message", "text") != "Um 10?" || field(edited, "message", "edited") == nil {
+		t.Fatalf("edited %v", edited)
+	}
+	carla.next("changed")
+
+	w.carla.expect("PUT", base+"/reactions/"+url.PathEscape("🙈"), "", http.StatusBadRequest)
+	reacted := w.carla.expect("PUT", base+"/reactions/"+url.PathEscape("👍"), "", http.StatusOK)
+	if !strings.Contains(fmt.Sprint(field(reacted, "message", "reactions")), w.ids["carla"]) {
+		t.Fatalf("reacted %v", reacted)
+	}
+	if got := w.bert.expect("GET", "/api/conversations/reactions", "", http.StatusOK)["reactions"].([]any); len(got) != len(item.Reactions) {
+		t.Fatalf("reactions %v", got)
+	}
+	w.carla.expect("DELETE", base+"/reactions/"+url.PathEscape("👍"), "", http.StatusOK)
+	w.bert.expect("DELETE", base, "", http.StatusNoContent)
+	msgs := w.carla.expect("GET", "/api/conversations/"+id+"/messages", "", http.StatusOK)["messages"].([]any)
+	if m := msgs[0].(map[string]any); m["deleted"] != true || m["text"] != "" {
+		t.Fatalf("after deleting: %v", m)
+	}
+	// vera takes no part and is told nothing.
+	select {
+	case e := <-vera.events:
+		t.Fatalf("vera is told %v", e)
+	case <-time.After(200 * time.Millisecond):
 	}
 }
