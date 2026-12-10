@@ -33,8 +33,8 @@ func conversationRoutes(h itemHandlers) []Route {
 		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Give one's reaction to a message, by one of the names (or emoji) /api/conversations/reactions lists", Handler: http.HandlerFunc(h.react(true)), Response: messageAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Take back one's reaction to a message", Handler: http.HandlerFunc(h.react(false)), Response: messageAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations read up to its newest message (ADR-0303)", Handler: http.HandlerFunc(h.markConversation(false)), Response: conversationReadAnswer{}},
-		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations unread from the newest message someone else wrote (ADR-0303)", Handler: http.HandlerFunc(h.markConversation(true)), Response: conversationReadAnswer{}},
-		{Method: http.MethodGet, Pattern: "/api/conversations/unread", Summary: "How many of one's conversations hold messages one has not read, and how many such messages (ADR-0303)", Handler: http.HandlerFunc(h.unreadConversations), Response: unreadConversationsAnswer{}},
+		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations unread from the newest message someone else wrote, or, where nobody else wrote, keep it unread by hand until it is read (ADR-0303)", Handler: http.HandlerFunc(h.markConversation(true)), Response: conversationReadAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/conversations/unread", Summary: "How many of one's conversations hold messages one has not read or are kept unread by hand, and how many such messages (ADR-0303)", Handler: http.HandlerFunc(h.unreadConversations), Response: unreadConversationsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/people", Summary: "Accounts one may write to, whose username contains q, prefixes first: anyone signed in, so a conversation can be opened without a role in any room; suspended accounts and one's own are left out", Handler: http.HandlerFunc(a.conversationPeople), Response: searchUsersAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/reactions", Summary: "The reactions a message can be given", Handler: http.HandlerFunc(h.listReactions), Response: reactionsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/live", Summary: "A stream of server-sent events: event changed with the ID of one's conversation whenever a message in it is written, changed, deleted or reacted to; no content", Handler: http.HandlerFunc(h.conversationStream)},
@@ -62,11 +62,15 @@ type (
 		// Unread counts the messages by others one has not read
 		// (ADR-0303).
 		Unread int `json:"unread"`
+		// MarkedUnread is set while one keeps the conversation unread by
+		// hand, where nobody else wrote (ADR-0303).
+		MarkedUnread bool `json:"markedUnread,omitempty"`
 	}
 	// conversationReadAnswer is where one stands in a conversation after
 	// marking it read or unread (ADR-0303).
 	conversationReadAnswer struct {
-		Unread int `json:"unread"`
+		Unread       int  `json:"unread"`
+		MarkedUnread bool `json:"markedUnread,omitempty"`
 	}
 	// unreadConversationsAnswer counts one's conversations with unread
 	// messages and those messages (ADR-0303).
@@ -155,7 +159,7 @@ func (h itemHandlers) toConversationJSON(c item.Conversation) conversationJSON {
 		ids[i] = auth.UserID(p)
 	}
 	names := h.d.DB.Accounts.Usernames(ids)
-	out := conversationJSON{ID: c.ID, Created: c.Created, Participants: make([]conversationPersonJSON, len(ids)), Days: make([]string, len(c.Days)), Held: c.Held, HoldReason: c.HoldReason, Unread: c.Unread}
+	out := conversationJSON{ID: c.ID, Created: c.Created, Participants: make([]conversationPersonJSON, len(ids)), Days: make([]string, len(c.Days)), Held: c.Held, HoldReason: c.HoldReason, Unread: c.Unread, MarkedUnread: c.MarkedUnread}
 	for i, id := range ids {
 		out.Participants[i] = conversationPersonJSON{ID: id, Username: names[id]}
 	}
@@ -194,19 +198,19 @@ func (h itemHandlers) listConversations(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// readMarks are the marks up to which the caller has read their
-// conversations, kept in the accounts (ADR-0303).
-func (h itemHandlers) readMarks(r *http.Request) map[item.ID]int {
+// readMarks are the caller's marks of their conversations, kept in the
+// accounts (ADR-0303).
+func (h itemHandlers) readMarks(r *http.Request) map[item.ID]item.ReadMark {
 	return readMarksOf(h.d.DB.Accounts, auth.UserID(who(r)))
 }
 
 // readMarksOf are the marks up to which a user has read their
 // conversations.
-func readMarksOf(a *auth.Accounts, user auth.UserID) map[item.ID]int {
+func readMarksOf(a *auth.Accounts, user auth.UserID) map[item.ID]item.ReadMark {
 	marks := a.ConversationsRead(user)
-	out := make(map[item.ID]int, len(marks))
-	for c, seq := range marks {
-		out[item.ID(c)] = seq
+	out := make(map[item.ID]item.ReadMark, len(marks))
+	for c, m := range marks {
+		out[item.ID(c)] = item.ReadMark{Seen: m.Seen, Unread: m.Unread}
 	}
 	return out
 }
@@ -217,13 +221,14 @@ func (h itemHandlers) reader(r *http.Request, x *item.Session) *item.Session {
 }
 
 // markConversation marks one of the caller's conversations read, or with
-// unread, unread from the newest message someone else wrote. The mark is
+// unread, unread from the newest message someone else wrote, or kept
+// unread by hand where nobody else wrote. The mark is
 // the caller's own and kept in the accounts, so the item store only
 // reads.
 func (h itemHandlers) markConversation(unread bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := item.ID(r.PathValue("id"))
-		var mark int
+		var mark item.ReadMark
 		var changed bool
 		var err error
 		h.d.DB.Read(func(s *item.Store) { mark, changed, err = s.As(who(r)).ConversationReadMark(id, unread) })
@@ -232,7 +237,7 @@ func (h itemHandlers) markConversation(unread bool) http.HandlerFunc {
 			return
 		}
 		if changed {
-			if err := h.d.DB.Accounts.SetConversationRead(auth.UserID(who(r)), string(id), mark); err != nil {
+			if err := h.d.DB.Accounts.SetConversationRead(auth.UserID(who(r)), string(id), auth.ConversationMark{Seen: mark.Seen, Unread: mark.Unread}); err != nil {
 				if errors.Is(err, auth.ErrInvalid) {
 					writeError(w, http.StatusBadRequest, err.Error())
 					return
@@ -247,7 +252,7 @@ func (h itemHandlers) markConversation(unread bool) http.HandlerFunc {
 			if err != nil {
 				return nil, err
 			}
-			return conversationReadAnswer{Unread: c.Unread}, nil
+			return conversationReadAnswer{Unread: c.Unread, MarkedUnread: c.MarkedUnread}, nil
 		})
 	}
 }

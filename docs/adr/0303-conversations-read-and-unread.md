@@ -38,7 +38,10 @@ Chosen option: **1**, because it follows the mark of the notifications (`Notific
 
 - `ConversationRead` in the accounts journal names the user, the conversation by its ID (`conversation`) and the item event up to which it is read (`seen`); unlike `NotificationsSeen` it moves either way (`Accounts.SetConversationRead`, `Accounts.ConversationsRead`), one record per change.
 - A message is unread to a participant when someone else wrote it, it is not deleted and the event that added it comes after their mark; a conversation without a mark is unread from its first message (`Session.ReadConversations`, `Session.reading`).
-- *Read* sets the mark to the newest message's event; *unread* sets it just before the newest message by someone else, as a mail is marked unread, and is refused where nobody else wrote (`Session.ConversationReadMark`).
+- *Read* sets the mark to the newest message's event; *unread* sets it just before the newest message by someone else, as a mail is marked unread (`Session.ConversationReadMark`).
+- Where nobody else wrote, *unread* keeps the mark at the newest message and sets `unread` on the record: the conversation is kept unread by hand, counted among the conversations with unread messages but with no message counted, shown bold and told as `markedUnread`, until it is read again; it tells nothing in the bell, since no message is news there.
+  A conversation without any message is still refused.
+  The requester found the refusal surprising, as a mail of one's own can be marked unread too (2026-12-10).
 - Only a participant marks a conversation; for anyone else it does not exist (D10).
 
 ### The bell
@@ -51,9 +54,9 @@ Chosen option: **1**, because it follows the mark of the notifications (`Notific
 
 ### API
 
-- `GET /api/conversations` and `GET /api/conversations/{id}` carry `unread` per conversation.
-- `PUT /api/conversations/{id}/read` marks read, `DELETE /api/conversations/{id}/read` marks unread; both answer `unread`.
-- `GET /api/conversations/unread` counts the conversations with unread messages (`conversations`) and those messages (`messages`).
+- `GET /api/conversations` and `GET /api/conversations/{id}` carry `unread` per conversation, and `markedUnread` while it is kept unread by hand.
+- `PUT /api/conversations/{id}/read` marks read, `DELETE /api/conversations/{id}/read` marks unread; both answer `unread` and `markedUnread`.
+- `GET /api/conversations/unread` counts the conversations with unread messages or kept unread by hand (`conversations`) and those messages (`messages`).
 - Not offered over MCP, as direct messages are not.
 
 ### Web UI
@@ -61,7 +64,7 @@ Chosen option: **1**, because it follows the mark of the notifications (`Notific
 - Each page keeps one stream of `GET /api/conversations/live` while someone is signed in and passes each change on as the window event `orbithek:conversation`; the view of conversations no longer opens a stream of its own.
   On a change the bell counts again, live.
 - The tile *Conversations* on the start page says how many messages are new; the module *Conversations* behind the nine dots shows how many conversations hold unread messages.
-- The list of conversations shows each one's unread messages and offers *Read* or *Unread* beside it; the open conversation is marked read while the page is in view, also when a message arrives in it, and offers *Mark as unread*, which returns to the list.
+- The list of conversations shows each one's unread messages, bold also while it is kept unread by hand, and offers *Read* or *Unread* beside it; the open conversation is marked read while the page is in view, also when a message arrives in it, and offers *Mark as unread*, which returns to the list.
 
 ### Consequences
 
