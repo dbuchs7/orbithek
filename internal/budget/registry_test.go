@@ -97,6 +97,8 @@ var classified = map[string]string{
 	"internal/item.MaxFaces":                           "the shape of a picture (ADR-0194): how many faces it shows, like the labels it carries, not a memory setting",
 	"internal/item.MaxRating":                          "the scale of a rating field (ADR-0202): one to five stars, a property of the field kind, not memory a caller claims",
 	"internal/item.maxPersonRunes":                     "the shape of a face (ADR-0194): the length of a person's name, like the length of a title",
+	"internal/item.maxRuleTowns":                       "the shape of a collection's rule (ADR-draft-places-in-the-readers-language): how many towns a person chooses, a list typed by hand, not a memory setting",
+	"internal/item.maxTownKey":                         "the shape of a collection's rule (ADR-draft-places-in-the-readers-language): the length of a town's key, as the gazetteer forms it",
 	"internal/server.maxKeptVectors":                   "a bound of the face vectors kept in memory for suggestions (ADR-0194), at most a few hundred bytes a picture; past it they are read again, so nothing a caller claims grows with it",
 	"internal/storage.maxFaceVectorBytes":              "the size of a file of face vectors (ADR-0194), fixed by MaxFaces and the 128 numbers of a face; written by this server, not a caller's upload",
 	"internal/storage/faces.go:maxFaceVectorBytes + 1": "the same bound, where the file is read",
