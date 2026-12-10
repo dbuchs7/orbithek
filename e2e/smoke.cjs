@@ -2831,7 +2831,7 @@ function webSource() {
       await page.waitForSelector("#album-upload", { state: "hidden" });
       await page.click("#album-folder-menu");
       await page.waitForSelector("#album-folder-delete");
-      check((await page.locator("#album .album-manage button").allTextContents()).join("|") === "New folder|New collection|Move folder|Hide folder|Move folder to trash", "the menu of a folder holds what changes it");
+      check((await page.locator("#album .album-manage button").allTextContents()).join("|") === "New folder|New collection|Move folder|Links…|Hide folder|Move folder to trash", "the menu of a folder holds what changes it");
       await page.click("#album-new-folder");
       await page.waitForSelector("#album-folder-name");
       check(await page.isHidden("#album-folder-delete"), "the menu closes once an entry is chosen");
