@@ -2259,7 +2259,7 @@ html.reading-mode .reading-exit:hover, html.reading-mode .reading-exit:focus { o
 .live-editor { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .live-editor + .live-editor { margin-left: -6px; }
 /* Readers show after the editors, ringed in grey, not in the accent
-   (ADR-draft-readers-show-as-faces). */
+   (ADR-0311). */
 .live-reader { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--muted); }
 :is(.live-editor, .live-reader) + :is(.live-editor, .live-reader) { margin-left: -6px; }
 

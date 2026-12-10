@@ -237,7 +237,7 @@ func TestNumberedHeadingsThroughTheAPI(t *testing.T) {
 
 // TestReadersAreNamedInThePresence: a reader who follows the text with
 // watch=1 is named in the presence, marked as reading
-// (ADR-draft-readers-show-as-faces).
+// (ADR-0311).
 func TestReadersAreNamedInThePresence(t *testing.T) {
 	w := newWorld(t)
 	srv := httptest.NewServer(w.bert.h)

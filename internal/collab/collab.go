@@ -82,7 +82,7 @@ type Block struct {
 
 // Participant is a principal with at least one client in the session.
 // Reading marks one who only follows it, with no editing client
-// (ADR-draft-readers-show-as-faces).
+// (ADR-0311).
 type Participant struct {
 	Principal string
 	Name      string
@@ -151,7 +151,7 @@ type client struct {
 	ch                  chan Event
 	// watch marks a reader who follows the session without editing: it
 	// receives every event, sends no operations and is named in the
-	// presence as reading (ADR-0115, ADR-draft-readers-show-as-faces).
+	// presence as reading (ADR-0115, ADR-0311).
 	watch bool
 }
 
@@ -308,7 +308,7 @@ func (s *session) count(watch bool) int {
 
 // participants are the principals in the session, each once: editing
 // when one of their clients edits, else reading (ADR-0115,
-// ADR-draft-readers-show-as-faces).
+// ADR-0311).
 func (s *session) participants() []Participant {
 	var out []Participant
 	for _, c := range s.clients {

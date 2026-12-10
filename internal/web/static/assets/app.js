@@ -5744,7 +5744,7 @@ async function itemView(ref, params = new URLSearchParams()) {
   const notes = live ? personalNotes(path, myNotes.notes) : null;
   // Who is in the text now, as faces beside the bell, for readers too:
   // those who edit first, then those who read, marked apart (ADR-0115,
-  // ADR-draft-readers-show-as-faces).
+  // ADR-0311).
   const editors = h("span", { class: "live-editors", id: "live-editors", role: "status", hidden: true });
   const showEditors = async (participants) => {
     const others = participants.filter((p) => p.principal !== me.user.id);

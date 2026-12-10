@@ -138,7 +138,7 @@ a governance report per space lists sensitive, stale and implausible items (`int
 Indicators of data protection regulations (DSG, GDPR templates; kept in `site.wal`) hold an item open to its space as a draft that only editors read, until a second person releases it (ADR-0058).
 Nine dots at the left of the top bar open the module switcher, as in the atlas console: Spaces, Tasks (open work across spaces) and Governance (every space's check).
 Several people edit a body at once in a live session with block locks (`internal/collab`, ADR-0010).
-Readers who follow the session are named in its presence as reading and show as faces after the editors (`Participant.Reading`); the browser compares a block with the server's in the form the editor gives it back (`serverForm` in `assets/live.js`), and a `set` of a block as it stands takes no lock (proposed, ADR-draft-readers-show-as-faces).
+Readers who follow the session are named in its presence as reading and show as faces after the editors (`Participant.Reading`); the browser compares a block with the server's in the form the editor gives it back (`serverForm` in `assets/live.js`), and a `set` of a block as it stands takes no lock (proposed, ADR-0311).
 Administrators download encrypted backups of a running server;
 `restore` brings one back (`internal/backup`, ADR-0034); `import -from backup` brings single spaces back into a data directory in use, skipping what it has and never bringing back what it deleted for good (`internal/restore`, ADR-0124).
 The server also backs up on a schedule to a destination — a directory, WebDAV, S3-compatible storage, FTPS or SFTP — a full backup every 14 days, incremental ones that hold only appended bytes and new files in between — and keeps the newest versions;

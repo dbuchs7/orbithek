@@ -223,7 +223,7 @@ type liveBlockJSON struct {
 type participantJSON struct {
 	Principal string `json:"principal"`
 	Name      string `json:"name"`
-	// Reading marks one who only follows the text (ADR-draft-readers-show-as-faces).
+	// Reading marks one who only follows the text (ADR-0311).
 	Reading bool `json:"reading,omitempty"`
 }
 

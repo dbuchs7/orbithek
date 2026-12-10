@@ -477,7 +477,7 @@ func TestWatchersFollowWithoutEditing(t *testing.T) {
 		t.Fatalf("a watcher's snapshot: %+v", bert.events[0])
 	}
 	// A watcher is named as reading, and edits nothing
-	// (ADR-draft-readers-show-as-faces).
+	// (ADR-0311).
 	if p := bert.events[0].Participants; len(p) != 2 || p[0].Name != "anna" || p[0].Reading || !p[1].Reading {
 		t.Fatalf("the watcher is told who edits and reads: %+v", p)
 	}
@@ -639,7 +639,7 @@ func TestAnUnchangedBlockTakesNoLock(t *testing.T) {
 
 // TestReadersArePresent: a watcher is named in the presence as reading,
 // and a person who also edits in another tab is named once, as editing
-// (ADR-draft-readers-show-as-faces).
+// (ADR-0311).
 func TestReadersArePresent(t *testing.T) {
 	f := newFixture(t, "one")
 	anna := f.join("anna")

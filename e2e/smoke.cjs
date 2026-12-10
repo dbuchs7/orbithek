@@ -1303,7 +1303,7 @@ function webSource() {
     await other.waitForSelector("#body.reading .ProseMirror h3");
     await other.waitForSelector("#live-editors .live-editor[title='admin is editing']");
     check(await page.locator("#live-editors .live-editor").count() === 0, "a reader is not shown as editing");
-    // …but as reading, apart from those who edit (ADR-draft-readers-show-as-faces).
+    // …but as reading, apart from those who edit (ADR-0311).
     await page.waitForSelector("#live-editors .live-reader[title='bert is reading'] .avatar");
     await page.click(".ProseMirror .pm-bullet >> nth=1");
     await page.keyboard.press("End");

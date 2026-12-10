@@ -51,7 +51,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ### Changed
 
-- People reading a text show as faces too, beside those editing it: after them, ringed in grey, and named on hovering ("… is reading"). **API:** `participants` of `GET /api/items/{ref}/live` name readers too, with `reading: true` (ADR-draft-readers-show-as-faces).
+- People reading a text show as faces too, beside those editing it: after them, ringed in grey, and named on hovering ("… is reading"). **API:** `participants` of `GET /api/items/{ref}/live` name readers too, with `reading: true` (ADR-0311).
 - The album shows its views and a tree of folders in a column on the left: **Library** lists the views, **Folders** every room with its folders and collections, found by name and opened from any view; pictures and folders are dragged onto a folder of the tree, and the folders below the open one are shown there, no longer again as tiles above the pictures. What is done stands in one place each: above the pictures **Present**, the menu **Add**, **Choose several** and the menu of the open folder; on a card one menu with Copy, Export, Hide, Rename and Delete; for chosen pictures the less frequent actions under **More**. The first view, **All pictures**, leads to the top of the folders, and the introduction above the album is gone (ADR-0301).
 - The history names each change in the reader's language, in the list and in its filter.
 - **+ New** is offered to administrators and to whoever edits some room; a person who may create nowhere is no longer led to a form that cannot be sent.
@@ -63,7 +63,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 ### Fixed
 
-- Several people edit a text with indented list items, such as a pasted process description, at the same time: an edit anywhere locked every indented item, protected block, task list, item view, slide deck, search field and starmap for everyone else, so that only one person could edit at a time (ADR-draft-readers-show-as-faces).
+- Several people edit a text with indented list items, such as a pasted process description, at the same time: an edit anywhere locked every indented item, protected block, task list, item view, slide deck, search field and starmap for everyone else, so that only one person could edit at a time (ADR-0311).
 - A conversation in which nobody else wrote can be marked unread: it is shown bold and counted among the conversations with unread messages until it is opened or marked read; before, **Unread** answered with an error (ADR-0303). **API:** `DELETE /api/conversations/{id}/read` no longer answers 400 for a conversation with messages; conversations and the answers of `PUT` and `DELETE /api/conversations/{id}/read` carry `markedUnread`.
 - Every reaction to a direct message is taken, whatever a keyboard, a browser or a proxy does to its emoji: the page sends a reaction by its ASCII name, and the server also takes an emoji that arrives encoded twice or read as Latin-1. **API:** `PUT` and `DELETE /api/conversations/{id}/messages/{message}/reactions/{reaction}` take a name such as `heart`; `GET /api/conversations/reactions` lists the names as `names` (ADR-0302).
 - An import run again no longer writes an unchanged issue with a date and time field a second time.

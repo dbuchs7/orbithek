@@ -1,4 +1,4 @@
-# ADR-DRAFT: Readers show as faces too, and a block the editor did not change is no edit
+# ADR-0311: Readers show as faces too, and a block the editor did not change is no edit
 
 - **Status:** Proposed
 - **Implementation:** Partial
