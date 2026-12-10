@@ -367,3 +367,57 @@ export const withTag = (url, tag) => (tag ? `${url}${url.includes("?") ? "&" : "
 // or drawing its reader may edit, not a video and not an entry of a file
 // share, which is shown as its share holds it.
 export const turnable = (p) => Boolean(p?.editable) && !isVideo(p) && !onShare(p) && ALBUM_TYPES.includes(p?.attachment?.type);
+
+// treeRows are the rows of the album's tree of folders (ADR-0301), from
+// top to bottom: every room that holds a folder or collection at its top,
+// in the order of rooms, and below an open room its folders and then its
+// collections, each open folder followed by what lies right below it.
+// kids maps a folder's ID, "" for the top, to the folders and collections
+// read right below it; a folder not in it was not read yet. open holds the
+// open folders, closed the rooms closed by hand. A row says its depth,
+// whether it is open and whether it can be opened: a folder read to hold
+// nothing, and a collection, cannot. With a filter only folders and
+// collections whose name contains it are shown, in any case of letters,
+// each with the folders above it, all of them open.
+export function treeRows({ rooms = [], kids = new Map(), open = new Set(), closed = new Set(), filter = "" } = {}) {
+  const want = filter.trim().toLowerCase();
+  const below = (id) => kids.get(id) || { folders: [], collections: [] };
+  const hit = (n) => n.name.toLowerCase().includes(want);
+  // shows tells whether a folder is shown under the filter: by its own
+  // name, or by what is read below it.
+  const shows = (f, level) => hit(f) || (level < 64 && (below(f.id).folders.some((s) => shows(s, level + 1)) || below(f.id).collections.some(hit)));
+  const rows = [];
+  const walk = (list, depth) => {
+    for (const f of list.folders) {
+      if (want && !shows(f, 0)) continue;
+      const read = kids.has(f.id);
+      const inside = below(f.id);
+      const opened = want ? inside.folders.some((s) => shows(s, 0)) || inside.collections.some(hit) : open.has(f.id);
+      rows.push({ kind: "folder", node: f, depth, open: opened, opens: !read || inside.folders.length + inside.collections.length > 0 });
+      if (opened && depth < 64) walk(want && hit(f) && !inside.folders.some((s) => shows(s, 0)) && !inside.collections.some(hit) ? { folders: [], collections: [] } : inside, depth + 1);
+    }
+    for (const c of list.collections) if (!want || hit(c)) rows.push({ kind: "collection", node: c, depth, open: false, opens: false });
+  };
+  const top = below("");
+  const known = new Set(rooms.map((r) => r.key));
+  // A room the list of rooms does not name still shows its folders.
+  const all = [...rooms, ...[...new Set([...top.folders, ...top.collections].map((n) => n.space))].filter((k) => !known.has(k)).map((key) => ({ key, name: "" }))];
+  for (const room of all) {
+    const mine = { folders: top.folders.filter((f) => f.space === room.key), collections: top.collections.filter((c) => c.space === room.key) };
+    const at = rows.length;
+    const opened = want ? true : !closed.has(room.key);
+    if (opened) walk(mine, 1);
+    const any = want ? rows.length > at : mine.folders.length + mine.collections.length > 0;
+    if (any) rows.splice(at, 0, { kind: "room", room, depth: 0, open: opened, opens: true });
+  }
+  return rows;
+}
+
+// treePath is the path that leads to a folder or collection of the tree:
+// the folders above it, from the top of its room, and itself last, as far
+// as nodes, the folders read so far by ID, knows them.
+export function treePath(node, nodes) {
+  const path = [node];
+  for (let at = node.parent, n = 0; at && nodes.has(at) && n < 64; at = nodes.get(at).parent, n++) path.unshift(nodes.get(at));
+  return path;
+}

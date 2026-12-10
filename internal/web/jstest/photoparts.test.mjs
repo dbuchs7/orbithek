@@ -2,7 +2,7 @@
 // (photoparts.js, zipread.js, ADR-0177): the map's projection, tiles,
 // clusters and zoom, the timeline's groups, choosing a range, what a
 // picture dragged onto a folder takes with it, where a folder may be moved
-// (ADR-0200), where pictures dropped
+// (ADR-0200), the rows of the tree of folders (ADR-0301), where pictures dropped
 // among others go in the order of slides (ADR-0195), which files the album takes, the times set by hand (ADR-0198), pictures turned by hand (ADR-0231), and reading ZIP archives exported from photo apps.
 // They run in Node.js without a browser and without dependencies:
 //
@@ -15,6 +15,7 @@ import { deflateRawSync } from "node:zlib";
 import {
   TILE, project, unproject, fit, tiles, cluster, pan, zoomAt, radius, hit, groups, yearsAgo, range, dragged, folderTargets, folderDrop, orderDrop, moveWithin, durationText, posterTime, isVideo, onShare, shareLink,
   sorts, typeOf, baseName, hidden, exposureText, placeText, OFFSETS, takenValue, shiftMinutes, shiftTaken, turnTag, withTag, turnable,
+  treeRows, treePath,
 } from "../static/assets/photoparts.js";
 import { entries, read } from "../static/assets/zipread.js";
 
@@ -344,4 +345,26 @@ test("only pictures and drawings one may edit are turned", () => {
   assert.equal(turnable(pic({ attachment: { type: "image/jpeg", share: { path: "a.jpg" } } })), false);
   assert.equal(turnable(pic({ attachment: { type: "application/pdf" } })), false);
   assert.equal(turnable(null), false);
+});
+
+test("the tree of folders lists rooms, their open folders and their collections (ADR-0301)", () => {
+  const rooms = [{ key: "FAM", name: "Family" }, { key: "CO", name: "Company" }, { key: "EMPTY", name: "Empty" }];
+  const f = (id, name, space, parent = "") => ({ id, name, space, parent });
+  const kids = new Map([
+    ["", { folders: [f("a", "Holidays", "FAM"), f("b", "Decks", "CO"), f("x", "Other", "GONE")], collections: [{ id: "c1", name: "Best of", space: "CO", rule: {} }] }],
+    ["a", { folders: [f("a1", "2026 Ticino", "FAM", "a")], collections: [] }],
+    ["a1", { folders: [], collections: [] }],
+    ["b", { folders: [f("b1", "Quarterly report", "CO", "b")], collections: [{ id: "c2", name: "Charts", space: "CO", parent: "b", rule: {} }] }],
+  ]);
+  const show = (o) => treeRows({ rooms, kids, ...o }).map((r) => `${"  ".repeat(r.depth)}${r.kind === "room" ? r.room.key : r.node.name}${r.open ? " v" : r.opens ? " >" : ""}`);
+  assert.deepEqual(show({}), ["FAM v", "  Holidays >", "CO v", "  Decks >", "  Best of", "GONE v", "  Other >"], "rooms without folders are left out, a room not listed still shows");
+  assert.deepEqual(show({ open: new Set(["a", "b"]), closed: new Set(["GONE"]) }),
+    ["FAM v", "  Holidays v", "    2026 Ticino", "CO v", "  Decks v", "    Quarterly report >", "    Charts", "  Best of", "GONE >"], "a folder read to be empty does not open, one not read yet may");
+  assert.deepEqual(show({ filter: "QUART" }), ["CO v", "  Decks v", "    Quarterly report >"], "a filter shows what matches with the folders above it, whatever is open");
+  assert.deepEqual(show({ filter: "char", closed: new Set(["CO"]) }), ["CO v", "  Decks v", "    Charts"], "a collection is found by its name");
+  assert.deepEqual(show({ filter: "holi" }), ["FAM v", "  Holidays >"], "a folder found by its own name stays closed");
+  assert.deepEqual(show({ filter: "nothing" }), []);
+  const nodes = new Map([["a", f("a", "Holidays", "FAM")], ["a1", f("a1", "2026 Ticino", "FAM", "a")]]);
+  assert.deepEqual(treePath(nodes.get("a1"), nodes).map((n) => n.name), ["Holidays", "2026 Ticino"]);
+  assert.deepEqual(treePath(f("z", "Deep", "FAM", "unknown"), nodes).map((n) => n.name), ["Deep"], "a folder whose parent is not known stands alone");
 });
