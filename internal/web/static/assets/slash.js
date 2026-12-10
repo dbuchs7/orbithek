@@ -1,4 +1,4 @@
-// Slash commands of the editor (ADR-draft-shortcuts-for-creating): "/" at
+// Slash commands of the editor (ADR-0308): "/" at
 // the start of a text block or after a space lists the block kinds and
 // what the editor inserts, as the toolbar's two choices offer them; the
 // letters typed after it narrow the list, the arrow keys choose, Enter or

@@ -49,7 +49,7 @@ let open = null;
 // run }, or { commands, lead } where lead(typed) gives commands offered
 // first for what is typed. creating(), if given, resolves the same way
 // with what Alt+Shift+N offers: the palette for creating, which finds no
-// items (ADR-draft-shortcuts-for-creating). Another dialog that is open
+// items (ADR-0308). Another dialog that is open
 // keeps the keys.
 export function installPalette(commands, creating = null) {
   let asking = false;

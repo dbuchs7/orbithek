@@ -1,4 +1,4 @@
-# ADR-DRAFT: Shortcuts for creating items and blocks
+# ADR-0308: Shortcuts for creating items and blocks
 
 - **Status:** Proposed
 - **Implementation:** Not started

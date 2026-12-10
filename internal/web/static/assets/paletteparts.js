@@ -63,7 +63,7 @@ export function opens(ev, editing) {
 
 // opensNew tells whether a key press opens the palette for creating:
 // Alt+Shift+N anywhere, read by the key's place so that a Mac's Option
-// key, which types a character, opens it too (ADR-draft-shortcuts-for-creating).
+// key, which types a character, opens it too (ADR-0308).
 export function opensNew(ev) {
   return ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && ev.code === "KeyN";
 }
@@ -72,7 +72,7 @@ export function opensNew(ev) {
 // a colon and the title of the item to create. The type is the one of that
 // name, letter case and accents aside, else the only one whose name starts
 // with what is typed. It is null when nothing typed names a type
-// (ADR-draft-shortcuts-for-creating).
+// (ADR-0308).
 export function typedType(typed, names) {
   const m = String(typed || "").match(/^\s*([^:\s][^:]{0,63}?)\s*:\s*(.*)$/su);
   if (!m) return null;

@@ -1,4 +1,4 @@
-// The parts of the editor's slash commands (ADR-draft-shortcuts-for-creating)
+// The parts of the editor's slash commands (ADR-0308)
 // that need no browser: whether what stands before the cursor asks for
 // them, and which of the editor's block kinds and insertions match what is
 // typed after the slash. slash.js shows them; these are plain functions,

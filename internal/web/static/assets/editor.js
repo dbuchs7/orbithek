@@ -2109,7 +2109,7 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
     handlePaste: (v, ev) => { const asText = plain; plain = false; return onPaste(ev, asText); },
   } });
   // "/" lists the block kinds and insertions of the toolbar
-  // (ADR-draft-shortcuts-for-creating); both are known once the toolbar is made.
+  // (ADR-0308); both are known once the toolbar is made.
   let slashGroups = () => [];
   let slashChoose = () => {};
   const slash = slashPlugin(() => slashGroups(), (group, entry) => slashChoose(group, entry));
@@ -2175,7 +2175,7 @@ export function createEditor({ blocks, embeds, editable, resolve, childPages, fi
   ].map(([v, label]) => h("option", { value: v, text: label })));
   // insertBlock puts a block after the one the cursor is in. Asked for by
   // a slash command, it takes the place of the empty paragraph the command
-  // was typed into (ADR-draft-shortcuts-for-creating).
+  // was typed into (ADR-0308).
   let replaceEmpty = false;
   const insertBlock = (node) => {
     const { $to } = view.state.selection;
