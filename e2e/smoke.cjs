@@ -2840,7 +2840,19 @@ function webSource() {
     check(straightened.attachment.photo?.width < 160 && straightened.attachment.photo?.height < 90 && straightened.attachment.photo?.width > 100, "a straightened picture is cut within its turned frame: " + JSON.stringify(straightened.attachment.photo));
 
     step("album comments: a picture is commented on as a whole and on an area marked by dragging; the area is numbered on the picture and the thread is answered (ADR-0306)");
-    await page.click(dawn + " .album-open");
+    // A picture of its own: the top of a stack of versions opens no viewer.
+    const noonPng = await page.evaluate(async () => {
+      const c = document.createElement("canvas");
+      c.width = 200; c.height = 120;
+      const g = c.getContext("2d");
+      g.fillStyle = "#2a7"; g.fillRect(0, 0, 200, 120);
+      g.fillStyle = "#fd3"; g.fillRect(120, 20, 60, 60);
+      const b = await new Promise((done) => c.toBlob(done, "image/png"));
+      return Array.from(new Uint8Array(await b.arrayBuffer()));
+    });
+    await page.setInputFiles("#album-files", { name: "noon.png", mimeType: "image/png", buffer: Buffer.from(noonPng) });
+    const noon = "#album .album-card:has(.album-name:text-is('noon'))";
+    await page.click(noon + " .album-open");
     await page.waitForSelector("dialog.photo-viewer[open] #pic-comments #pic-comment-text");
     await page.fill("#pic-comment-text", "Too dark on the left");
     await page.click("#pic-comment-add");
@@ -2858,9 +2870,10 @@ function webSource() {
     await page.click("#pic-comment-add");
     await page.waitForSelector("#pic-comment-layer .pic-comment-area[data-comment] .pic-comment-badge:text-is('1')");
     {
-      const comments = (await (await page.request.get(`${base}/api/items/${straightened.item.id}/comments`)).json()).comments;
+      const pic = (await (await page.request.get(base + "/api/album?q=noon")).json()).pictures[0];
+      const comments = (await (await page.request.get(`${base}/api/items/${pic.item.id}/comments`)).json()).comments;
       const area = comments.find((c) => c.text === "Crop here");
-      check(area?.anchor.file === straightened.first && area.anchor.version === straightened.attachment.id && area.anchor.rects?.length === 1 && !area.anchor.page,
+      check(area?.anchor.file === pic.first && area.anchor.version === pic.attachment.id && area.anchor.rects?.length === 1 && !area.anchor.page,
         "the comment names the picture's first version, the version shown and one area: " + JSON.stringify(area?.anchor));
     }
     await page.locator("#pic-threads .pic-thread:has-text('Crop here') button:has-text('Reply')").click();
