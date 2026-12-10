@@ -183,7 +183,7 @@ type user struct {
 	// first (ADR-0248).
 	displayNameChosen bool
 	// conversationsRead are the item events up to which the user has read
-	// each of their conversations of direct messages (ADR-draft-conversations-read-and-unread).
+	// each of their conversations of direct messages (ADR-0303).
 	conversationsRead map[string]int
 }
 
@@ -291,7 +291,7 @@ type event struct {
 	// (ADR-0246).
 	DisplayName string `json:"displayName,omitempty"`
 	// Conversation is the conversation of a ConversationRead, Seen the
-	// item event up to which it is read (ADR-draft-conversations-read-and-unread).
+	// item event up to which it is read (ADR-0303).
 	Conversation string `json:"conversation,omitempty"`
 }
 
@@ -357,7 +357,7 @@ const (
 	// (ADR-0246).
 	displayNameSet = "DisplayNameSet"
 	// conversationRead records up to which item event a user has read one
-	// of their conversations of direct messages (ADR-draft-conversations-read-and-unread).
+	// of their conversations of direct messages (ADR-0303).
 	conversationRead = "ConversationRead"
 )
 

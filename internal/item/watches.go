@@ -100,7 +100,7 @@ type Notification struct {
 	// told whether or not they watch the item.
 	Mentioned bool
 	// Conversation is the conversation of direct messages a message
-	// belongs to, for a notification of a message (ADR-draft-conversations-read-and-unread).
+	// belongs to, for a notification of a message (ADR-0303).
 	Conversation ID
 }
 
@@ -185,7 +185,7 @@ func (x *Session) NotificationsWhere(before, limit int, keep func(Notification) 
 }
 
 // Unread counts the notifications after the event seen, up to limit,
-// those of messages read in their conversation left out (ADR-draft-conversations-read-and-unread).
+// those of messages read in their conversation left out (ADR-0303).
 func (x *Session) Unread(seen, limit int) int {
 	n := 0
 	x.scan(0, seen, func(c Notification) bool {
@@ -199,7 +199,7 @@ func (x *Session) Unread(seen, limit int) int {
 
 // IsSeen reports whether a notification counts as seen: up to the event
 // seen, the principal's mark of the notifications, or, for a message, up
-// to where they have read its conversation (ADR-draft-conversations-read-and-unread).
+// to where they have read its conversation (ADR-0303).
 func (x *Session) IsSeen(n Notification, seen int) bool {
 	if n.Seq <= seen {
 		return true
@@ -214,7 +214,7 @@ func (x *Session) IsSeen(n Notification, seen int) bool {
 func (x *Session) scan(before, after int, report func(Notification) bool) {
 	watches := x.s.watches[x.who]
 	// A notification of a message names its conversation, so it leads
-	// there and is seen once the conversation is read (ADR-draft-conversations-read-and-unread).
+	// there and is seen once the conversation is read (ADR-0303).
 	fn := func(n Notification) bool {
 		if n.Item != "" {
 			if conv, _, ok := x.s.ConversationOf(n.Item); ok {
@@ -249,7 +249,7 @@ func (x *Session) scan(before, after int, report func(Notification) bool) {
 			continue
 		}
 		// In the room of direct messages only a message is told: opening a
-		// conversation or a day is not news to its people (ADR-draft-conversations-read-and-unread).
+		// conversation or a day is not news to its people (ADR-0303).
 		if e.Kind != CommentAdded && x.s.inConversationRoom(e.Item) {
 			continue
 		}

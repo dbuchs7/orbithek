@@ -318,7 +318,7 @@ const spaceDecision = (n) => n.kind === "SpaceRequestApproved" || n.kind === "Sp
 // notificationRow is one notification: who did what, a link to what it is
 // about, and when.
 function notificationRow(n) {
-  // A message leads to its conversation, named by its people (ADR-draft-conversations-read-and-unread).
+  // A message leads to its conversation, named by its people (ADR-0303).
   const talk = notificationConversation(n, { gone: t("conv.gone") });
   if (talk) {
     return h("li", { class: ["conv-note", n.unread ? "unread" : ""].join(" ").trim() },
@@ -1327,7 +1327,7 @@ function renderModules(section) {
   mount(document.getElementById("drawer-apps"), ...modules.filter((m) => (!m.admin || me?.admin) && (!m.inspection || me?.inspection)).map((m) =>
     h("a", { href: m.href, "data-module": m.id, class: m.match.includes(section) ? "active" : "", "aria-current": m.match.includes(section) ? "page" : "false" },
       lineIcon(m.icon), h("span", { text: t(m.name) }),
-      // Conversations with unread messages (ADR-draft-conversations-read-and-unread).
+      // Conversations with unread messages (ADR-0303).
       m.id === "conversations" ? drawTalkBadge(h("span", { class: "count module-count", "data-conv-unread": "" })) : null)));
   // "New" is offered to whoever may create somewhere, as in the header.
   const making = document.querySelector("#drawer-apps [data-module=new]");
@@ -1602,7 +1602,7 @@ function renderNav() {
 
 // refreshBell counts the unread notifications into the bell in the header,
 // the one given or the one drawn (ADR-0046). A message read in its
-// conversation is not counted (ADR-draft-conversations-read-and-unread).
+// conversation is not counted (ADR-0303).
 function refreshBell(bell = document.getElementById("nav-notifications")) {
   if (!bell || !me) return;
   const count = bell.querySelector(".count");
@@ -1625,7 +1625,7 @@ function refreshBell(bell = document.getElementById("nav-notifications")) {
 
 // refreshConversationBadges shows how many conversations hold messages
 // one has not read on the module Conversations behind the nine dots and
-// on its tile on the start page (ADR-draft-conversations-read-and-unread).
+// on its tile on the start page (ADR-0303).
 let unreadTalkCount = 0;
 function refreshConversationBadges() {
   if (!me) return;
@@ -1648,7 +1648,7 @@ function drawTalkBadge(el) {
 // open while someone is signed in: whenever one of their conversations
 // changes, the bell and the badges count again and the window event
 // "orbithek:conversation" tells the view of conversations which one
-// (ADR-0302, ADR-draft-conversations-read-and-unread). The stream names a conversation, never what was
+// (ADR-0302, ADR-0303). The stream names a conversation, never what was
 // written; the browser reconnects it by itself.
 let conversationStream = null;
 let conversationCount = 0;
@@ -2720,7 +2720,7 @@ function roleText(role) {
 const mayEdit = (role) => role === "editor" || role === "space-admin";
 
 // unreadTalks is the chip of the tile Conversations: how many messages
-// one has not read, none when there are none (ADR-draft-conversations-read-and-unread).
+// one has not read, none when there are none (ADR-0303).
 function unreadTalks(conversations) {
   const messages = conversations.reduce((sum, c) => sum + (c.unread > 0 ? c.unread : 0), 0);
   return messages ? h("span", { class: "chip unread-chip", id: "home-conversations-unread", text: t("home.conversationsUnread", { n: messages }) }) : null;
@@ -2808,7 +2808,7 @@ async function homeView() {
         findings ? h("span", { class: "chip", text: t("nav.findingsOpen", { n: findings }) }) : null, "conversations"),
       // Direct messages (ADR-0302), and how many
       // conversations one has.
-      // Those with unread messages say so (ADR-draft-conversations-read-and-unread).
+      // Those with unread messages say so (ADR-0303).
       quick("#/conversations", t("nav.conversations"), talks.conversations.length ? t("home.conversationsText", { n: talks.conversations.length }) : t("home.conversationsNone"),
         t("home.tip.conversations"), "home-conversations", unreadTalks(talks.conversations), "chat"),
       quick("#/album", t("nav.album"), t("home.albumText"), t("home.tip.album"), "home-album", null, "pictures"),

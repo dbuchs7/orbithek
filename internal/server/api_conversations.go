@@ -32,9 +32,9 @@ func conversationRoutes(h itemHandlers) []Route {
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}", Summary: "Delete one's own message: it stays in its place without text", Handler: http.HandlerFunc(h.deleteMessage)},
 		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Give one's reaction to a message, one of the reactions /api/conversations/reactions lists", Handler: http.HandlerFunc(h.react(true)), Response: messageAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Take back one's reaction to a message", Handler: http.HandlerFunc(h.react(false)), Response: messageAnswer{}},
-		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations read up to its newest message (ADR-draft-conversations-read-and-unread)", Handler: http.HandlerFunc(h.markConversation(false)), Response: conversationReadAnswer{}},
-		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations unread from the newest message someone else wrote (ADR-draft-conversations-read-and-unread)", Handler: http.HandlerFunc(h.markConversation(true)), Response: conversationReadAnswer{}},
-		{Method: http.MethodGet, Pattern: "/api/conversations/unread", Summary: "How many of one's conversations hold messages one has not read, and how many such messages (ADR-draft-conversations-read-and-unread)", Handler: http.HandlerFunc(h.unreadConversations), Response: unreadConversationsAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations read up to its newest message (ADR-0303)", Handler: http.HandlerFunc(h.markConversation(false)), Response: conversationReadAnswer{}},
+		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations unread from the newest message someone else wrote (ADR-0303)", Handler: http.HandlerFunc(h.markConversation(true)), Response: conversationReadAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/conversations/unread", Summary: "How many of one's conversations hold messages one has not read, and how many such messages (ADR-0303)", Handler: http.HandlerFunc(h.unreadConversations), Response: unreadConversationsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/people", Summary: "Accounts one may write to, whose username contains q, prefixes first: anyone signed in, so a conversation can be opened without a role in any room; suspended accounts and one's own are left out", Handler: http.HandlerFunc(a.conversationPeople), Response: searchUsersAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/reactions", Summary: "The reactions a message can be given", Handler: http.HandlerFunc(h.listReactions), Response: reactionsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/conversations/live", Summary: "A stream of server-sent events: event changed with the ID of one's conversation whenever a message in it is written, changed, deleted or reacted to; no content", Handler: http.HandlerFunc(h.conversationStream)},
@@ -60,16 +60,16 @@ type (
 		Held         bool                     `json:"held,omitempty"`
 		HoldReason   string                   `json:"holdReason,omitempty"`
 		// Unread counts the messages by others one has not read
-		// (ADR-draft-conversations-read-and-unread).
+		// (ADR-0303).
 		Unread int `json:"unread"`
 	}
 	// conversationReadAnswer is where one stands in a conversation after
-	// marking it read or unread (ADR-draft-conversations-read-and-unread).
+	// marking it read or unread (ADR-0303).
 	conversationReadAnswer struct {
 		Unread int `json:"unread"`
 	}
 	// unreadConversationsAnswer counts one's conversations with unread
-	// messages and those messages (ADR-draft-conversations-read-and-unread).
+	// messages and those messages (ADR-0303).
 	unreadConversationsAnswer struct {
 		Conversations int `json:"conversations"`
 		Messages      int `json:"messages"`
@@ -192,7 +192,7 @@ func (h itemHandlers) listConversations(w http.ResponseWriter, r *http.Request) 
 }
 
 // readMarks are the marks up to which the caller has read their
-// conversations, kept in the accounts (ADR-draft-conversations-read-and-unread).
+// conversations, kept in the accounts (ADR-0303).
 func (h itemHandlers) readMarks(r *http.Request) map[item.ID]int {
 	return readMarksOf(h.d.DB.Accounts, auth.UserID(who(r)))
 }

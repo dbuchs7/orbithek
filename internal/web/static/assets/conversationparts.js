@@ -65,7 +65,7 @@ export function sendsOnKey(ev) {
 }
 
 // unreadOf counts the messages of a conversation I have not read, as the
-// server tells it (ADR-draft-conversations-read-and-unread); 0 when it tells none.
+// server tells it (ADR-0303); 0 when it tells none.
 export function unreadOf(conversation) {
   const n = Number(conversation?.unread);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
@@ -77,7 +77,7 @@ export function countText(n) {
 }
 
 // notificationConversation is the conversation a notification of a message
-// leads to (ADR-draft-conversations-read-and-unread): its address and its name from its other people, or
+// leads to (ADR-0303): its address and its name from its other people, or
 // null for a notification of anything else; gone names an account that is
 // no more.
 export function notificationConversation(n, { gone = "?" } = {}) {

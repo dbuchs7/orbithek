@@ -8,7 +8,7 @@
 // the window event "orbithek:conversation"): the open one is read again,
 // the list is read again with the unread messages the server counts.
 //
-// Read and unread are kept on the server (ADR-draft-conversations-read-and-unread): opening a
+// Read and unread are kept on the server (ADR-0303): opening a
 // conversation while the page is in view marks it read, and so does a
 // message arriving in the open one; a conversation is marked unread from
 // the list or from its title, as a mail is.
@@ -49,7 +49,7 @@ export async function conversationsView(show, arg, params, tools) {
     } catch { /* the list stays as it was */ }
   };
   // mark marks a conversation read, or with unread unread from the newest
-  // message someone else wrote (ADR-draft-conversations-read-and-unread).
+  // message someone else wrote (ADR-0303).
   const mark = async (id, unread) => {
     try {
       await (unread ? del : put)(`/api/conversations/${encodeURIComponent(id)}/read`);
@@ -337,7 +337,7 @@ async function openConversation(box, id, wanted, { me, reactions, names, changed
 
   // markRead marks the conversation read while the page is in view, so
   // a message that arrives in a tab in the background stays unread
-  // (ADR-draft-conversations-read-and-unread).
+  // (ADR-0303).
   let unreadKnown = conversation.unread || 0;
   const markRead = async () => {
     if (document.visibilityState !== "visible") return;

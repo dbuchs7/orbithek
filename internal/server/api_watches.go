@@ -71,7 +71,7 @@ func (h itemHandlers) listWatches(w http.ResponseWriter, r *http.Request) {
 				it, err := x.Get(wt.Item)
 				// A conversation and its days are watched so that their
 				// messages reach the bell; they are read in the view of
-				// conversations, not listed as items (ADR-draft-conversations-read-and-unread).
+				// conversations, not listed as items (ADR-0303).
 				if err != nil || s.IsConversationRoom(it.Space) {
 					continue
 				}
@@ -97,7 +97,7 @@ type notificationJSON struct {
 	Mentioned bool `json:"mentioned,omitempty"`
 	Unread    bool `json:"unread,omitempty"`
 	// Conversation names the conversation of direct messages of a
-	// message, so the notification leads there (ADR-draft-conversations-read-and-unread).
+	// message, so the notification leads there (ADR-0303).
 	Conversation *notificationConversationJSON `json:"conversation,omitempty"`
 }
 
@@ -185,7 +185,7 @@ func (h itemHandlers) notifications(w http.ResponseWriter, r *http.Request) {
 		before = n
 	}
 	seen := h.d.DB.Accounts.Seen(auth.UserID(who(r)))
-	// A message read in its conversation is seen (ADR-draft-conversations-read-and-unread); the session
+	// A message read in its conversation is seen (ADR-0303); the session
 	// that knows the marks is made below.
 	var reader *item.Session
 	isSeen := func(n item.Notification) bool { return reader.IsSeen(n, seen) }

@@ -1,4 +1,4 @@
-# ADR-DRAFT: Conversations are read and unread per person, and their messages reach the bell
+# ADR-0303: Conversations are read and unread per person, and their messages reach the bell
 
 - **Status:** Proposed
 - **Implementation:** Not started

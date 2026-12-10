@@ -270,7 +270,7 @@ type Session struct {
 	// then, not them (ADR-0262).
 	since time.Time
 	// read are the events up to which the principal has read each of
-	// their conversations of direct messages (ADR-draft-conversations-read-and-unread); nil when not
+	// their conversations of direct messages (ADR-0303); nil when not
 	// known.
 	read map[ID]int
 }
@@ -278,7 +278,7 @@ type Session struct {
 // ReadConversations returns the session with the marks up to which the
 // principal has read their conversations, kept in the accounts, so that
 // their unread messages and the notifications of messages already read
-// are told apart (ADR-draft-conversations-read-and-unread).
+// are told apart (ADR-0303).
 func (x *Session) ReadConversations(marks map[ID]int) *Session {
 	y := *x
 	y.read = marks

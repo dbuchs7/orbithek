@@ -6,7 +6,7 @@ import (
 )
 
 // A conversation's read mark is kept per user, moves either way with one
-// record per change and comes back after a reload (ADR-draft-conversations-read-and-unread).
+// record per change and comes back after a reload (ADR-0303).
 func TestConversationReadMarksAreKeptPerUserAndSurviveReload(t *testing.T) {
 	a, j, _ := newAccounts(t)
 	anna, err := a.CreateUser("anna", "anna's password")

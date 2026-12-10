@@ -125,7 +125,7 @@ func (m *Messenger) Digest(ctx context.Context) {
 		delivered := m.db.Accounts.Delivered(u.ID)
 		after := max(delivered, m.db.Accounts.Seen(u.ID))
 		// A message already read in its conversation is not told again
-		// (ADR-draft-conversations-read-and-unread).
+		// (ADR-0303).
 		marks := readMarksOf(m.db.Accounts, u.ID)
 		var latest, unread, newest int
 		m.db.Read(func(s *item.Store) {

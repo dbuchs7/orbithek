@@ -3,7 +3,7 @@ package auth
 import "fmt"
 
 // SetConversationRead records up to which item event a user has read one
-// of their conversations of direct messages (ADR-draft-conversations-read-and-unread). Unlike the mark of
+// of their conversations of direct messages (ADR-0303). Unlike the mark of
 // the notifications it moves either way: back to mark a conversation
 // unread. One record per change, nothing when nothing changes. Whether the
 // user takes part in the conversation is for the caller to check; the

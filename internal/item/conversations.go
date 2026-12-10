@@ -74,7 +74,7 @@ type Conversation struct {
 	Held       bool   `json:",omitempty"`
 	HoldReason string `json:",omitempty"`
 	// Unread counts the messages others wrote that the principal has not
-	// read yet, deleted ones left out (ADR-draft-conversations-read-and-unread); told to participants
+	// read yet, deleted ones left out (ADR-0303); told to participants
 	// only.
 	Unread int `json:",omitempty"`
 }
@@ -327,7 +327,7 @@ func (x *Session) Conversations() []Conversation {
 }
 
 // reading is where the principal stands in a conversation they take part
-// in (ADR-draft-conversations-read-and-unread).
+// in (ADR-0303).
 type reading struct {
 	// unread counts the messages by others after the principal's mark,
 	// deleted ones left out.
@@ -367,7 +367,7 @@ func (x *Session) reading(conv *Item) reading {
 }
 
 // UnreadConversations counts the principal's conversations with messages
-// they have not read, and those messages (ADR-draft-conversations-read-and-unread).
+// they have not read, and those messages (ADR-0303).
 func (x *Session) UnreadConversations() (conversations, messages int) {
 	for _, it := range x.s.items {
 		if it.Presence == Live && x.s.isConversation(it) && x.s.canRead(x.who, it) {
@@ -383,7 +383,7 @@ func (x *Session) UnreadConversations() (conversations, messages int) {
 // ConversationReadMark is the mark that makes one of the principal's
 // conversations read up to its newest message, or, with unread, unread
 // from the newest message someone else wrote, as a mail is marked unread
-// (ADR-draft-conversations-read-and-unread). The mark is kept in the accounts, so it is the caller's to
+// (ADR-0303). The mark is kept in the accounts, so it is the caller's to
 // record; changed is false when the conversation holds nothing to mark.
 // A conversation with no message by anyone else cannot be unread.
 func (x *Session) ConversationReadMark(id ID, unread bool) (mark int, changed bool, err error) {

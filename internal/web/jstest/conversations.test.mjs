@@ -59,7 +59,7 @@ test("Enter sends, Shift+Enter and composing do not", () => {
   assert.equal(sendsOnKey({ key: "a" }), false);
 });
 
-test("a conversation's unread messages are counted as the server tells them (ADR-draft-conversations-read-and-unread)", () => {
+test("a conversation's unread messages are counted as the server tells them (ADR-0303)", () => {
   assert.equal(unreadOf({ unread: 3 }), 3);
   assert.equal(unreadOf({ unread: 0 }), 0);
   assert.equal(unreadOf({}), 0);
@@ -71,7 +71,7 @@ test("a conversation's unread messages are counted as the server tells them (ADR
   assert.equal(countText(100), "99+");
 });
 
-test("a notification of a message leads to its conversation (ADR-draft-conversations-read-and-unread)", () => {
+test("a notification of a message leads to its conversation (ADR-0303)", () => {
   assert.deepEqual(notificationConversation({ conversation: { id: "01AB", people: ["ben", ""] } }, { gone: "deleted" }),
     { href: "#/conversations/01AB", name: "ben, deleted" });
   assert.equal(notificationConversation({ kind: "CommentAdded", key: "DOC-1" }), null);

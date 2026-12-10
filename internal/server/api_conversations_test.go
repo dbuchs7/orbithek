@@ -170,7 +170,7 @@ func TestMessagesAreEditedReactedToAndDeliveredLive(t *testing.T) {
 
 // A message waits unread in its conversation and in the bell until its
 // reader opens the conversation; the reader marks it unread again, and
-// the mark survives the request (ADR-draft-conversations-read-and-unread).
+// the mark survives the request (ADR-0303).
 func TestConversationsAreReadAndUnreadAndToldInTheBell(t *testing.T) {
 	w := newWorld(t)
 	opened := w.bert.expect("POST", "/api/conversations", `{"people":["`+w.ids["carla"]+`"]}`, http.StatusOK)
@@ -232,7 +232,7 @@ func TestConversationsAreReadAndUnreadAndToldInTheBell(t *testing.T) {
 }
 
 // The watches that bring a conversation's messages to the bell are not
-// listed among what one watches (ADR-draft-conversations-read-and-unread).
+// listed among what one watches (ADR-0303).
 func TestConversationWatchesAreNotListed(t *testing.T) {
 	w := newWorld(t)
 	opened := w.bert.expect("POST", "/api/conversations", `{"people":["`+w.ids["carla"]+`"]}`, http.StatusOK)

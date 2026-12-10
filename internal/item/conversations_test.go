@@ -409,7 +409,7 @@ func TestConversationOfNamesTheConversationOfADay(t *testing.T) {
 // A message by someone else is unread until the mark of its reader passes
 // it; one's own messages and deleted ones never are, and marking a
 // conversation unread makes its newest message by someone else unread
-// again (ADR-draft-conversations-read-and-unread).
+// again (ADR-0303).
 func TestMessagesAreUnreadUntilTheReadersMarkPassesThem(t *testing.T) {
 	s := setup(t)
 	anna, ben := s.As("anna"), s.As("ben")
@@ -477,7 +477,7 @@ func TestMessagesAreUnreadUntilTheReadersMarkPassesThem(t *testing.T) {
 
 // A message is told in the bell, naming its conversation; opening the
 // conversation and its day is not, and a message read in its conversation
-// no longer counts as unread there (ADR-draft-conversations-read-and-unread).
+// no longer counts as unread there (ADR-0303).
 func TestAMessageIsANotificationSeenOnceItsConversationIsRead(t *testing.T) {
 	s := setup(t)
 	anna, ben := s.As("anna"), s.As("ben")
