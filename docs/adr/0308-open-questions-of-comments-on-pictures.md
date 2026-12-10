@@ -1,4 +1,4 @@
-# ADR-DRAFT: Areas of comments on pictures follow a turn by hand, show in the presenter's window and are counted on the album's cards; copies leave comments behind
+# ADR-0308: Areas of comments on pictures follow a turn by hand, show in the presenter's window and are counted on the album's cards; copies leave comments behind
 
 - **Status:** Proposed
 - **Implementation:** Not started
