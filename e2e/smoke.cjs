@@ -2763,7 +2763,7 @@ function webSource() {
     const edited = (await (await page.request.get(base + "/api/album?q=sunset")).json()).pictures[0];
     check(edited.attachment.photo?.width === 90 && edited.attachment.photo?.height === 90 && edited.versions.length === 1, "the new version is the square cut, the picture as it was its older version");
     // Straightened and given a look, the cut narrows so no corner is empty
-    // (ADR-draft-the-editor-straightens-and-keeps-faces).
+    // (ADR-0299).
     await page.setInputFiles("#album-files", { name: "dawn.png", mimeType: "image/png", buffer: Buffer.from(editPng) });
     const dawn = "#album .album-card:has(.album-name:text-is('dawn'))";
     await page.click(dawn + " .album-open");

@@ -1,4 +1,4 @@
-# ADR-DRAFT: The picture editor straightens, offers looks, keeps faces and saves large pictures whole
+# ADR-0299: The picture editor straightens, offers looks, keeps faces and saves large pictures whole
 
 - **Status:** Proposed
 - **Implementation:** Partial

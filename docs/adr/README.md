@@ -311,3 +311,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0296](0296-the-gazetteer-is-checked-at-every-release.md) | Every release checks the list of places, and a workflow renews it | Accepted | Landed |
 | [0297](0297-folders-hidden-from-ones-own-timeline.md) | Whole folders are hidden from one's own timeline, and every card hides its picture | Proposed | Partial |
 | [0298](0298-the-gazetteer-renews-itself-every-quarter.md) | The list of places renews itself every quarter | Proposed | Partial |
+| [0299](0299-the-editor-straightens-and-keeps-faces.md) | The picture editor straightens, offers looks, keeps faces and saves large pictures whole | Proposed | Partial |

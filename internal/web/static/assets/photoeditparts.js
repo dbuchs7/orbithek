@@ -131,7 +131,7 @@ export const mirrorCut = (cut, across, w, h) => (across ? { ...cut, x: w - cut.x
 // NEUTRAL are the colours as they are: brightness, contrast and
 // saturation in percent, warmth from -50 (cooler) to 50 (warmer), and a
 // tone ("" or "sepia") laid over them
-// (ADR-draft-the-editor-straightens-and-keeps-faces).
+// (ADR-0299).
 export const NEUTRAL = { brightness: 100, contrast: 100, saturation: 100, warmth: 0, tone: "" };
 
 // neutral says whether colours are left as they are.
@@ -217,7 +217,7 @@ export function compose([a1, b1, c1, d1, e1, f1], [a2, b2, c2, d2, e2, f2]) {
 }
 
 // STRAIGHTEN bounds how far a picture is straightened, in degrees either
-// way (ADR-draft-the-editor-straightens-and-keeps-faces).
+// way (ADR-0299).
 export const STRAIGHTEN = 45;
 
 // straightenMatrix turns a box of w by h by deg degrees, clockwise for a

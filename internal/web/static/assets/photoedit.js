@@ -1,5 +1,5 @@
 // Editing a picture in the browser (ADR-0294,
-// ADR-draft-the-editor-straightens-and-keeps-faces): cut it, freely or in
+// ADR-0299): cut it, freely or in
 // proportions, turn, mirror and straighten it, and change its brightness,
 // contrast, saturation and warmth or choose a look, then save it as a new
 // version of its stack, the picture edited staying as the older version.
