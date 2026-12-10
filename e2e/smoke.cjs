@@ -7724,6 +7724,85 @@ function webSource() {
     await page.click("dialog.pm-dialog button:has-text('Cancel')");
     await page.keyboard.press("Alt+Shift+D");
     await page.waitForSelector("#daily-title");
+
+    step("shortcuts for creating: slash commands in a text, type: title in the palette and Alt+Shift+N (ADR-0309)");
+    await page.waitForSelector("#daily-note.editing .ProseMirror");
+    await page.locator("#daily-note .ProseMirror").click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.press("Enter");
+    // A slash in prose stays prose; at the start of a line it lists what
+    // the toolbar offers, narrowed by the letters typed.
+    await page.keyboard.type("and/or");
+    await page.waitForTimeout(200);
+    check(await page.locator("#pm-slash:not([hidden])").count() === 0, "a slash inside a word lists nothing");
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Backspace");
+    await page.keyboard.type("/h2"); // heading 2, drawn as h3 below the title
+    await page.waitForSelector("#pm-slash:not([hidden]) .pm-slash-option[data-value='heading:2'][aria-selected=true]");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#pm-slash", { state: "hidden" });
+    await page.keyboard.type("Made with a slash");
+    await page.waitForSelector("#daily-note .ProseMirror h3:has-text('Made with a slash')");
+    check((await page.locator("#daily-note .ProseMirror h3:has-text('Made with a slash')").allTextContents()).every((text) => !text.includes("/")), "the slash and its letters are gone");
+    // What is inserted takes the place of the empty line the slash was typed into.
+    await page.keyboard.press("Enter");
+    const dividers = await page.locator("#daily-note .ProseMirror hr").count();
+    await page.keyboard.type("/divider");
+    await page.waitForSelector("#pm-slash:not([hidden]) .pm-slash-option[data-value=divider][aria-selected=true]");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction((n) => document.querySelectorAll("#daily-note .ProseMirror hr").length === n + 1, dividers);
+    check(await page.evaluate(() => [...document.querySelectorAll("#daily-note .ProseMirror hr")].pop().previousElementSibling?.tagName) === "H3", "the divider took the empty line's place");
+    await page.locator("#daily-note .ProseMirror").click();
+    await page.keyboard.press("Control+End");
+    // Escape leaves the slash as typed.
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/");
+    await page.waitForSelector("#pm-slash:not([hidden])");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#pm-slash", { state: "hidden" });
+    await page.keyboard.press("Backspace");
+    // "type: title" in the palette creates the item at once.
+    await page.keyboard.press("Control+Shift+P");
+    await page.waitForSelector("dialog#palette[open]");
+    await page.keyboard.type("ticket: Made from the palette");
+    await page.waitForSelector("#palette-group-create");
+    await page.waitForSelector("#palette-list .palette-create[aria-selected=true]:has-text('Made from the palette')");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction((title) => document.querySelector("#title input")?.value === title, "Made from the palette");
+    check(/#\/item\/[^?]+\?edit$/.test(page.url()), "an item with a text made from the palette opens for writing");
+    // Alt+Shift+N opens the palette for creating, even in a text: one
+    // command per type, and a title alone makes a page.
+    await page.waitForSelector(".ProseMirror[contenteditable=true]");
+    await page.locator(".ProseMirror[contenteditable=true]").first().click();
+    await page.keyboard.press("Alt+Shift+N");
+    await page.waitForSelector("dialog#palette[open] #palette-input:focus");
+    check(await page.getAttribute("#palette-input", "aria-label") === "Create an item", "the palette is the one for creating");
+    check(await page.locator("#palette-group-recent").count() === 0, "it offers no recent items");
+    // The first commands are shown at once; typing narrows them to a type,
+    // below the offer to create what is typed.
+    await page.keyboard.type("New ticket");
+    await page.waitForSelector("#palette-list .palette-command:has-text('New ticket')");
+    await page.fill("#palette-input", "Made with Alt Shift N");
+    await page.waitForSelector("#palette-list .palette-create[aria-selected=true]:has-text('Made with Alt Shift N')");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction((title) => document.querySelector("#title input")?.value === title, "Made with Alt Shift N");
+    // The command per type opens its form.
+    await page.keyboard.press("Control+Shift+P");
+    await page.waitForSelector("dialog#palette[open]");
+    await page.keyboard.type("New ticket");
+    await page.waitForSelector("#palette-list .palette-command[aria-selected=true]:has-text('New ticket')");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#new-item [name=type]");
+    check(await page.inputValue("#new-item [name=type]") === "ticket", "the form is of the type chosen");
+    // A type that requires more than a title opens its form, the title filled in.
+    await page.keyboard.press("Control+Shift+P");
+    await page.waitForSelector("dialog#palette[open]");
+    await page.keyboard.type("task: Needs a priority");
+    await page.waitForSelector("#palette-list .palette-create[aria-selected=true]:has-text('Needs a priority')");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelector("#new-item [name=title]")?.value === "Needs a priority");
+    check(await page.inputValue("#new-item [name=type]") === "task", "the form of the type that requires more is shown");
+    await page.keyboard.press("Alt+Shift+D");
+    await page.waitForSelector("#daily-title");
     // On a phone, the journal is in the modules and the view fits the screen (ADR-0116).
     const dailyPhoneCtx = await browser.newContext({ viewport: { width: 375, height: 700 }, isMobile: true, hasTouch: true });
     const dailyPhone = await dailyPhoneCtx.newPage();

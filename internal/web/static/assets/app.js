@@ -64,7 +64,8 @@ import { conversationRetentionCard, inspectionView } from "./conversationadmin.j
 import { installPalette, rememberItem } from "./palette.js";
 import { besidePane, installBeside, openBeside } from "./beside.js";
 import { contextSection } from "./context.js";
-import { mentionCreator } from "./mentioncreate.js";
+import { creatable, mentionCreator, pageType, placeOf } from "./mentioncreate.js";
+import { typedType } from "./paletteparts.js";
 import { askConfirm, askText, tell, showDialog } from "./dialogs.js";
 
 const app = document.getElementById("app");
@@ -1962,12 +1963,14 @@ function accountMenu() {
 // creates in the right place. Views set it; route() clears it.
 const here = { space: "", parent: "" };
 
-// newHref is the address of the creation view for the place shown.
-function newHref(space = here.space, parent = here.parent, type = "") {
+// newHref is the address of the creation view for the place shown; a
+// title given is filled in there.
+function newHref(space = here.space, parent = here.parent, type = "", title = "") {
   const q = new URLSearchParams();
   if (space) q.set("space", space);
   if (parent) q.set("parent", parent);
   if (type) q.set("type", type);
+  if (title) q.set("title", title);
   return "#/new" + (q.size ? "?" + q : "");
 }
 
@@ -2331,7 +2334,7 @@ if (topBar && "ResizeObserver" in window) {
 }
 // The command palette, an item beside another and today's note
 // (ADR-0205, ADR-0207).
-installPalette(paletteCommands);
+installPalette(paletteCommands, creatingCommands);
 installBeside();
 installDailyKeys();
 window.addEventListener("hashchange", route);
@@ -3370,7 +3373,7 @@ async function newView(params) {
   if (only && editable.length) {
     show(
       h("h1", { text: only.workflow ? t("tasks.new") : t("new.title") }),
-      newItemForm({ space, spaces: editable, types, type: only.name, heading: only.name }),
+      newItemForm({ space, spaces: editable, types, type: only.name, heading: only.name, title: params.get("title") || "" }),
       h("p", { class: "muted" }, link(newHref(space, parent?.id || ""), t("new.otherTypes"))));
     document.querySelector("#new-item [name=title]")?.focus();
     return;
@@ -4884,15 +4887,75 @@ function textTools() {
     create: (item) => mentionCreator(item, storagePaused), onLeave };
 }
 
+// creationPlace is where the palette creates (ADR-0309):
+// the room shown where one may create there, else the first of one's rooms
+// to create in, favourites first, and the types usable in it.
+function creationPlace(spaces, types) {
+  const editable = favouritesFirst(spaces.filter((s) => mayEdit(s.role)));
+  const space = editable.some((s) => s.key === here.space) ? here.space : editable[0]?.key || "";
+  // A daily note is made from its day, never by name (ADR-0205).
+  return { space, types: space ? usableIn(types, space).filter((ty) => ty.name !== "daily-note") : [] };
+}
+
+// newCommands are the palette's commands for creating: one per type usable
+// where one is, each opening the form of its type, and lead(typed), which
+// offers to create an item from "type: title" at once
+// (ADR-0309). With a title alone, fallback names
+// the type it is created as, for the palette for creating.
+function newCommands(spaces, types, { fallback = false } = {}) {
+  const place = creationPlace(spaces, types);
+  if (!place.space) return { commands: [], lead: () => [] };
+  const commands = place.types.map((ty) => ({ id: "new-" + ty.name, name: t("palette.newOfType", { type: ty.name }), hint: ty.name + ": …",
+    run: () => { location.hash = newHref(place.space, here.parent, ty.name); } }));
+  const lead = (typed) => {
+    const asked = typedType(typed, place.types.map((ty) => ty.name));
+    const type = asked ? asked.type : fallback && typed ? pageType(creatable(place.types)) : "";
+    const title = asked ? asked.title : typed;
+    if (!type || !title) return [];
+    return [{ id: "create", name: t("palette.createAs", { title, type }), hint: place.space,
+      run: () => quickCreate(place.space, place.types.find((ty) => ty.name === type), title) }];
+  };
+  return { commands, lead };
+}
+
+// quickCreate makes an item of a type with a title in a room, below the
+// item shown as an item made from a mention is (ADR-0206), and opens it,
+// for writing where it has a text. A type that requires more than a title
+// opens its form with the title filled in instead; what the server refuses
+// is told.
+async function quickCreate(space, type, title) {
+  if (!creatable([type]).length) {
+    location.hash = newHref(space, here.parent, type.name, title);
+    return;
+  }
+  try {
+    const host = here.parent ? (await get("/api/items/" + encodeURIComponent(here.parent)).catch(() => null))?.item : null;
+    const { item } = await post("/api/items", { space, type: type.name, parent: placeOf(host, type, space), title, properties: startDefaults(type.fields) });
+    location.hash = "#/item/" + encodeURIComponent(item.key) + (type.body ? "?edit" : "");
+  } catch (err) {
+    tell(err.message);
+  }
+}
+
+// creatingCommands are what Alt+Shift+N offers: the palette for creating.
+async function creatingCommands() {
+  if (!me) return [];
+  const [{ spaces }, { types }] = await Promise.all([get("/api/spaces").catch(() => ({ spaces: [] })), get("/api/types").catch(() => ({ types: [] }))]);
+  return newCommands(spaces, types, { fallback: true });
+}
+
 // paletteCommands are the commands the palette offers now (ADR-0207): a
-// new item where one is, today's note, the modules and rooms, the views
-// and the look.
+// new item where one is, one per type, today's note, the modules and
+// rooms, the views and the look; "type: title" creates at once
+// (ADR-0309).
 async function paletteCommands() {
   if (!me) return [];
-  const { spaces } = await get("/api/spaces").catch(() => ({ spaces: [] }));
+  const [{ spaces }, { types }] = await Promise.all([get("/api/spaces").catch(() => ({ spaces: [] })), get("/api/types").catch(() => ({ types: [] }))]);
+  const making = newCommands(spaces, types);
   const go = (href) => () => { location.hash = href; };
   const cmds = [
-    ...(me.admin || spaces.some((sp) => mayEdit(sp.role)) ? [{ id: "new", name: t("palette.new"), hint: t("nav.newButton"), run: go(newHref()) }] : []),
+    ...(me.admin || spaces.some((sp) => mayEdit(sp.role)) ? [{ id: "new", name: t("palette.new"), hint: "Alt+Shift+N", run: go(newHref()) }] : []),
+    ...making.commands,
     { id: "today", name: t("palette.today"), hint: "Alt+Shift+D", run: go("#/journal") },
     { id: "query", name: t("palette.query"), run: go("#/query") },
     { id: "calendar", name: t("palette.calendar"), run: go("#/calendar") },
@@ -4902,7 +4965,7 @@ async function paletteCommands() {
     { id: "manual", name: t("palette.manual"), run: go("#/manual") },
   ];
   for (const sp of favouritesFirst(spaces)) cmds.push({ id: "space-" + sp.key, name: t("palette.room", { name: sp.name }), hint: sp.key, run: go("#/space/" + encodeURIComponent(sp.key)) });
-  return cmds;
+  return { commands: cmds, lead: making.lead };
 }
 
 // starmapScreen shows the starmap of a room (ADR-0157): its items,
@@ -5449,7 +5512,7 @@ function readProperty(f, el) {
 // newItemForm creates an item in a space, below parent (an item) if one is
 // given; type, "page" by default, is preselected when it exists. With spaces, the
 // space is chosen in the form.
-function newItemForm({ space, spaces = null, types, parent = null, heading = t("item.new"), id = "new-item", type = "page" }) {
+function newItemForm({ space, spaces = null, types, parent = null, heading = t("item.new"), id = "new-item", type = "page", title = "" }) {
   if (types.length === 0) return null;
   const spaceSelect = spaces && spaces.length > 1
     ? h("select", { name: "space" }, favouritesFirst(spaces).map((s) => h("option", { value: s.key, text: `${s.name} (${s.key})`, selected: s.key === space })))
@@ -5496,7 +5559,7 @@ function newItemForm({ space, spaces = null, types, parent = null, heading = t("
     under ? h("label", { class: "check" }, under, " ", t("new.under", { title: parent.title || parent.key })) : null,
     shown ? h("label", { class: "check" }, shown, " ", t("new.embed", { title: parent.title || parent.key })) : null,
     field(t("col.type"), typeSelect),
-    field(t("col.title"), h("input", { name: "title", required: true })),
+    field(t("col.title"), h("input", { name: "title", required: true, value: title })),
     fields,
     h("button", { type: "submit", text: t("common.create") }),
   ], async () => {
