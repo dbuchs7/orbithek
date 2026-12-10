@@ -319,7 +319,10 @@ Eine Unterhaltung zeigt einen Tag auf einmal, zuerst den neuesten; die Liste üb
 Schreiben Sie im Feld unten und drücken Sie Enter oder **Senden**; Umschalt+Enter beginnt eine neue Zeile.
 Ihre eigenen Nachrichten bieten **Bearbeiten** und **Löschen**; eine gelöschte Nachricht bleibt ohne Text an ihrer Stelle.
 Das + unter einer Nachricht fügt eine Reaktion hinzu; eine gegebene Reaktion nehmen Sie zurück, indem Sie sie nochmals wählen.
-Solange die Seite offen ist, erscheinen neue Nachrichten von selbst, und eine anderswo geänderte Unterhaltung wird in der Liste markiert.
+Solange die Seite offen ist, erscheinen neue Nachrichten von selbst.
+Ungelesene Nachrichten werden für Sie allein gezählt und bleiben auch nach dem Neuladen und auf anderen Geräten erhalten: die Liste nennt bei jeder Unterhaltung, wie viele Nachrichten Sie noch nicht gelesen haben, die Kachel **Unterhaltungen** auf der Startseite, wie viele Nachrichten neu sind, und der Modulwechsler, wie viele Unterhaltungen ungelesene Nachrichten enthalten.
+Eine geöffnete Unterhaltung gilt als gelesen, solange die Seite sichtbar ist, auch wenn dabei neue Nachrichten eintreffen; **Als ungelesen markieren** über den Nachrichten macht die neueste Nachricht einer anderen Person wieder ungelesen und kehrt zur Liste zurück, und **Gelesen** oder **Ungelesen** neben einer Unterhaltung in der Liste markiert sie, ohne sie zu öffnen.
+Jede neue Nachricht erscheint zudem sofort unter der Glocke, mit dem Namen der Person, die geschrieben hat, und führt zur Unterhaltung; ist sie dort gelesen, zählt sie unter der Glocke nicht mehr als ungelesen.
 
 Inhaber der Systemrolle **Einsicht** finden **Einsicht** im Modulwechsler.
 Dort lesen sie eine Unterhaltung, an der sie nicht beteiligt sind, nur mit Begründung, die bei jeder Suche und jeder Einsicht im Ereignisprotokoll und im Audit-Trail festgehalten wird; die Beteiligten werden nicht benachrichtigt.
