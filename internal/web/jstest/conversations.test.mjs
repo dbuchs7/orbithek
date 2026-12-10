@@ -6,7 +6,7 @@
 //   node --test "internal/web/jstest/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byActivity, continues, conversationHref, conversationName, countText, insertReference, isUnreadConversation, lastDay, mine, notificationConversation, others, reactionName, referenceTarget, referenceText, referencesIn, sendsOnKey, splitReferences, unreadOf } from "../static/assets/conversationparts.js";
+import { byActivity, continues, conversationHref, conversationName, countText, hitConversation, insertReference, isUnreadConversation, lastDay, mine, notificationConversation, others, reactionName, referenceTarget, referenceText, referencesIn, sendsOnKey, splitReferences, unreadOf } from "../static/assets/conversationparts.js";
 
 const anna = { id: "u-anna", username: "anna" };
 const ben = { id: "u-ben", username: "ben" };
@@ -15,6 +15,19 @@ const gone = { id: "u-gone", username: "" };
 test("a conversation has an address, on a day when one is given", () => {
   assert.equal(conversationHref("01AB"), "#/conversations/01AB");
   assert.equal(conversationHref("01AB", "2026-12-10"), "#/conversations/01AB?day=2026-12-10");
+  assert.equal(conversationHref("01AB", "2026-12-10", "m 7"), "#/conversations/01AB?day=2026-12-10&message=m%207");
+  assert.equal(conversationHref("01AB", "", "m7"), "#/conversations/01AB?message=m7");
+});
+
+test("a search hit of a message leads to its message in its conversation", () => {
+  const hit = { item: { key: "DM-3" }, comment: "m7", conversation: { id: "01AB", people: ["ben", ""], day: "2026-12-10" } };
+  assert.deepEqual(hitConversation(hit, { gone: "deleted" }),
+    { href: "#/conversations/01AB?day=2026-12-10&message=m7", name: "ben, deleted", day: "2026-12-10" });
+  // The conversation itself, found without a message, opens on its newest day.
+  assert.deepEqual(hitConversation({ conversation: { id: "01AB", people: [] } }, { alone: "only you" }),
+    { href: "#/conversations/01AB", name: "only you", day: "" });
+  assert.equal(hitConversation({ item: { key: "DOC-1" } }), null);
+  assert.equal(hitConversation(null), null);
 });
 
 test("a conversation is named by the other people in it", () => {

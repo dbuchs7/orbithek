@@ -218,9 +218,9 @@ func (h itemHandlers) notifications(w http.ResponseWriter, r *http.Request) {
 }
 
 // notificationConversation names a message's conversation and its people
-// other than the reader.
+// other than the reader; conv is the conversation or one of its days.
 func (h itemHandlers) notificationConversation(s *item.Store, conv item.ID, reader auth.UserID) *notificationConversationJSON {
-	_, people, ok := s.ConversationOf(conv)
+	conv, people, ok := s.ConversationOf(conv)
 	if !ok {
 		return nil
 	}

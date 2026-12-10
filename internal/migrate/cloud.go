@@ -23,12 +23,23 @@ const maxSourceAnswer = 64 << 20
 const cloudRetries = 3
 
 // cloudSite sends the requests of a reader to one Atlassian Cloud site,
-// with an account's e-mail address and API token.
+// with an account's e-mail address and API token; or, with bearer, to a
+// Data Center site with a personal access token alone.
 type cloudSite struct {
 	label        string // prefixes errors, e.g. "jira cloud"
 	base         *url.URL
 	email, token string
+	bearer       bool
 	client       *http.Client
+}
+
+// authorize puts the site's credential on a request.
+func (c cloudSite) authorize(req *http.Request) {
+	if c.bearer {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+		return
+	}
+	req.SetBasicAuth(c.email, c.token)
 }
 
 // siteURL parses a site address.
@@ -76,7 +87,7 @@ func (c cloudSite) do(ctx context.Context, method, path string, body, v any) err
 		if err != nil {
 			return err
 		}
-		req.SetBasicAuth(c.email, c.token)
+		c.authorize(req)
 		req.Header.Set("Accept", "application/json")
 		if body != nil {
 			req.Header.Set("Content-Type", "application/json")

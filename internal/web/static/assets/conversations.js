@@ -2,7 +2,8 @@
 // lists one's conversations, the most recently active first, and opens a
 // new one with the people chosen; #/conversations/<id> shows one of them,
 // a day at a time (?day=YYYY-MM-DD, by default the newest), with a field
-// to write in. One changes and deletes one's own messages in place and
+// to write in; ?message=<id> marks a message of that day and brings it
+// into view, as a search hit leads there (ADR-0305). One changes and deletes one's own messages in place and
 // reacts to any. The page's one stream of server-sent events tells which
 // conversation changed, never what was written (app.js passes it on as
 // the window event "orbithek:conversation"): the open one is read again,
@@ -104,7 +105,7 @@ export async function conversationsView(show, arg, params, tools) {
   const main = h("section", { class: "conv-main", id: "conv-main" });
   let current = null;
   if (openID) {
-    current = await openConversation(main, openID, params.get("day") || "", { me, reactions, reactionNames, names, changed,
+    current = await openConversation(main, openID, params.get("day") || "", { me, found: params.get("message") || "", reactions, reactionNames, names, changed,
       markUnread: async () => {
         await mark(openID, true);
         location.hash = "#/conversations";
@@ -202,7 +203,7 @@ function newConversationForm(me) {
 
 // openConversation draws one conversation into box and returns
 // { refresh }, which reads the day shown again when it is the newest.
-async function openConversation(box, id, wanted, { me, reactions, reactionNames = [], names, changed, markUnread }) {
+async function openConversation(box, id, wanted, { me, found = "", reactions, reactionNames = [], names, changed, markUnread }) {
   let conversation;
   try {
     conversation = (await get("/api/conversations/" + encodeURIComponent(id))).conversation;
@@ -283,7 +284,7 @@ async function openConversation(box, id, wanted, { me, reactions, reactionNames 
           await load();
         } catch (err) { status.textContent = err.message; }
       } }, t("common.delete"))) : null;
-    return h("li", { class: "conv-message" + (own ? " own" : "") + (head ? "" : " continued"), "data-id": m.id }, head, body, actions, reactionBar(m));
+    return h("li", { class: "conv-message" + (own ? " own" : "") + (head ? "" : " continued") + (m.id === found ? " conv-found" : ""), "data-id": m.id }, head, body, actions, reactionBar(m));
   };
 
   let list = [];
@@ -390,7 +391,10 @@ async function openConversation(box, id, wanted, { me, reactions, reactionNames 
       h("button", { type: "submit", class: "primary", id: "conv-send" }, t("conv.send"))),
     drafted,
     status);
-  queueMicrotask(() => messages.lastElementChild?.scrollIntoView({ block: "nearest" }));
+  // The message a search found stands in the middle of the view, else
+  // the newest at the bottom.
+  const target = found && [...messages.children].find((li) => li.dataset.id === found);
+  queueMicrotask(() => (target ? target.scrollIntoView({ block: "center" }) : messages.lastElementChild?.scrollIntoView({ block: "nearest" })));
   await markRead();
   return {
     refresh: async () => {
