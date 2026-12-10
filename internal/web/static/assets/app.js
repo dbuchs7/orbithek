@@ -7004,7 +7004,7 @@ async function adminView(params) {
   // The table of contents scrolls to a section; the hash stays the route.
   const sections = [];
   // Sections the manual has a chapter of their own for link to it.
-  const helpFor = { engines: "process-engines" };
+  const helpFor = { engines: "process-engines", connectors: "connectors" };
   const section = (id, title, ...content) => {
     const el = h("section", { class: "card", id: "admin-" + id }, h("h2", {}, title, helpFor[id] ? [" ", helpLink(helpFor[id])] : null), ...content);
     sections.push([el, title]);
@@ -8217,8 +8217,11 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
       x.key ? link("#/item/" + encodeURIComponent(x.key), `${x.key} ${x.title}`) : x.title))) : "",
     r.problems.length ? filtered(h("ul", { class: "catalog-problems" }, r.problems.map((p) => h("li", { class: "muted", text: p }))),
       { id: "run-problems-" + Date.parse(r.started), label: t("catalog.problems") }) : "");
+  // The manual's section about the connector's kind.
+  const helpSection = a ? "connectors-atlassian" : j ? (j.spec !== undefined ? "connectors-openapi" : "connectors-json")
+    : g ? "connectors-git" : hl ? "connectors-highlights" : "connectors-ckan";
   editor.replaceChildren(
-    h("h3", { text: c.isNew ? t("connector.newTitle") : c.name }),
+    h("h3", {}, c.isNew ? t("connector.newTitle") : c.name, " ", helpLink(helpSection)),
     h("p", { class: "muted", text: a ? t("atlassian.note") : j ? t("json.note") : g ? t("git.note") : hl ? t("highlights.note") : t("catalog.note") }),
     h("p", { class: "muted", text: t("connector.publicOnly") }),
     form({ id: "connector-settings" }, [
@@ -8228,6 +8231,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
       h("label", { class: "check" }, h("input", { type: "checkbox", name: "enabled", checked: c.enabled }), " ", t("catalog.enabled")),
       a ? "" : field(t("catalog.space"), h("select", { name: "space", required: true }, h("option", { value: "", text: "—" }),
         favouritesFirst(spaces).map((sp) => h("option", { value: sp.key, text: `${sp.name} (${sp.key})`, selected: sp.key === c.space })))),
+      a ? "" : h("p", { class: "muted", text: t("connector.spaceHelp") }),
       a ? atlassianSource() : j ? jsonSource() : g ? gitSource() : hl ? highlightsSource() : ckanSource(),
       a ? "" : h("fieldset", { class: "connector-target" }, h("legend", { text: t("connector.target") }),
         field(t("connector.type"), typeSelect),
@@ -8238,6 +8242,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
         users.map((u) => h("option", { value: u.id, text: u.username, selected: u.id === c.steward })))),
       a ? "" : h("p", { class: "muted", text: t("catalog.stewardHelp") }),
       field(t("catalog.interval"), h("input", { name: "intervalHours", type: "number", min: 1, max: 744, required: true, value: c.intervalHours })),
+      h("p", { class: "muted", text: t("connector.intervalHelp") }),
       j || a || g || hl ? "" : h("details", {}, h("summary", { text: t("catalog.source") }),
         field(t("catalog.baseURL"), h("input", { name: "baseURL", type: "url", required: true, value: k.baseURL })),
         field(t("catalog.portalURL"), h("input", { name: "portalURL", type: "url", required: true, value: k.portalURL }))),
@@ -8285,6 +8290,7 @@ function connectorEditor(c, data, spaces, users, list, reopen) {
     c.isNew ? "" : h("div", { class: "actions-row" }, run(true, "connector-dry-run", t("catalog.dryRunNow")), run(false, "connector-run-now", t("catalog.runNow")),
       j?.since || hl ? run(false, "connector-run-full", t("since.runFull"), true) : "",
       c.space ? link("#/space/" + encodeURIComponent(c.space), t("catalog.openSpace"), "button") : "", a ? release() : ""),
+    c.isNew ? "" : h("p", { class: "muted", id: "connector-run-help", text: t("connector.runHelp") }),
     c.isNew || !a ? "" : h("p", { class: "muted", text: t("atlassian.releaseHelp") }),
     runStatus,
     c.isNew ? "" : st.history.length ? filtered(h("div", { id: "connector-history" }, st.history.map(result)),
