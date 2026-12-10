@@ -3,7 +3,7 @@
 // new one with the people chosen; #/conversations/<id> shows one of them,
 // a day at a time (?day=YYYY-MM-DD, by default the newest), with a field
 // to write in; ?message=<id> marks a message of that day and brings it
-// into view, as a search hit leads there (ADR-draft-messages-in-search). One changes and deletes one's own messages in place and
+// into view, as a search hit leads there (ADR-0305). One changes and deletes one's own messages in place and
 // reacts to any. The page's one stream of server-sent events tells which
 // conversation changed, never what was written (app.js passes it on as
 // the window event "orbithek:conversation"): the open one is read again,

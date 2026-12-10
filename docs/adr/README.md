@@ -317,3 +317,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0302](0302-direct-messages.md) | Direct messages between people, read by their participants alone | Proposed | Not started |
 | [0303](0303-conversations-read-and-unread.md) | Conversations are read and unread per person, and their messages reach the bell | Proposed | Not started |
 | [0304](0304-references-in-direct-messages.md) | References to content in direct messages | Accepted | Landed |
+| [0305](0305-messages-in-search.md) | Messages found by the search lead into their conversation | Proposed | Not started |

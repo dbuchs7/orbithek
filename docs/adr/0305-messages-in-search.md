@@ -1,4 +1,4 @@
-# ADR-DRAFT: Messages found by the search lead into their conversation
+# ADR-0305: Messages found by the search lead into their conversation
 
 - **Status:** Proposed
 - **Implementation:** Not started

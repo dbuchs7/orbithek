@@ -1524,7 +1524,7 @@ function searchSuggestions(form) {
       // ADR-0291).
       const shownPeople = (people || []).slice(0, 4);
       // A message found leads into its conversation, named by the others
-      // in it (ADR-draft-messages-in-search).
+      // in it (ADR-0305).
       const talks = hits.map((hit) => [hit, hitConversation(hit, { gone: t("conv.gone"), alone: t("conv.alone") })]);
       const shownTalks = talks.filter(([, talk]) => talk);
       const shownHits = talks.filter(([, talk]) => !talk).map(([hit]) => hit);
@@ -2520,7 +2520,7 @@ async function searchView(q) {
       const it = hit.item;
       // A message found leads into its conversation, named by the others
       // in it and its day, never to the item of the hidden room
-      // (ADR-draft-messages-in-search).
+      // (ADR-0305).
       const talk = hitConversation(hit, { gone: t("conv.gone"), alone: t("conv.alone") });
       if (talk) {
         list.append(h("li", { class: "hit-conversation", "data-conversation": hit.conversation.id },

@@ -108,7 +108,7 @@ export function openPalette(commands) {
     const cmds = rank(typed, commands, (c) => `${c.name} ${c.hint || ""}`).slice(0, typed ? 8 : 12);
     const seen = new Set(recent.map((e) => e.key));
     // A message found leads into its conversation
-    // (ADR-draft-messages-in-search).
+    // (ADR-0305).
     const talks = found.filter((x) => x.talk);
     const items = found.filter((x) => !x.talk).map((x) => x.item).filter((it) => !seen.has(it.key));
     options = [];

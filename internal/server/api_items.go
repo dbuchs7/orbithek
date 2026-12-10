@@ -1049,7 +1049,7 @@ type hitJSON struct {
 	Matched []string `json:"matched"`
 	Missing []string `json:"missing"`
 	// Conversation names the conversation of direct messages a hit
-	// belongs to, so the hit leads into it (ADR-draft-messages-in-search).
+	// belongs to, so the hit leads into it (ADR-0305).
 	Conversation *hitConversationJSON `json:"conversation,omitempty"`
 }
 

@@ -258,7 +258,7 @@ func TestConversationWatchesAreNotListed(t *testing.T) {
 // names the conversation, the others in it and the day, so a hit leads
 // into the conversation instead of to an item of the hidden room; for
 // everyone else, administrators included, there is no hit
-// (ADR-draft-messages-in-search).
+// (ADR-0305).
 func TestMessagesAreFoundBySearch(t *testing.T) {
 	w := newWorld(t)
 	opened := w.bert.expect("POST", "/api/conversations", `{"people":["`+w.ids["carla"]+`"]}`, http.StatusOK)

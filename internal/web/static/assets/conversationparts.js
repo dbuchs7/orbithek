@@ -99,7 +99,7 @@ export function notificationConversation(n, { gone = "?" } = {}) {
 }
 
 // hitConversation is the conversation a search hit leads to
-// (ADR-draft-messages-in-search): the address of the message found on
+// (ADR-0305): the address of the message found on
 // its day, the name from the other people and the day, or null for a hit
 // of anything else; gone names an account that is no more, alone a
 // conversation with nobody else.
