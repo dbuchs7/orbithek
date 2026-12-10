@@ -880,7 +880,7 @@ Die Vorlage *Git* spiegelt einen Ordner oder eine Datei eines Repositorys als Ba
 - Eine Seite wird nur neu geschrieben, wenn sich ihre Datei ändert; hat sich der Commit seit dem letzten Lauf nicht geändert, liest der Lauf nichts weiter. Hier bearbeiteter Text bleibt bis zur nächsten Änderung der Datei und steht danach in der Versionsgeschichte.
 - Ohne Token werden nur öffentliche Repositories gelesen; ein Token erhöht zudem das Anfragelimit des Hosts. Die Vorlage gleicht stündlich ab.
 
-### Markierungen aus Readwise {#connectors-highlights}
+### Markierungen eines Lesedienstes importieren {#connectors-highlights}
 
 Die Vorlage *Readwise* liest die Markierungen eines Kontos über die Export-API des Dienstes; die Wirkung für Leserinnen und Leser beschreibt der Abschnitt *Markierungen importieren*.
 

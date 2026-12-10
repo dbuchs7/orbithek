@@ -880,7 +880,7 @@ The template *Git* mirrors a folder or a file of a repository as a tree of pages
 - A page is written anew only when its file changes; when the commit has not changed since the last run, the run reads nothing further. Text edited here stays until the file next changes and is then in the version history.
 - Without a token only public repositories are read; a token also raises the host's request limit. The template syncs every hour.
 
-### Highlights from Readwise {#connectors-highlights}
+### Importing highlights from a reading service {#connectors-highlights}
 
 The template *Readwise* reads one account's highlights through the service's export API; what readers see is described in the section *Importing highlights*.
 
