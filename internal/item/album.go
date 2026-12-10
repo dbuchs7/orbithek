@@ -213,3 +213,42 @@ func (x *Session) RenameFile(id, attachment ID, name string) error {
 	}
 	return x.s.record(x.who, Event{Kind: AttachmentRenamed, Item: id, Attachment: &Attachment{ID: first, Name: full}})
 }
+
+// InFolders reports whether an item is one of folders or lies below one of
+// them in the containment tree (D5): a picture of a hidden folder's
+// subfolder is hidden with it
+// (ADR-0297). It answers only
+// about folders the caller names, so it tells nothing of the tree.
+func (x *Session) InFolders(id ID, folders map[ID]bool) bool {
+	if len(folders) == 0 {
+		return false
+	}
+	for depth := 0; id != "" && depth < 1000; depth++ {
+		if folders[id] {
+			return true
+		}
+		it := x.s.items[id]
+		if it == nil {
+			return false
+		}
+		id = it.Parent
+	}
+	return false
+}
+
+// Subtree returns an item and all its descendants, as they are trashed
+// together: the album's links to any of them end with them (ADR-0295).
+func (s *Store) Subtree(root ID) []ID { return s.subtree(root) }
+
+// FileProtected reports whether a file of an item the principal may read
+// is protected by a Secret (ADR-0160), whether or not the principal reads
+// it: what a link shows people without an account never holds a protected
+// picture (ADR-0295).
+func (x *Session) FileProtected(id, file ID) bool {
+	it, err := x.readable(id)
+	if err != nil {
+		return true
+	}
+	_, ok := it.fileSecret(file)
+	return ok
+}

@@ -38,9 +38,11 @@ func photoRoutes(h itemHandlers) []Route {
 		{Method: http.MethodGet, Pattern: "/api/items/{ref}/attachments/{id}/photo", Summary: "What a picture tells about itself: capture time, place, camera and exposure; recorded says whether it was recorded when the file was stored, else it is read from the file now", Handler: http.HandlerFunc(h.photoData), Response: photoDataAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/months", Summary: "The pictures of the album counted per month they were taken in, newest first, narrowed as the album is (space, folder, label, favourites, place)", Handler: http.HandlerFunc(h.albumMonths), Response: albumMonthsAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/places", Summary: "The readable pictures that tell where they were taken, at most the budget AlbumPlaces, narrowed as the album is; tiles says whether the map has tiles", Handler: http.HandlerFunc(h.albumPlaces), Response: albumPlacesAnswer{}},
-		{Method: http.MethodGet, Pattern: "/api/album/towns", Summary: "The towns the readable pictures were taken in, as the gazetteer embedded in the server names their places, narrowed as the album is: key, name, region, country (ISO 3166), pictures and the newest as cover, the towns with the most pictures first; unnamed counts the pictures with a place far from every town. The album's town narrows it to the pictures of one town", Handler: http.HandlerFunc(h.albumTowns), Response: albumTownsAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/towns", Summary: "The towns the readable pictures were taken in, as the gazetteer embedded in the server names their places, narrowed as the album is: key, name, region, regionKey, country (ISO 3166), pictures and the newest as cover, the towns with the most pictures first, named in lang (de, en, fr or it) where the list holds that name; unnamed counts the pictures with a place far from every town; date is the list's. The album's town and region narrow it to the pictures of one town or region", Handler: http.HandlerFunc(h.albumTowns), Response: albumTownsAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/album/favourites", Summary: "Mark a picture as one's own favourite, or unmark it: item, file, favourite; a favourite stays through later versions of the file", Handler: http.HandlerFunc(h.setPictureFavourite), Response: setPictureFavouriteAnswer{}, Request: setPictureFavouriteRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/album/hidden", Summary: "Hide a picture from one's own timeline, memories, map and people, or show it there again: item, file, hidden; it stays in its folder and collections, and nobody else's album changes", Handler: http.HandlerFunc(h.setPictureHidden), Response: setPictureHiddenAnswer{}, Request: setPictureHiddenRequest{}},
+		{Method: http.MethodPut, Pattern: "/api/album/folders/hidden", Summary: "Hide an album folder, with every picture in it and below it, from one's own timeline, memories, map, places and people, or show it there again: folder, hidden; nobody else's album changes", Handler: http.HandlerFunc(h.setFolderHidden), Response: setFolderHiddenAnswer{}, Request: setFolderHiddenRequest{}},
+		{Method: http.MethodGet, Pattern: "/api/album/hidden/folders", Summary: "The album folders one hid and may still read: id, key, name and space", Handler: http.HandlerFunc(h.hiddenFolders), Response: hiddenFoldersAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/album/zip", Summary: "A ZIP archive of chosen pictures (pictures: item and file each), each read with the caller's rights; at most the budgets AlbumZipPictures and AlbumZipBytes", Handler: http.HandlerFunc(h.albumZip), Request: albumZipRequest{}},
 		{Method: http.MethodGet, Pattern: "/api/map/tiles/{z}/{x}/{y}", Summary: "A tile of the album's map, fetched by the server from the tile service in OT_MAP_TILES and kept a while; nothing when none is named", Handler: http.HandlerFunc(h.mapTile)},
 		{Method: http.MethodGet, Pattern: "/api/settings/places", Summary: "Whether places set by hand are suggested from the place search: search (the administrators' setting), geocoder (the search the operator names in OT_GEOCODER, empty for none) and active (administrators)", Handler: http.HandlerFunc(h.placeSettings)},
@@ -348,6 +350,9 @@ type albumFilter struct {
 	// the others.
 	hidden map[item.ID]bool
 	hide   string
+	// hiddenFolders are the folders the caller hid, with what lies below
+	// them (ADR-0297).
+	hiddenFolders map[item.ID]bool
 	// onDay tests the day a picture was taken, when the search is a date;
 	// nil when it is not.
 	onDay func(day string) bool
@@ -356,8 +361,10 @@ type albumFilter struct {
 	// person is a person the pictures show (ADR-0194), "" for any.
 	person string
 	// town is the key of the town the pictures were taken in, as the
-	// gazetteer names their place (ADR-0293), "" for any.
-	town string
+	// gazetteer names their place (ADR-0293), "" for any; region the key
+	// of their region, "CH/BE", and lang the language towns are named in
+	// (ADR-0300).
+	town, region, lang string
 	// collection is the collection inRule is of, "" for none.
 	collection item.ID
 	// slides orders the stacks as the slides of a presentation (ADR-0176,
@@ -395,7 +402,7 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 	q := r.URL.Query()
 	f := albumFilter{space: q.Get("space"), kind: q.Get("kind"), text: strings.ToLower(strings.TrimSpace(q.Get("q"))), folder: item.ID(q.Get("folder")),
 		day: q.Get("day"), from: q.Get("from"), to: q.Get("to"), taken: q.Get("order") == "taken", slides: q.Get("order") == "slides", place: q.Get("place") == "on", only: q.Get("favourites") == "on",
-		hide: q.Get("hidden"), town: q.Get("town")}
+		hide: q.Get("hidden"), town: q.Get("town"), region: q.Get("region"), lang: q.Get("lang")}
 	f.label, _ = item.NormalLabel(q.Get("label"))
 	f.person, _ = item.NormalPerson(q.Get("person"))
 	switch {
@@ -405,6 +412,10 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 		return f, errors.New("order is added, taken or slides")
 	case len(f.town) > 400:
 		return f, errors.New("town is a key of at most 400 bytes")
+	case len(f.region) > 100:
+		return f, errors.New("region is a key of at most 100 bytes")
+	case f.lang != "" && !slices.Contains(gazetteer.Languages, f.lang):
+		return f, errors.New("lang is de, en, fr or it")
 	case f.hide != "" && f.hide != "off" && f.hide != "only":
 		return f, errors.New("hidden is off or only")
 	case f.day != "" && !dayRE.MatchString(f.day):
@@ -420,6 +431,10 @@ func (h itemHandlers) albumFilterOf(r *http.Request) (albumFilter, error) {
 	f.hidden = map[item.ID]bool{}
 	for p := range h.d.DB.Accounts.PicturesHidden(auth.UserID(who(r))) {
 		f.hidden[item.ID(p.File)] = true
+	}
+	f.hiddenFolders = map[item.ID]bool{}
+	for id := range h.d.DB.Accounts.FoldersHidden(auth.UserID(who(r))) {
+		f.hiddenFolders[item.ID(id)] = true
 	}
 	return f, nil
 }
@@ -471,6 +486,21 @@ func albumStacks(x *item.Session, f albumFilter) [][]item.Picture {
 			matched[i] = true
 		}
 	}
+	// A stack is hidden by its own mark or by a folder it lies in, each
+	// item looked up once (ADR-0292,
+	// ADR-0297).
+	inHidden := map[item.ID]bool{}
+	hiddenStack := func(p item.Picture) bool {
+		if f.hidden[p.First] {
+			return true
+		}
+		v, ok := inHidden[p.Item.ID]
+		if !ok {
+			v = x.InFolders(p.Item.ID, f.hiddenFolders)
+			inHidden[p.Item.ID] = v
+		}
+		return v
+	}
 	var out [][]item.Picture
 	for i, st := range stacks {
 		top := st[0]
@@ -478,10 +508,11 @@ func albumStacks(x *item.Session, f albumFilter) [][]item.Picture {
 		switch {
 		case !matched[i],
 			f.only && !f.favourites[top.First],
-			f.hide == "off" && f.hidden[top.First],
-			f.hide == "only" && !f.hidden[top.First],
+			f.hide == "off" && hiddenStack(top),
+			f.hide == "only" && !hiddenStack(top),
 			f.person != "" && !top.Attachment.Shows(f.person),
 			f.town != "" && townOf(top.Attachment.Photo).Key != f.town,
+			f.region != "" && townOf(top.Attachment.Photo).RegionKey != f.region,
 			f.place && !top.Attachment.Photo.HasPlace(),
 			f.day != "" && day[5:] != f.day,
 			f.from != "" && day < f.from,
@@ -554,14 +585,15 @@ func townOf(p *item.Photo) gazetteer.Town {
 	return t
 }
 
-// townText is the town and region of a photo, searched with the album's
-// words.
+// townText is the town and region of a photo in every language the list
+// names them in, searched with the album's words
+// (ADR-0300).
 func townText(p *item.Photo) string {
 	t := townOf(p)
 	if t.Key == "" {
 		return ""
 	}
-	return " " + t.Name + " " + t.Region
+	return " " + strings.Join(t.AllNames(), " ")
 }
 
 // cameraText is the camera of a photo, searched with the album's words.
@@ -704,6 +736,58 @@ func (h itemHandlers) setPictureHidden(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"item": req.Item, "first": first, "hidden": req.Hidden})
+}
+
+// setFolderHidden hides an album folder, with what lies below it, from
+// the caller's timeline, memories, map, places and people, or shows it
+// there again (ADR-0297). Whoever
+// reads a folder may hide it for themselves.
+func (h itemHandlers) setFolderHidden(w http.ResponseWriter, r *http.Request) {
+	var req setFolderHiddenRequest
+	if !decode(w, r, &req) {
+		return
+	}
+	var err error
+	h.d.DB.Read(func(s *item.Store) {
+		var it item.Item
+		if it, err = s.As(who(r)).Get(req.Folder); err == nil && it.Type != item.FolderType {
+			err = fmt.Errorf("%w: %s is no folder of the album", item.ErrValidation, it.Key)
+		}
+	})
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	if err := h.d.DB.Accounts.SetFolderHidden(auth.UserID(who(r)), string(req.Folder), req.Hidden); err != nil {
+		if errors.Is(err, auth.ErrInvalid) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		h.log.Warn("hidden folder not kept", "err", err)
+		writeError(w, http.StatusInternalServerError, "the folder was not hidden")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"folder": req.Folder, "hidden": req.Hidden})
+}
+
+// hiddenFolders lists the folders the caller hid and may still read, by
+// name; one no longer readable is not told of (D10).
+func (h itemHandlers) hiddenFolders(w http.ResponseWriter, r *http.Request) {
+	ids := h.d.DB.Accounts.FoldersHidden(auth.UserID(who(r)))
+	h.read(w, r, func(x *item.Session) (any, error) {
+		out := []map[string]any{}
+		for id := range ids {
+			it, err := x.Get(item.ID(id))
+			if err != nil || it.Type != item.FolderType || it.Presence != item.Live {
+				continue
+			}
+			out = append(out, map[string]any{"id": it.ID, "key": it.Key, "name": it.Title, "space": it.Space})
+		}
+		slices.SortFunc(out, func(a, b map[string]any) int {
+			return cmp.Or(cmp.Compare(strings.ToLower(a["name"].(string)), strings.ToLower(b["name"].(string))), cmp.Compare(a["key"].(string), b["key"].(string)))
+		})
+		return map[string]any{"folders": out}, nil
+	})
 }
 
 // --- ZIP archives ---------------------------------------------------------

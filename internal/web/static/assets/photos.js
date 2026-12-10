@@ -152,8 +152,11 @@ export function openViewer(list, index, changed = () => {}) {
     // Hiding is one's own and needs no right to edit
     // (ADR-0292); a picture of the map has no stack to
     // name and is not hidden from here.
-    const hide = p.first ? h("button", { type: "button", class: "secondary photo-hide", id: "photo-hide", "aria-pressed": String(!!p.hidden),
-      text: p.hidden ? t("photos.unhide") : t("photos.hide"), title: p.hidden ? t("photos.unhideTitle") : t("photos.hideTitle") }) : null;
+    // A picture hidden with its folder is shown again with the folder
+    // (ADR-0297).
+    const hide = p.first ? h("button", { type: "button", class: "secondary photo-hide", id: "photo-hide", "aria-pressed": String(!!(p.hidden || p.hiddenFolder)), disabled: !!p.hiddenFolder,
+      text: t(p.hiddenFolder ? "photos.hiddenWithFolder" : p.hidden ? "photos.unhide" : "photos.hide"),
+      title: t(p.hiddenFolder ? "photos.hiddenWithFolderTitle" : p.hidden ? "photos.unhideTitle" : "photos.hideTitle") }) : null;
     hide?.addEventListener("click", async () => {
       try {
         await setHidden(p, !p.hidden);

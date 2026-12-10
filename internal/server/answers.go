@@ -85,6 +85,7 @@ type albumMonthsAnswer struct {
 // albumTownsAnswer is what GET /api/album/towns answers.
 type albumTownsAnswer struct {
 	Credit  string     `json:"credit"`
+	Date    string     `json:"date"`
 	Towns   []townJSON `json:"towns"`
 	Unnamed int        `json:"unnamed"`
 }
@@ -864,6 +865,17 @@ type setPictureHiddenAnswer struct {
 	First  item.ID `json:"first"`
 	Hidden bool    `json:"hidden"`
 	Item   item.ID `json:"item"`
+}
+
+// setFolderHiddenAnswer is what PUT /api/album/folders/hidden answers.
+type setFolderHiddenAnswer struct {
+	Folder item.ID `json:"folder"`
+	Hidden bool    `json:"hidden"`
+}
+
+// hiddenFoldersAnswer is what GET /api/album/hidden/folders answers.
+type hiddenFoldersAnswer struct {
+	Folders []map[string]any `json:"folders"`
 }
 
 // setAlbumRetentionAnswer is what PUT /api/album/retention answers.

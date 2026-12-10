@@ -307,5 +307,10 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0292](0292-hidden-pictures.md) | A person hides pictures from their own timeline | Accepted | Landed |
 | [0293](0293-places-by-town.md) | The album groups pictures by the town they were taken in | Accepted | Landed |
 | [0294](0294-pictures-edited-as-new-versions.md) | Pictures are edited in the browser and saved as new versions | Accepted | Landed |
-| [0295](0295-public-links-to-an-album-folder.md) | A link shows an album folder or collection to people without an account | Proposed | Not started |
+| [0295](0295-public-links-to-an-album-folder.md) | A link shows an album folder or collection to people without an account | Accepted | Landed |
 | [0296](0296-the-gazetteer-is-checked-at-every-release.md) | Every release checks the list of places, and a workflow renews it | Accepted | Landed |
+| [0297](0297-folders-hidden-from-ones-own-timeline.md) | Whole folders are hidden from one's own timeline, and every card hides its picture | Proposed | Partial |
+| [0298](0298-the-gazetteer-renews-itself-every-quarter.md) | The list of places renews itself every quarter | Proposed | Partial |
+| [0299](0299-the-editor-straightens-and-keeps-faces.md) | The picture editor straightens, offers looks, keeps faces and saves large pictures whole | Proposed | Partial |
+| [0300](0300-places-in-the-readers-language.md) | Places in the reader's language, by region, in collections, with the list's date | Proposed | Partial |
+| [0301](0301-album-sidebar.md) | The album shows its views and a tree of folders in a column, and what is done in one place each | Accepted | Landed |

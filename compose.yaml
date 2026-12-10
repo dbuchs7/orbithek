@@ -88,6 +88,11 @@ services:
       # signing in, so a reverse proxy or sign-on gateway in front must
       # let /calendar/ through.
       # OT_CALENDAR_FEEDS: "on"
+      # Album links (ADR-0295): who may edit a folder of the album may show
+      # its pictures by a link to people without an account. A link's
+      # address is read without signing in, so a reverse proxy or sign-on
+      # gateway in front must let /s/ and /api/public/album/ through.
+      # OT_ALBUM_LINKS: "on"
       # Space administrators may check a space's web links (ADR-0039).
       # OT_LINKCHECK: "on"
       # Editors may show Markdown files of public repositories (ADR-0138).

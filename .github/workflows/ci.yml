@@ -141,7 +141,8 @@ jobs:
           # test's own (ADR-0129), its open tasks listed and its feed followed
           # too, and people connecting to it by OAuth (ADR-0151); editors may
           # have the server read Markdown files of repositories (ADR-0138);
-          # saved calendar views may be subscribed to (ADR-0168); people's
+          # saved calendar views may be subscribed to (ADR-0168) and album
+          # folders shown by a link without signing in (ADR-0295); people's
           # calendars of other services are read from the smoke test's own
           # https server on the loopback address, with a certificate made
           # here that the server trusts (ADR-0174). The album's map draws no
@@ -159,7 +160,7 @@ jobs:
             OT_BACKUP_PASSPHRASE="a long backup passphrase" OT_CONNECTOR_ALLOW_PRIVATE=on \
             OT_CONNECTOR_ACME_EMAIL=e2e@acme.example OT_CONNECTOR_ACME_TOKEN=e2e-atlassian-token \
             OT_ENGINE_ATLAS_TOKEN=e2e-engine-token OT_ENGINE_ATLAS_TASKLIST_TOKEN=e2e-engine-token OT_ENGINE_ATLAS_EVENTS_TOKEN=e2e-engine-token \
-            OT_ENGINE_ATLAS_CLIENT_ID=e2e-client OT_ENGINE_ATLAS_CLIENT_SECRET=e2e-client-secret OT_ENGINE_ALLOW_PRIVATE=on OT_GIT_FILES=on OT_CALENDAR_FEEDS=on \
+            OT_ENGINE_ATLAS_CLIENT_ID=e2e-client OT_ENGINE_ATLAS_CLIENT_SECRET=e2e-client-secret OT_ENGINE_ALLOW_PRIVATE=on OT_GIT_FILES=on OT_CALENDAR_FEEDS=on OT_ALBUM_LINKS=on \
             OT_CALENDAR_ALLOW_PRIVATE=on SSL_CERT_DIR="$RUNNER_TEMP/calendar-ca" OT_MAP_TILES=off OT_GEOCODER=off OT_LINK_PREVIEWS=on OT_LINK_PREVIEWS_ALLOW_PRIVATE=on OT_CONNECTOR_READING_TOKEN=e2e-reading-token \
             OT_SHARE_ROOTS="$RUNNER_TEMP/shares" \
             "$RUNNER_TEMP/orbithek" serve -addr 127.0.0.1:8080 -data-dir "$RUNNER_TEMP/data" > "$RUNNER_TEMP/server.log" 2>&1 &

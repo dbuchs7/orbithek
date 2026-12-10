@@ -34,7 +34,7 @@ func TestGenWritesTheCompactForm(t *testing.T) {
 	cities, admin1 := geonames(t, dir, 20)
 	out := filepath.Join(dir, "places.gz")
 	var log bytes.Buffer
-	if err := run(&log, cities, admin1, out, "2026-12-03"); err != nil {
+	if err := run(&log, cities, admin1, "", out, "2026-12-03"); err != nil {
 		t.Fatal(err)
 	}
 	l, err := readList(out)
@@ -46,7 +46,7 @@ func TestGenWritesTheCompactForm(t *testing.T) {
 	}
 	// Cut short: refused, the list stays.
 	short, shortAdmin := geonames(t, t.TempDir(), 10)
-	if err := run(&log, short, shortAdmin, out, "2026-12-04"); err == nil || !strings.Contains(err.Error(), "cut short") {
+	if err := run(&log, short, shortAdmin, "", out, "2026-12-04"); err == nil || !strings.Contains(err.Error(), "cut short") {
 		t.Errorf("a list cut short: %v", err)
 	}
 	if l, _ := readList(out); len(l.Entries) != 20 || l.Date != "2026-12-03" {
@@ -55,20 +55,30 @@ func TestGenWritesTheCompactForm(t *testing.T) {
 	// A list that cannot be read is replaced, and said so.
 	os.WriteFile(out, []byte("not a list"), 0o600)
 	log.Reset()
-	if err := run(&log, short, shortAdmin, out, "2026-12-04"); err != nil || !strings.Contains(log.String(), "is not read") {
+	if err := run(&log, short, shortAdmin, "", out, "2026-12-04"); err != nil || !strings.Contains(log.String(), "is not read") {
 		t.Errorf("an unreadable list: %v %q", err, log.String())
 	}
-	if err := run(&log, cities, admin1, out, "someday"); err == nil {
+	if err := run(&log, cities, admin1, "", out, "someday"); err == nil {
 		t.Error("a list without a day was written")
 	}
-	if err := run(&log, filepath.Join(dir, "none"), admin1, out, "2026-12-03"); err == nil {
+	if err := run(&log, filepath.Join(dir, "none"), admin1, "", out, "2026-12-03"); err == nil {
 		t.Error("a missing list was read")
 	}
-	if err := run(&log, cities, filepath.Join(dir, "none"), out, "2026-12-03"); err == nil {
+	if err := run(&log, cities, filepath.Join(dir, "none"), "", out, "2026-12-03"); err == nil {
 		t.Error("missing regions were read")
 	}
-	if err := run(&log, cities, admin1, filepath.Join(dir, "no", "such", "dir"), "2026-12-03"); err == nil {
+	if err := run(&log, cities, admin1, "", filepath.Join(dir, "no", "such", "dir"), "2026-12-03"); err == nil {
 		t.Error("written where no directory is")
+	}
+	if err := run(&log, cities, admin1, filepath.Join(dir, "none"), out, "2026-12-03"); err == nil {
+		t.Error("missing names were read")
+	}
+	// With names in other languages.
+	alt := filepath.Join(dir, "alternateNamesV2.txt")
+	os.WriteFile(alt, []byte("9\t1\tde\tBärn\t1\t\t\t\t\t\n"), 0o600)
+	big, bigAdmin := geonames(t, t.TempDir(), 20)
+	if err := run(&log, big, bigAdmin, alt, out, "2026-12-05"); err != nil {
+		t.Fatal(err)
 	}
 }
 

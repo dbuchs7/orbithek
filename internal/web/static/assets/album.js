@@ -14,7 +14,8 @@
 // earlier years; pictures are chosen many at once, and photos come in from
 // files, ZIP archives, Google Photos and shared iCloud albums. One hides
 // pictures from one's own timeline, memories, map and people, and finds
-// them under Hidden (ADR-0292). Places shows the towns
+// them under Hidden (ADR-0292), or hides a whole folder with what lies
+// below it (ADR-0297). Places shows the towns
 // pictures were taken in, by country, as the server's gazetteer names
 // their places (ADR-0293). Who may change a picture edits it in
 // the viewer into a new version of its stack
@@ -33,7 +34,7 @@ import { get, post, put, del, upload } from "./api.js";
 import { DRAWING } from "./drawing.js";
 import { exportFormats, exportPicture } from "./picexport.js";
 import { allFolders, copyTo, moveTo, dayText, deckText, googleImport, icloudImport, importDeck, importFiles, monthText, openViewer, rememberedAlbum, setFavourite, setHidden, importPlace, PLACES, summaryText, thumbURL, turnPicture, zipPictures } from "./photos.js";
-import { dragged, durationText, folderDrop, folderTargets, groups, isVideo, onShare, orderDrop, range, shareLink, shiftTaken, turnable, yearsAgo } from "./photoparts.js";
+import { dragged, durationText, folderDrop, folderTargets, groups, isVideo, onShare, orderDrop, range, shareLink, shiftTaken, treePath, treeRows, turnable, yearsAgo } from "./photoparts.js";
 import { askTime } from "./phototime.js";
 import { photoMap } from "./photomap.js";
 import { pickPlace, placeInput } from "./places.js";
@@ -44,15 +45,47 @@ import { askCleanup, groupTitle, loadDuplicates } from "./duplicates.js";
 import { cleanupPlan } from "./duplicateparts.js";
 import { askConfirm, showDialog } from "./dialogs.js";
 import { hoverPreview } from "./hoverpreview.js";
+import { linksDialog } from "./albumlinks.js";
 
 const fileURL = (p) => `/api/items/${p.item.id}/attachments/${p.attachment.id}`;
 
 // VIEWS are the album's ways of showing pictures (ADR-0177).
 const VIEWS = ["folders", "timeline", "favourites", "memories", "map", "towns", "people", "duplicates", "hidden"];
+// The symbols of the views and of the tree of folders in the column beside
+// the pictures (ADR-0301), each one path drawn as a line.
+const ICONS = {
+  folders: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4",
+  timeline: "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 7v5l3 2",
+  favourites: "M12 4l2.5 5 5.5.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9 5.5-.8z",
+  memories: "M5 6h14v14H5zM5 10h14M9 4v4M15 4v4",
+  map: "M9 5l-5 2v12l5-2 6 2 5-2V5l-5 2zM9 5v12M15 7v12",
+  towns: "M12 21s6-5.5 6-10a6 6 0 0 0-12 0c0 4.5 6 10 6 10zM12 9a2 2 0 1 0 0 4a2 2 0 0 0 0-4z",
+  people: "M9 6a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM3 19c0-3 2.7-5 6-5s6 2 6 5M16 6.5a3 3 0 0 1 0 5.5M17.5 14.5c2 .6 3.5 2.2 3.5 4.5",
+  duplicates: "M8 8h11v11H8zM5 16V5h11",
+  hidden: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 4l16 16",
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  collection: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
+};
+const SVG = "http://www.w3.org/2000/svg";
+const icon = (name) => {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "album-icon");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", ICONS[name]);
+  svg.append(path);
+  return svg;
+};
+// How many folders the tree reads at most when a folder is searched.
+const TREE_READ = 500;
 
 // HIDING are the views that leave out the pictures one hid; the view
 // hidden shows them alone (ADR-0292). Folders,
 // collections and favourites, where one looks on purpose, show them.
+// PLACE_LANGS are the languages the server names towns in.
+const PLACE_LANGS = ["de", "en", "fr", "it"];
+
 const HIDING = new Set(["timeline", "memories", "map", "towns", "people"]);
 
 // SORT keeps, in this browser, how a folder or collection is shown:
@@ -135,10 +168,16 @@ export function albumBrowser({ pick, pickText } = {}) {
   const label = h("select", { "aria-label": t("album.label"), id: "album-label" }, h("option", { value: "", text: t("album.labelAll") }));
   const options = h("datalist", { id: "album-label-options" });
   const trail = h("nav", { class: "album-trail", "aria-label": t("album.folders") });
-  // manage stands beside the trail and changes the open folder or
-  // collection itself; tools below it add pictures to it.
-  const manage = h("div", { class: "album-manage" });
+  // manage changes the open folder or collection itself and adds lists
+  // the ways pictures are added to it; both are menus beside the trail,
+  // and the forms they open stand in tools below it
+  // (ADR-0301). While a picture is chosen for a text there
+  // is neither.
+  const manage = h("div", { class: "album-manage album-menu-items" });
+  const adds = h("div", { class: "album-adds album-menu-items" });
   const headRow = h("div", { class: "album-location" }, trail, manage);
+  // title names the view shown where no folder is open.
+  const title = h("h2", { class: "album-title", id: "album-title", hidden: true });
   const tools = h("div", { class: "album-tools" });
   const folders = h("ul", { class: "album-folders" });
   const grid = h("ul", { class: "album-grid" });
@@ -147,7 +186,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   // present shows the pictures the album shows now as slides, in the
   // order of the folder or collection set by hand and else by name, in a
   // presenter's window and a presentation window (ADR-0176, ADR-0195).
-  const present = h("button", { type: "button", class: "secondary", id: "album-present", text: t("album.present", { n: 0 }),
+  const present = h("button", { type: "button", class: "primary", id: "album-present", text: t("album.present", { n: 0 }),
     title: t("album.presentTitle"), hidden: true, onclick: () => startPresentation(filters()) });
   const status = h("div", { class: "status" });
   // files takes the pictures chosen to add where one is (ADR-0187).
@@ -236,6 +275,21 @@ export function albumBrowser({ pick, pickText } = {}) {
   // The towns pictures were taken in, and the pictures of the one chosen
   // (ADR-0293).
   const townsBox = h("div", { class: "album-towns", id: "album-towns" });
+  // A region chosen in the view Places: its pictures, all its towns'
+  // (ADR-0300).
+  let region = null;
+  // The folders one hid, shown again from the view Hidden
+  // (ADR-0297).
+  const hiddenBox = h("div", { class: "album-hidden-folders", id: "album-hidden-folders" });
+  // Whether the server offers links that show a folder to people without
+  // an account (ADR-0295); asked once.
+  let linksOn = false;
+  // linksButton opens the links of the open folder or collection, for
+  // whoever may edit it, where the server offers links.
+  const linksButton = () => (linksOn && here() && here().editable !== false
+    ? h("button", { type: "button", class: "link", id: "album-links", text: t("links.button"), title: t("links.buttonTitle"),
+      onclick: () => linksDialog({ id: here().id, name: here().name }) })
+    : null);
   let town = null;
 
   // Labels are suggested from those of pictures and of items alike.
@@ -328,26 +382,35 @@ export function albumBrowser({ pick, pickText } = {}) {
   // A card's menus: the export menu and the menu of further actions
   // (ADR-0173). One open menu at a time; a click elsewhere or Escape
   // closes it.
-  const menu = (cls, summary, items) => {
-    const d = h("details", { class: `export-menu album-menu ${cls}` }, summary, h("div", { class: "export-list" }, items));
+  const menu = (cls, summary, items, closing = false) => {
+    const list = h("div", { class: "export-list" }, items);
+    const d = h("details", { class: `export-menu album-menu ${cls}` }, summary, list);
     const outside = (e) => { if (!d.contains(e.target)) d.open = false; };
     d.addEventListener("toggle", () => {
       if (!d.open) return document.removeEventListener("click", outside, true);
-      for (const other of root.querySelectorAll("details.album-menu[open]")) if (other !== d) other.open = false;
+      // A menu inside another, as a picture's formats, leaves that one open.
+      for (const other of root.querySelectorAll("details.album-menu[open]")) if (other !== d && !other.contains(d)) other.open = false;
       document.addEventListener("click", outside, true);
     });
+    // closing: the menu closes once one of its buttons is chosen.
+    if (closing) list.addEventListener("click", (e) => { if (e.target.closest("button")) d.open = false; });
     return d;
   };
+  // The menus beside the trail (ADR-0301): what adds
+  // pictures where one is, and what changes the open folder or collection.
+  const addMenu = menu("album-add", h("summary", { class: "button secondary", id: "album-add", text: t("album.add"), title: t("album.addTitle") }), adds, true);
+  const folderMenu = menu("album-folder-menu", h("summary", { class: "button secondary album-dots", id: "album-folder-menu", "aria-label": t("album.folderMenu"), title: t("album.folderMenu") }), manage, true);
 
   // exportMenu offers a picture as a file in each of its formats
   // (ADR-0173). Whoever sees it in the album may read it, and so may
   // export it; the menu closes when a format is chosen.
   const formatText = { png: t("album.exportPng"), jpeg: t("album.exportJpeg"), svg: t("album.exportSvg") };
   const exportMenu = (p) => {
-    const m = menu("album-export", h("summary", { class: "button secondary", text: t("album.export"), title: t("album.exportTitle") }),
+    const m = menu("album-export", h("summary", { class: "album-export-button", text: t("album.export"), title: t("album.exportTitle") }),
       exportFormats(p).map((f) => h("button", { type: "button", class: "link", "data-format": f, text: formatText[f],
         onclick: async () => {
-          m.open = false;
+          // The menu of the card it stands in closes with it.
+          for (let d = m; d; d = d.parentElement?.closest("details.album-menu")) d.open = false;
           const name = captionOf(p.attachment.name);
           status.replaceChildren(h("p", { class: "muted", role: "status", text: t("album.exporting", { name }) }));
           try {
@@ -360,36 +423,64 @@ export function albumBrowser({ pick, pickText } = {}) {
     return m;
   };
 
-  // moreMenu holds what one who may edit a picture does less often: clean
-  // up its older versions (ADR-0104) and delete it (ADR-0090). A picture
-  // its item's text shows is deleted there, not here; the menu says so.
+  // moreMenu is the one menu of a card, beside its name
+  // (ADR-0301): what every reader does with the picture —
+  // open its original on a file share (ADR-0197), copy it, export it or
+  // download a video (ADR-0173, ADR-0189), hide it — and below that what
+  // one who may edit it does: rename it, clean up its older versions
+  // (ADR-0104), move it among the slides and delete it (ADR-0090). A
+  // picture its item's text shows is deleted there, not here; the menu
+  // says so.
   const moreMenu = (p, stacked) => {
     const name = captionOf(p.attachment.name);
     // An entry of a file share is renamed and deleted on the share
     // (ADR-0197); its order among the slides is still set here.
     const fixed = onShare(p);
-    if (fixed && !reordering()) return null;
-    const m = menu("album-more", h("summary", { class: "album-more-button", "aria-label": t("album.moreOf", { name }), title: t("album.moreTitle") }), [
-      fixed ? null : h("button", { type: "button", class: "link album-rename", text: t("album.rename"),
-        onclick: () => { m.open = false; rename(p, m.closest(".album-card")?.querySelector(".album-name")); } }),
-      stacked ? h("button", { type: "button", class: "link album-retention", text: t("retention.open"),
-        onclick: () => { m.open = false; cleanUp(p); } }) : null,
-      reordering() && !p.versionOf ? h("button", { type: "button", class: "link album-earlier", text: t("album.moveEarlier"),
-        onclick: () => { m.open = false; stepPicture(p, -1); } }) : null,
-      reordering() && !p.versionOf ? h("button", { type: "button", class: "link album-later", text: t("album.moveLater"),
-        onclick: () => { m.open = false; stepPicture(p, 1); } }) : null,
-      fixed ? null : h("button", { type: "button", class: "link danger album-delete", text: t("album.delete"), disabled: p.used,
-        onclick: async () => {
-          m.open = false;
-          if (!(await askConfirm(t("album.deleteConfirm", { name: p.attachment.name }), { ok: t("album.delete"), danger: true }))) return;
-          try {
-            await del(`/api/items/${p.item.id}/attachments/${p.attachment.id}`);
-            await loadLabels();
-            refresh();
-          } catch (err) { fail(err); }
-        } }),
-      p.used && !fixed ? h("p", { class: "muted album-used", text: t("album.used") }) : null,
-    ]);
+    // h() allows http(s) links only; an smb: address is set with shareHref,
+    // which allows https: and smb: alone.
+    const original = shareLink(p);
+    const openOriginal = original ? h("a", { class: "album-original", target: "_blank", rel: "noopener noreferrer", text: t("album.openOriginal"), title: t("album.openOriginalTitle") }) : null;
+    openOriginal?.setAttribute("href", shareHref(original));
+    // Without a preview (HEIC, RAW, a video of a share) there is nothing
+    // here to copy, export or download; the original opens on the share.
+    const shows = !fixed || p.attachment.share.preview;
+    const hide = shows ? hideButton(p) : null;
+    const items = [
+      openOriginal,
+      shows ? h("button", { type: "button", class: "link album-copy", text: t("album.copy"), title: t("album.copyTitle"), onclick: async () => {
+        m.open = false;
+        const system = await copyPicture(p);
+        status.replaceChildren(h("p", { class: "notice", role: "status", text: t(system ? "album.copied" : "album.copiedHere", { name }) }));
+      } }) : null,
+      // A video is downloaded as it is; it has no picture formats to
+      // export (ADR-0189).
+      !shows ? null : isVideo(p) ? h("a", { class: "album-download", href: fileURL(p), download: p.attachment.name, text: t("album.download") }) : exportMenu(p),
+      hide,
+      ...(!p.editable ? [] : [
+        fixed ? null : h("button", { type: "button", class: "link album-rename", text: t("album.rename"),
+          onclick: () => { m.open = false; rename(p, m.closest(".album-card")?.querySelector(".album-name")); } }),
+        stacked ? h("button", { type: "button", class: "link album-retention", text: t("retention.open"),
+          onclick: () => { m.open = false; cleanUp(p); } }) : null,
+        reordering() && !p.versionOf ? h("button", { type: "button", class: "link album-earlier", text: t("album.moveEarlier"),
+          onclick: () => { m.open = false; stepPicture(p, -1); } }) : null,
+        reordering() && !p.versionOf ? h("button", { type: "button", class: "link album-later", text: t("album.moveLater"),
+          onclick: () => { m.open = false; stepPicture(p, 1); } }) : null,
+        fixed ? null : h("button", { type: "button", class: "link danger album-delete", text: t("album.delete"), disabled: p.used,
+          onclick: async () => {
+            m.open = false;
+            if (!(await askConfirm(t("album.deleteConfirm", { name: p.attachment.name }), { ok: t("album.delete"), danger: true }))) return;
+            try {
+              await del(`/api/items/${p.item.id}/attachments/${p.attachment.id}`);
+              await loadLabels();
+              refresh();
+            } catch (err) { fail(err); }
+          } }),
+        p.used && !fixed ? h("p", { class: "muted album-used", text: t("album.used") }) : null,
+      ]),
+    ].filter(Boolean);
+    if (!items.length) return null;
+    const m = menu("album-more", h("summary", { class: "album-more-button", "aria-label": t("album.moreOf", { name }), title: t("album.moreTitle") }), items);
+    hide?.addEventListener("click", () => { m.open = false; });
     return m;
   };
 
@@ -409,12 +500,36 @@ export function albumBrowser({ pick, pickText } = {}) {
     } });
   };
 
-  // actions is the row at a card's foot: Insert while choosing a picture,
-  // otherwise Copy and Export, of one width.
-  const actions = (p) => {
+  // hideButton hides a picture from one's own timeline or shows it
+  // again, for every reader; a picture hidden with its folder is shown
+  // again with the folder (ADR-0292,
+  // ADR-0297).
+  const hideButton = (p) => {
+    if (p.versionOf) return null;
+    const b = h("button", { type: "button", class: "link album-hide" });
+    const label = () => {
+      b.disabled = !!p.hiddenFolder;
+      b.textContent = t(p.hiddenFolder ? "photos.hiddenWithFolder" : p.hidden ? "photos.unhide" : "photos.hide");
+      b.title = t(p.hiddenFolder ? "photos.hiddenWithFolderTitle" : p.hidden ? "photos.unhideTitle" : "photos.hideTitle");
+      b.setAttribute("aria-pressed", String(!!(p.hidden || p.hiddenFolder)));
+    };
+    label();
+    b.addEventListener("click", async () => {
+      try {
+        await setHidden(p, !p.hidden);
+        refreshHidden(p);
+      } catch (err) { fail(err); }
+    });
+    b.relabel = label;
+    return b;
+  };
+
+  // actions is the row at a card's foot while a picture is chosen for a
+  // text: Insert. Everything else a card does is in its menu.
+  const actions = (p) =>
     // pick may answer what it did, which the button then says; the album
     // stays open for the next picture (ADR-0187).
-    if (pick) return h("div", { class: "album-actions album-actions-pick" },
+    h("div", { class: "album-actions album-actions-pick" },
       h("button", { type: "button", class: "primary album-pick", text: pickText || t("album.insert"), onclick: async (e) => {
         const b = e.currentTarget;
         b.disabled = true;
@@ -426,26 +541,6 @@ export function albumBrowser({ pick, pickText } = {}) {
           } else b.disabled = false;
         } catch (err) { b.disabled = false; fail(err); }
       } }));
-    // An entry of a file share opens its original where it lies, with the
-    // reader's own access to the share (ADR-0197).
-    // h() allows http(s) links only; an smb: address is set with shareHref,
-    // which allows https: and smb: alone.
-    const original = shareLink(p);
-    const openOriginal = original ? h("a", { class: "button secondary album-original", target: "_blank", rel: "noopener noreferrer", text: t("album.openOriginal"), title: t("album.openOriginalTitle") }) : null;
-    openOriginal?.setAttribute("href", shareHref(original));
-    // Without a preview (HEIC, RAW, a video of a share) there is nothing
-    // here to copy, export or download; the original opens on the share.
-    if (onShare(p) && !p.attachment.share.preview) return h("div", { class: "album-actions" }, openOriginal);
-    return h("div", { class: "album-actions" },
-      openOriginal,
-      h("button", { type: "button", class: "secondary album-copy", text: t("album.copy"), title: t("album.copyTitle"), onclick: async () => {
-        const system = await copyPicture(p);
-        status.replaceChildren(h("p", { class: "notice", role: "status", text: t(system ? "album.copied" : "album.copiedHere", { name: captionOf(p.attachment.name) }) }));
-      } }),
-      // A video is downloaded as it is; it has no picture formats to
-      // export (ADR-0189).
-      isVideo(p) ? h("a", { class: "button secondary album-download", href: fileURL(p), download: p.attachment.name, text: t("album.download") }) : exportMenu(p));
-  };
 
   // videoThumb shows a video by its poster, or by its symbol when it has
   // none, with how long it plays (ADR-0189).
@@ -463,10 +558,9 @@ export function albumBrowser({ pick, pickText } = {}) {
 
   // card shows one picture, with the same parts in the same places on every
   // card: the picture in a box of one height, the name in at most two lines
-  // with the menu of further actions beside it for one who may edit, one
-  // line of facts (kind, version, own rule, date), the item it belongs to,
-  // its labels, and its actions at the card's foot, so the buttons of a row
-  // of cards line up. version numbers it within its stack; stacked says it
+  // with its favourite mark and its menu beside it, one line of facts
+  // (kind, version, own rule, date), the item it belongs to, its labels and
+  // its notes; while a picture is chosen for a text, Insert at its foot. version numbers it within its stack; stacked says it
   // is the top of a stack with older versions.
   const card = (p, version, picture, stacked = false) => {
     const name = captionOf(p.attachment.name);
@@ -485,12 +579,12 @@ export function albumBrowser({ pick, pickText } = {}) {
           h("div", { class: "album-head" },
             h("span", { class: "album-name", text: name, title: name }),
             pick ? null : favouriteButton(p),
-            !pick && p.editable ? moreMenu(p, stacked) : null),
+            pick ? null : moreMenu(p, stacked)),
           h("span", { class: "album-chips" },
             p.drawing ? h("span", { class: "chip", text: t("album.drawing") }) : null,
             isVideo(p) ? h("span", { class: "chip album-video-chip", text: t("album.video") }) : null,
             onShare(p) ? h("span", { class: "chip album-share-chip", text: t("album.onShare"), title: p.attachment.share.path }) : null,
-            p.hidden && !p.versionOf ? h("span", { class: "chip album-hidden-chip", text: t("photos.hiddenChip"), title: t("photos.hiddenChipTitle") }) : null,
+            (p.hidden || p.hiddenFolder) && !p.versionOf ? hiddenChip(p) : null,
             version ? h("span", { class: "chip album-version", text: t("album.version", { n: version }) }) : null,
             stacked && p.retention ? h("span", { class: "chip album-own-rule", text: t("retention.chip") }) : null,
             // In the view of duplicates, how it matches the others (ADR-0196).
@@ -500,7 +594,7 @@ export function albumBrowser({ pick, pickText } = {}) {
             title: `${p.item.key} ${p.item.title}`, target: pick ? "_blank" : null, rel: pick ? "noopener" : null }))),
       labelsOf(p),
       notesOf(p),
-      actions(p));
+      pick ? actions(p) : null);
     // Outside a stack's top, a click on the picture opens the viewer, or
     // chooses it while choosing; Shift chooses the range from the last.
     if (!pick && !picture) {
@@ -607,15 +701,21 @@ export function albumBrowser({ pick, pickText } = {}) {
     }
   };
 
+  // hiddenChip marks a picture hidden by itself or with its folder.
+  const hiddenChip = (p) => h("span", { class: "chip album-hidden-chip", text: t("photos.hiddenChip"),
+    title: t(p.hiddenFolder ? "photos.hiddenWithFolderTitle" : "photos.hiddenChipTitle") });
+
   // refreshHidden shows whether a picture is hidden on its cards, and
   // shows the album again where the view no longer shows it
   // (ADR-0292).
   const refreshHidden = (p) => {
-    if (view === "hidden" ? !p.hidden : p.hidden && HIDING.has(view)) return refresh();
+    const hidden = p.hidden || p.hiddenFolder;
+    if (view === "hidden" ? !hidden : hidden && HIDING.has(view)) return refresh();
     for (const li of root.querySelectorAll(`li.album-card[data-attachment="${p.attachment.id}"]`)) {
       const chips = li.querySelector(".album-chips");
       chips?.querySelector(".album-hidden-chip")?.remove();
-      if (p.hidden && chips) chips.prepend(h("span", { class: "chip album-hidden-chip", text: t("photos.hiddenChip"), title: t("photos.hiddenChipTitle") }));
+      if (hidden && chips) chips.prepend(hiddenChip(p));
+      li.querySelector(".album-hide")?.relabel?.();
     }
   };
 
@@ -784,8 +884,9 @@ export function albumBrowser({ pick, pickText } = {}) {
 
   // ruleText says in a sentence which pictures a collection gathers.
   const ruleText = (rule) => [
-    t(rule.match === "all" ? "album.ruleAll" : "album.ruleAny", { labels: rule.labels.join(", ") }),
-    rule.items ? t("album.ruleItems") : "",
+    rule.labels.length ? t(rule.match === "all" ? "album.ruleAll" : "album.ruleAny", { labels: rule.labels.join(", ") }) : "",
+    rule.labels.length && rule.items ? t("album.ruleItems") : "",
+    rule.towns?.length ? t("album.ruleTownsText", { n: rule.towns.length }) : "",
   ].filter(Boolean).join(" ");
 
   // ruleForm is the form of a collection's rule: its name and room when it
@@ -799,14 +900,35 @@ export function albumBrowser({ pick, pickText } = {}) {
       h("option", { value: "any", text: t("album.ruleMatchAny") }), h("option", { value: "all", text: t("album.ruleMatchAll") }));
     match.value = rule?.match === "all" ? "all" : "any";
     const items = h("input", { type: "checkbox", id: id + "-items", checked: Boolean(rule?.items) });
+    // The towns a picture must have been taken in, one of them, chosen
+    // from the towns of the album; labels may then be left out
+    // (ADR-0300).
+    const towns = h("select", { id: id + "-towns", multiple: true, size: "4", "aria-label": t("album.ruleTowns"), title: t("album.ruleTownsTitle") });
+    const kept = new Set(rule?.towns || []);
+    const fillTowns = async () => {
+      try {
+        const q = new URLSearchParams();
+        if (PLACE_LANGS.includes(document.documentElement.lang)) q.set("lang", document.documentElement.lang);
+        const { towns: list } = await get("/api/album/towns?" + q);
+        const known = new Set(list.map((x) => x.key));
+        towns.replaceChildren(...list.map((x) => h("option", { value: x.key, text: [x.name, x.region].filter(Boolean).join(", ") + ` · ${x.country}`, selected: kept.has(x.key) })),
+          ...[...kept].filter((k) => !known.has(k)).map((k) => h("option", { value: k, text: k, selected: true })));
+      } catch { /* the rule is made without towns */ }
+    };
+    fillTowns();
+    labels.addEventListener("input", () => { labels.required = !towns.selectedOptions.length; });
+    towns.addEventListener("change", () => { labels.required = !towns.selectedOptions.length; });
+    if (kept.size) labels.required = false;
     const form = h("form", { class: "album-new-folder album-rule", id, hidden: true }, ...[where, name, labels, match,
       h("label", { class: "check" }, items, t("album.ruleItemsCheck")),
+      h("label", { class: "field album-rule-towns", for: towns.id }, h("span", { text: t("album.ruleTowns") }), towns),
       h("button", { type: "submit", class: "primary", text: submit })].filter(Boolean));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (where && !where.value) return fail(new Error(t("album.chooseSpaceCollection")));
       try {
-        await done({ labels: labels.value.split(",").map((l) => l.trim()).filter(Boolean), match: match.value, items: items.checked });
+        await done({ labels: labels.value.split(",").map((l) => l.trim()).filter(Boolean), match: match.value, items: items.checked,
+          towns: [...towns.selectedOptions].map((o) => o.value) });
         status.replaceChildren();
       } catch (err) { fail(err); }
     });
@@ -920,23 +1042,25 @@ export function albumBrowser({ pick, pickText } = {}) {
     // Pictures are added to a collection by giving them its labels: new
     // files go into a folder chosen each time (ADR-0187).
     const adding = [
-      h("button", { type: "button", class: "primary", id: "album-upload", text: t("album.upload"), title: t("album.uploadCollectionTitle", { labels: c.rule.labels.join(", ") }), onclick: () => files.click() }),
-      h("button", { type: "button", class: "secondary", id: "album-add-existing", text: t("album.addExisting"), title: t("album.addExistingCollectionTitle", { labels: c.rule.labels.join(", ") }), onclick: addFromAlbum }),
+      h("button", { type: "button", class: "link", id: "album-upload", text: t("album.upload"), title: t("album.uploadCollectionTitle", { labels: c.rule.labels.join(", ") }), onclick: () => files.click() }),
+      h("button", { type: "button", class: "link", id: "album-add-existing", text: t("album.addExisting"), title: t("album.addExistingCollectionTitle", { labels: c.rule.labels.join(", ") }), onclick: addFromAlbum }),
       placeChoice(),
       dropHint()];
-    if (!c.editable) return tools.replaceChildren(about, ...adding);
+    adds.replaceChildren(...adding);
+    if (!c.editable) return tools.replaceChildren(about);
     const { form, first } = ruleForm({ id: "album-rule-form", rule: c.rule, submit: t("album.ruleSave"), done: async (rule) => {
       c.rule = (await put(`/api/album/collections/${c.id}`, rule)).rule;
       showCollection();
       load(false);
     } });
     manage.replaceChildren(
-      h("button", { type: "button", class: "secondary", id: "album-rule-edit", text: t("album.ruleEdit"), onclick: () => {
+      h("button", { type: "button", class: "link", id: "album-rule-edit", text: t("album.ruleEdit"), onclick: () => {
         form.hidden = !form.hidden;
         if (!form.hidden) first().focus();
       } }),
-      h("button", { type: "button", class: "danger", id: "album-collection-delete", text: t("album.collectionDelete"), onclick: deleteCollection }));
-    tools.replaceChildren(about, form, ...adding);
+      ...[linksButton()].filter(Boolean),
+      h("button", { type: "button", class: "link danger", id: "album-collection-delete", text: t("album.collectionDelete"), onclick: deleteCollection }));
+    tools.replaceChildren(about, form);
   };
 
   // deleteCollection moves the open collection to the trash, from where
@@ -956,6 +1080,14 @@ export function albumBrowser({ pick, pickText } = {}) {
 
   const showTools = () => {
     if (inCollection()) return showCollection();
+    // A folder reached by a link does not yet say whether one hid it.
+    if (inFolder() && here().hidden === undefined) {
+      const f = here();
+      get("/api/album/hidden/folders").then(({ folders: list }) => {
+        f.hidden = list.some((x) => x.id === f.id);
+        if (here() === f) showTools();
+      }).catch(() => { f.hidden = false; });
+    }
     manage.replaceChildren();
     if (pick) return tools.replaceChildren();
     const name = h("input", { id: "album-folder-name", placeholder: t("album.folderName"), "aria-label": t("album.folderName"), required: true });
@@ -989,11 +1121,11 @@ export function albumBrowser({ pick, pickText } = {}) {
     } });
     // The open folder is moved with what it holds (ADR-0200).
     const moving = inFolder() && here().editable !== false ? moveForm() : null;
-    // The open folder is changed beside the trail: a folder or collection
-    // made in it, the folder moved or deleted. replaceChildren, unlike h,
-    // writes null as text.
+    // The open folder is changed from its menu beside the trail: a folder
+    // or collection made in it, the folder moved, hidden or deleted.
+    // replaceChildren, unlike h, writes null as text.
     manage.replaceChildren(...[
-      h("button", { type: "button", class: "secondary", id: "album-new-folder", text: t("album.newFolder"), onclick: () => {
+      h("button", { type: "button", class: "link", id: "album-new-folder", text: t("album.newFolder"), onclick: () => {
         make.hidden = !make.hidden;
         collect.form.hidden = true;
         if (moving) moving.form.hidden = true;
@@ -1001,7 +1133,7 @@ export function albumBrowser({ pick, pickText } = {}) {
         if (where) fillWhere();
         (where && !where.value ? where : name).focus();
       } }),
-      h("button", { type: "button", class: "secondary", id: "album-new-collection", text: t("album.newCollection"), title: t("album.newCollectionTitle"), onclick: () => {
+      h("button", { type: "button", class: "link", id: "album-new-collection", text: t("album.newCollection"), title: t("album.newCollectionTitle"), onclick: () => {
         collect.form.hidden = !collect.form.hidden;
         make.hidden = true;
         if (moving) moving.form.hidden = true;
@@ -1012,21 +1144,34 @@ export function albumBrowser({ pick, pickText } = {}) {
         }
         collect.first().focus();
       } }),
-      moving ? h("button", { type: "button", class: "secondary", id: "album-folder-move", text: t("album.folderMove"), title: t("album.folderMoveTitle"), onclick: async () => {
+      moving ? h("button", { type: "button", class: "link", id: "album-folder-move", text: t("album.folderMove"), title: t("album.folderMoveTitle"), onclick: async () => {
         moving.form.hidden = !moving.form.hidden;
         make.hidden = collect.form.hidden = true;
         if (moving.form.hidden) return;
         await moving.fill();
         moving.first().focus();
       } }) : null,
-      inFolder() && here().editable !== false ? h("button", { type: "button", class: "danger", id: "album-folder-delete", text: t("album.folderDelete"), onclick: deleteFolder }) : null].filter(Boolean));
-    // Below it, pictures are added; the forms open beneath the buttons.
-    tools.replaceChildren(...[make, collect.form, moving?.form,
+      inFolder() ? linksButton() : null,
+      // Every reader hides the open folder for themselves
+      // (ADR-0297).
+      inFolder() ? h("button", { type: "button", class: "link", id: "album-folder-hide", "aria-pressed": String(!!here().hidden),
+        text: t(here().hidden ? "album.folderUnhide" : "album.folderHide"), title: t("album.folderHideTitle"), onclick: async () => {
+          try {
+            await setFolderHidden(here(), !here().hidden);
+            showTools();
+            refresh();
+          } catch (err) { fail(err); }
+        } }) : null,
+      inFolder() && here().editable !== false ? h("button", { type: "button", class: "link danger", id: "album-folder-delete", text: t("album.folderDelete"), onclick: deleteFolder }) : null].filter(Boolean));
+    // The forms open below the trail; pictures are added from the menu
+    // beside it.
+    tools.replaceChildren(...[make, collect.form, moving?.form].filter(Boolean));
+    adds.replaceChildren(...[
       // At the top, the folder is asked for once the pictures are chosen.
-      h("button", { type: "button", class: "primary", id: "album-upload", text: t("album.upload"), title: here() ? t("photos.uploadTitle") : t("album.uploadTopTitle"), onclick: () => files.click() }),
-      here() ? h("button", { type: "button", class: "secondary", id: "album-add-existing", text: t("album.addExisting"), title: t("album.addExistingFolderTitle"), onclick: addFromAlbum }) : null,
-      here() && imports.google ? h("button", { type: "button", class: "secondary", id: "album-google", text: t("photos.fromGoogle"), onclick: fromGoogle }) : null,
-      here() && imports.icloud ? h("button", { type: "button", class: "secondary", id: "album-icloud", text: t("photos.fromICloud"), onclick: fromICloud }) : null,
+      h("button", { type: "button", class: "link", id: "album-upload", text: t("album.upload"), title: here() ? t("photos.uploadTitle") : t("album.uploadTopTitle"), onclick: () => files.click() }),
+      here() ? h("button", { type: "button", class: "link", id: "album-add-existing", text: t("album.addExisting"), title: t("album.addExistingFolderTitle"), onclick: addFromAlbum }) : null,
+      here() && imports.google ? h("button", { type: "button", class: "link", id: "album-google", text: t("photos.fromGoogle"), onclick: fromGoogle }) : null,
+      here() && imports.icloud ? h("button", { type: "button", class: "link", id: "album-icloud", text: t("photos.fromICloud"), onclick: fromICloud }) : null,
       placeChoice(),
       dropHint()].filter(Boolean));
   };
@@ -1091,6 +1236,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       return false;
     }
     say(t("album.folderMoved", { name: f.name }), "notice");
+    await reloadTree();
     return true;
   };
 
@@ -1140,15 +1286,26 @@ export function albumBrowser({ pick, pickText } = {}) {
     else if (space.value) q.set("space", space.value);
     try {
       const { folders: list, collections = [] } = await get("/api/album/folders?" + q);
+      // What lies below the open folder, or at the top of every room, is
+      // what the tree shows there too.
+      if (!pick && (here() || !space.value)) {
+        keepBelow(here()?.id || "", list, collections);
+        showTree();
+      }
+      // Beside the tree the folders are not shown again as tiles: the tree
+      // holds them, the open folder opened in it. The album opened to
+      // choose a picture has no tree and keeps its tiles.
+      if (!pick) return folders.replaceChildren();
       folders.replaceChildren(...list.map((f) => h("li", {},
         draggableFolder(dropOnto(h("button", { type: "button", class: "album-folder", "data-folder": f.id, onclick: () => { path = [...path, f]; open(); } },
-          h("span", { class: "album-folder-icon", "aria-hidden": "true" }), h("span", { text: f.name })), f), f))),
+          h("span", { class: "album-folder-icon", "aria-hidden": "true" }), h("span", { text: f.name }),
+          f.hidden ? h("span", { class: "chip album-hidden-chip", text: t("photos.hiddenChip"), title: t("album.folderHiddenTitle") }) : null), f), f))),
       ...collections.map((c) => h("li", {},
         h("button", { type: "button", class: "album-folder album-collection", "data-collection": c.id, title: ruleText(c.rule),
           onclick: () => { path = [...path, c]; open(); } },
           h("span", { class: "album-collection-icon", "aria-hidden": "true" }),
           h("span", { class: "album-collection-what" }, h("span", { text: c.name }),
-            h("span", { class: "muted album-collection-labels", text: c.rule.labels.join(", ") }))))));
+            h("span", { class: "muted album-collection-labels", text: [c.rule.labels.join(", "), c.rule.towns?.length ? t("album.ruleTownsText", { n: c.rule.towns.length }) : ""].filter(Boolean).join(" · ") }))))));
     } catch (err) { fail(err); }
   };
 
@@ -1169,6 +1326,10 @@ export function albumBrowser({ pick, pickText } = {}) {
     if (view === "hidden") q.set("hidden", "only");
     if (view === "people" && person) q.set("person", person);
     if (view === "towns" && town) q.set("town", town.key);
+    if (view === "towns" && region && !town) q.set("region", region.key);
+    // Towns are named in the reader's language where the list knows it
+    // (ADR-0300).
+    if (PLACE_LANGS.includes(document.documentElement.lang)) q.set("lang", document.documentElement.lang);
     if (view === "memories") {
       const today = new Date();
       const pad = (n) => String(n).padStart(2, "0");
@@ -1217,7 +1378,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       return;
     }
     if (view === "towns") showTowns(mine);
-    if (view === "towns" && !town) {
+    if (view === "towns" && !town && !region) {
       count.textContent = "";
       more.hidden = true;
       present.hidden = true;
@@ -1346,6 +1507,34 @@ export function albumBrowser({ pick, pickText } = {}) {
           : h("p", { class: "muted", id: "album-people-none", text: t("faces.noPeople") }));
     } catch (err) { fail(err); }
   };
+  // setFolderHidden hides a folder, with what lies below it, from one's
+  // own timeline, or shows it again
+  // (ADR-0297).
+  const setFolderHidden = async (f, on) => {
+    await put("/api/album/folders/hidden", { folder: f.id, hidden: on });
+    f.hidden = on;
+    say(t(on ? "album.folderHidden" : "album.folderShown", { name: f.name }), "notice");
+  };
+  // showHiddenFolders lists the folders one hid, each with a way to show
+  // it again.
+  const showHiddenFolders = async () => {
+    try {
+      const { folders: list } = await get("/api/album/hidden/folders");
+      if (view !== "hidden") return;
+      mount(hiddenBox, list.length ? h("section", { "aria-labelledby": "album-hidden-folders-title" },
+        h("h2", { class: "album-month", id: "album-hidden-folders-title", text: t("album.hiddenFolders") }),
+        h("ul", { class: "album-hidden-folder-list" }, ...list.map((f) => h("li", { "data-folder": f.id },
+          h("span", { class: "album-folder-icon", "aria-hidden": "true" }), h("span", { text: `${f.name} · ${f.key}` }),
+          h("button", { type: "button", class: "secondary album-folder-unhide", text: t("album.folderUnhide"), onclick: async () => {
+            try {
+              await setFolderHidden(f, false);
+              showHiddenFolders();
+              refresh();
+            } catch (err) { fail(err); }
+          } }))))) : null);
+    } catch (err) { fail(err); }
+  };
+
   // townText names a town with its region, and countryText a country by
   // its code in the reader's language.
   const townText = (x) => [x.name, x.region].filter(Boolean).join(", ");
@@ -1356,17 +1545,17 @@ export function albumBrowser({ pick, pickText } = {}) {
   // their countries, each with its newest picture, or the head of the
   // chosen town's pictures (ADR-0293).
   const showTowns = async (mine) => {
-    if (town) {
+    if (town || region) {
       townsBox.replaceChildren(h("div", { class: "album-person-head" },
-        h("button", { type: "button", class: "link", id: "album-towns-back", text: t("photos.allTowns"), onclick: () => { town = null; open(); } }),
-        h("h2", { class: "album-person-name", id: "album-town-name", text: `${townText(town)} · ${countryText(town.country)}` })));
+        h("button", { type: "button", class: "link", id: "album-towns-back", text: t("photos.allTowns"), onclick: () => { town = null; region = null; open(); } }),
+        h("h2", { class: "album-person-name", id: "album-town-name", text: town ? `${townText(town)} · ${countryText(town.country)}` : `${region.name} · ${countryText(region.country)}` })));
       return;
     }
     townsBox.replaceChildren(h("p", { class: "muted", text: t("photos.townsLoading") }));
     try {
       const q = filters();
       q.delete("order");
-      const { towns, unnamed, credit } = await get("/api/album/towns?" + q);
+      const { towns, unnamed, credit, date } = await get("/api/album/towns?" + q);
       if (mine !== generation) return;
       const byCountry = new Map();
       for (const x of towns) {
@@ -1380,16 +1569,33 @@ export function albumBrowser({ pick, pickText } = {}) {
         if (x.cover.video && !x.cover.poster) return h("span", { class: "album-town-cover album-video-symbol", "aria-hidden": "true" });
         return h("img", { class: "album-town-cover", src: thumbURL(x.cover, 400), alt: "", loading: "lazy", draggable: "false" });
       };
+      // Under each country its regions, the regions with the most
+      // pictures first; a region's name shows all its pictures
+      // (ADR-0300).
+      const regionsOf = (list) => {
+        const by = new Map();
+        for (const x of list) {
+          if (!by.has(x.regionKey)) by.set(x.regionKey, { name: x.region || x.regionKey, key: x.regionKey, country: x.country, pictures: 0, towns: [] });
+          const r = by.get(x.regionKey);
+          r.pictures += x.pictures;
+          r.towns.push(x);
+        }
+        return [...by.values()].sort((a, b) => b.pictures - a.pictures || a.name.localeCompare(b.name));
+      };
       mount(townsBox,
         ...(countries.length ? countries.flatMap(([code, c]) => [
           h("h2", { class: "album-month album-country", "data-country": code, text: `${countryText(code)} (${c.pictures})` }),
-          h("ul", { class: "album-person-grid album-town-grid" }, ...c.towns.map((x) => h("li", {},
-            h("button", { type: "button", class: "album-person album-town", "data-town": x.key, onclick: () => { town = x; open(); } },
-              cover(x), h("span", { class: "album-person-label", text: x.name }), x.region ? h("span", { class: "muted", text: x.region }) : null,
-              h("span", { class: "muted", text: t("photos.townPictures", { n: x.pictures }) })))))])
+          ...regionsOf(c.towns).flatMap((r) => [
+            h("h3", { class: "album-day album-region" },
+              h("button", { type: "button", class: "link album-region-open", "data-region": r.key, text: `${r.name} (${r.pictures})`, title: t("photos.regionOpen", { name: r.name }),
+                onclick: () => { region = r; open(); } })),
+            h("ul", { class: "album-person-grid album-town-grid" }, ...r.towns.map((x) => h("li", {},
+              h("button", { type: "button", class: "album-person album-town", "data-town": x.key, onclick: () => { town = x; open(); } },
+                cover(x), h("span", { class: "album-person-label", text: x.name }),
+                h("span", { class: "muted", text: t("photos.townPictures", { n: x.pictures }) })))))])])
           : [h("p", { class: "muted", id: "album-towns-none", text: t("photos.noTowns") })]),
         unnamed ? h("p", { class: "muted", id: "album-towns-unnamed", text: t("photos.townsUnnamed", { n: unnamed }) }) : null,
-        h("p", { class: "muted album-towns-credit", text: credit }));
+        h("p", { class: "muted album-towns-credit", text: date ? `${credit} · ${t("photos.townsListOf", { date: dayText(date, "medium") })}` : credit }));
     } catch (err) { fail(err); }
   };
   // scanShown looks for faces on every picture of the album, as far as
@@ -1428,39 +1634,194 @@ export function albumBrowser({ pick, pickText } = {}) {
     const folders_ = view === "folders";
     space.disabled = folders_ && inFolder();
     headRow.hidden = folders.hidden = tools.hidden = !folders_;
+    if (!pick) {
+      // Beside the pictures, the trail or the name of the view, and the
+      // menus of a folder only where folders are shown.
+      headRow.hidden = false;
+      trail.hidden = addMenu.hidden = folderMenu.hidden = !folders_;
+      // Inside a folder its room is given; the tree leads to another.
+      space.hidden = space.disabled;
+      title.hidden = folders_;
+      title.textContent = viewText[view];
+      if (!folders_) { manage.replaceChildren(); adds.replaceChildren(); }
+    }
     grid.hidden = !folders_;
-    timeline.hidden = folders_ || view === "map" || (view === "people" && !person) || (view === "towns" && !town);
+    timeline.hidden = folders_ || view === "map" || (view === "people" && !person) || (view === "towns" && !town && !region);
     mapBox.hidden = view !== "map";
     peopleBox.hidden = view !== "people";
     if (peopleBox.hidden) peopleBox.replaceChildren();
     townsBox.hidden = view !== "towns";
     if (townsBox.hidden) townsBox.replaceChildren();
+    hiddenBox.hidden = view !== "hidden";
+    if (hiddenBox.hidden) hiddenBox.replaceChildren();
+    else showHiddenFolders();
     // A view not shown keeps no cards, so nothing counts or answers twice.
     if (timeline.hidden) timeline.replaceChildren();
     if (mapBox.hidden) mapBox.replaceChildren();
     if (grid.hidden) grid.replaceChildren();
-    for (const b of viewBar.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+    // The first entry of the views is the top of the folders; a folder
+    // that is open is marked in the tree instead.
+    for (const b of viewBar.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.view === view && !(folders_ && here())));
     if (folders_) {
       showTrail();
       showTools();
       loadFolders();
     }
+    if (!pick) syncTree();
     load(false);
   };
+
+  // The tree of folders in the column beside the pictures
+  // (ADR-0301): the rooms, below each its folders and
+  // collections, a folder opened to show what lies right below it. It is
+  // read as far as it is opened, one request for a folder's content, as
+  // the folders shown as tiles are; a search for a folder reads the rest,
+  // at most TREE_READ folders. A folder of the tree takes pictures and
+  // folders dropped onto it and is dragged as its tile is (ADR-0184,
+  // ADR-0200).
+  const tree = { kids: new Map(), nodes: new Map(), open: new Set(), closed: new Set(), all: false };
+  const treeBox = h("ul", { class: "album-tree", id: "album-tree", "aria-label": t("album.folders") });
+  const treeNote = h("p", { class: "muted album-tree-note", id: "album-tree-note", hidden: true });
+  const treeSearch = h("input", { type: "search", id: "album-tree-search", placeholder: t("album.treeSearch"), "aria-label": t("album.treeSearch") });
+  const keepBelow = (id, list, collections) => {
+    tree.kids.set(id, { folders: list, collections });
+    for (const n of [...list, ...collections]) tree.nodes.set(n.id, n);
+  };
+  const readBelow = async (id) => {
+    const { folders: list, collections = [] } = await get("/api/album/folders" + (id ? "?parent=" + encodeURIComponent(id) : ""));
+    keepBelow(id, list, collections);
+    return list;
+  };
+  // goTo opens a folder or collection of the tree, from whatever view.
+  const goTo = (node) => {
+    view = "folders";
+    person = "";
+    town = null;
+    chosen.clear();
+    setChoosing(false);
+    path = treePath(node, tree.nodes);
+    root.classList.remove("side-open");
+    open();
+  };
+  const toggleFolder = async (f) => {
+    if (tree.open.has(f.id)) tree.open.delete(f.id);
+    else {
+      tree.open.add(f.id);
+      if (!tree.kids.has(f.id)) try { await readBelow(f.id); } catch (err) { fail(err); }
+    }
+    showTree();
+  };
+  const showTree = () => {
+    const at = view === "folders" ? here()?.id : "";
+    const rows = treeRows({ rooms, kids: tree.kids, open: tree.open, closed: tree.closed, filter: treeSearch.value });
+    treeNote.hidden = rows.length > 0 || !tree.kids.has("");
+    treeNote.textContent = treeSearch.value.trim() ? t("album.treeNone") : t("album.treeEmpty");
+    treeBox.replaceChildren(...rows.map((r) => {
+      const li = h("li", { class: "album-tree-item" });
+      li.style.setProperty("--depth", String(r.depth));
+      const twist = (name, onclick) => (r.opens
+        ? h("button", { type: "button", class: "album-tree-toggle", "aria-expanded": String(r.open), "aria-label": t(r.open ? "album.treeClose" : "album.treeOpen", { name }), text: r.open ? "▾" : "▸", onclick })
+        : h("span", { class: "album-tree-toggle", "aria-hidden": "true" }));
+      if (r.kind === "room") {
+        const toggle = () => {
+          if (r.open) tree.closed.add(r.room.key);
+          else tree.closed.delete(r.room.key);
+          showTree();
+        };
+        li.classList.add("album-tree-room");
+        li.append(twist(r.room.name || r.room.key, toggle),
+          h("button", { type: "button", class: "album-tree-row", "data-tree-room": r.room.key, onclick: toggle },
+            h("span", { class: "album-tree-key", text: r.room.key }), h("span", { class: "album-tree-name", text: r.room.name })));
+        return li;
+      }
+      const n = r.node;
+      const row = h("button", { type: "button", class: "album-tree-row", [r.kind === "folder" ? "data-tree-folder" : "data-tree-collection"]: n.id,
+        "aria-current": n.id === at ? "true" : null, title: r.kind === "collection" ? ruleText(n.rule) : null, onclick: () => goTo(n) },
+        icon(r.kind), h("span", { class: "album-tree-name", text: n.name }),
+        n.hidden ? h("span", { class: "chip album-hidden-chip", text: t("photos.hiddenChip"), title: t("album.folderHiddenTitle") }) : null);
+      li.append(twist(n.name, () => toggleFolder(n)), r.kind === "folder" ? draggableFolder(dropOnto(row, n), n) : row);
+      return li;
+    }));
+  };
+  // syncTree reads the top of the tree and the folders above the open one,
+  // opens them and shows the tree. A folder the tree does not know yet,
+  // made or moved just now, has the folder above it read again.
+  const syncTree = async () => {
+    const steps = [...path];
+    try {
+      if (!tree.kids.has("")) await readBelow("");
+      const last = steps[steps.length - 1];
+      for (const f of steps) {
+        if (f.rule) continue;
+        // The open folder is opened too, so the tree shows what lies right
+        // below it, which the album reads for it.
+        tree.open.add(f.id);
+        if (!tree.kids.has(f.id) && f !== last) await readBelow(f.id);
+      }
+      if (last && !tree.nodes.has(last.id)) {
+        const above = steps.length > 1 ? steps[steps.length - 2].id : last.parent || "";
+        await readBelow(above);
+        if (!tree.nodes.has(last.id) && above) await readBelow("");
+      }
+    } catch { /* the tree stays as far as it was read */ }
+    showTree();
+  };
+  // reloadTree reads the tree again as far as it is open, after a folder
+  // was moved.
+  const reloadTree = async () => {
+    tree.kids.clear();
+    tree.nodes.clear();
+    tree.all = false;
+    try {
+      await readBelow("");
+      for (const id of [...tree.open]) {
+        try { await readBelow(id); } catch { tree.open.delete(id); }
+      }
+    } catch { /* shown again on the next change */ }
+    showTree();
+  };
+  // readAll reads the folders not read yet, level by level, so a search
+  // finds them.
+  const readAll = async () => {
+    let level = [...(tree.kids.get("")?.folders || [])], read = 0;
+    for (let depth = 0; level.length && depth < 20 && read < TREE_READ; depth++) {
+      const next = [];
+      for (const f of level) {
+        if (read >= TREE_READ) break;
+        if (!tree.kids.has(f.id)) { await readBelow(f.id); read++; }
+        next.push(...tree.kids.get(f.id).folders);
+      }
+      level = next;
+    }
+    tree.all = true;
+  };
+  let treeTimer = null;
+  treeSearch.addEventListener("input", () => {
+    clearTimeout(treeTimer);
+    treeTimer = setTimeout(async () => {
+      if (treeSearch.value.trim() && !tree.all) try { await readAll(); } catch (err) { fail(err); }
+      showTree();
+    }, 200);
+  });
 
   // The views (ADR-0177): folders, timeline, favourites, memories, map.
   const viewText = { folders: t("photos.viewFolders"), timeline: t("photos.viewTimeline"), favourites: t("photos.viewFavourites"),
     memories: t("photos.viewMemories"), map: t("photos.viewMap"), people: t("faces.viewPeople"), duplicates: t("duplicates.view"),
     hidden: t("photos.viewHidden"), towns: t("photos.viewTowns") };
-  const viewBar = h("div", { class: "album-views segmented", role: "group", "aria-label": t("photos.views") },
-    VIEWS.map((v) => h("button", { type: "button", class: "segment", "data-view": v, id: "album-view-" + v, text: viewText[v], onclick: () => {
+  // They stand in the column beside the pictures; the first, the folders,
+  // leads to their top (ADR-0301).
+  const viewBar = h("div", { class: "album-views", role: "group", "aria-label": t("photos.views") },
+    VIEWS.map((v) => h("button", { type: "button", class: "album-view", "data-view": v, id: "album-view-" + v, onclick: () => {
       view = v;
+      if (v === "folders") path = [];
       person = "";
       town = null;
+      region = null;
       chosen.clear();
       setChoosing(false);
+      root.classList.remove("side-open");
       open();
-    } })));
+    } }, icon(v), h("span", { text: v === "folders" ? t("album.top") : viewText[v] }))));
 
   // The chosen pictures and what is done with them together (ADR-0177).
   const bulk = h("div", { class: "album-bulk", id: "album-bulk", hidden: true, role: "region", "aria-label": t("photos.chosenTitle") });
@@ -1542,16 +1903,6 @@ export function albumBrowser({ pick, pickText } = {}) {
       h("button", { type: "button", class: "secondary", id: "album-bulk-favourite", disabled: !any, text: t("photos.favourite"), onclick: async () => {
         await together("photos.favourited", async (p) => { if (p.favourite) return false; await setFavourite(p, true); refreshFavourite(p); return true; });
       } }),
-      // Hidden from one's own timeline, memories, map and people, or shown
-      // there again (ADR-0292).
-      h("button", { type: "button", class: "secondary", id: "album-bulk-hide", disabled: !any, text: t("photos.hide"), title: t("photos.hideTitle"), onclick: async () => {
-        const n = await together("photos.hiddenMany", async (p) => { if (p.hidden) return false; await setHidden(p, true); return true; });
-        if (n) markHidden();
-      } }),
-      h("button", { type: "button", class: "secondary", id: "album-bulk-unhide", disabled: !any, text: t("photos.unhide"), title: t("photos.unhideTitle"), onclick: async () => {
-        const n = await together("photos.shownMany", async (p) => { if (!p.hidden) return false; await setHidden(p, false); return true; });
-        if (n) markHidden();
-      } }),
       h("span", { class: "album-bulk-group" }, labelInput, h("button", { type: "button", class: "secondary", id: "album-bulk-label-add", disabled: !any, text: t("photos.addLabel"), onclick: async () => {
         const add = labelInput.value.split(",").map((l) => l.trim()).filter(Boolean);
         if (!add.length) return;
@@ -1571,25 +1922,38 @@ export function albumBrowser({ pick, pickText } = {}) {
         chosen.clear();
         refresh();
       } })),
-      // One place set by hand for every chosen picture (ADR-0181).
-      h("span", { class: "album-bulk-group album-bulk-place" },
-        placeInput({ label: t("places.bulkLabel"), id: "album-bulk-place", pick: (pl) => placeAll(pl) }).element,
-        h("button", { type: "button", class: "secondary", id: "album-bulk-place-map", disabled: !any, text: t("places.onMap"), onclick: async () => {
-          const pl = await pickPlace();
-          if (pl) placeAll(pl);
-        } })),
-      // One time, or one shift, for every chosen picture (ADR-0198).
-      h("button", { type: "button", class: "secondary", id: "album-bulk-time", disabled: !any, text: t("photos.timeBulk"), onclick: timeAll }),
-      // A quarter turn for every chosen picture (ADR-0231).
-      h("span", { class: "album-bulk-group album-bulk-turn" },
-        h("button", { type: "button", class: "secondary", id: "album-bulk-turn-left", disabled: !any, title: t("photos.turnLeftTitle"), onclick: () => turnAll(-1) },
-          h("span", { "aria-hidden": "true", text: "↺" }), " ", t("photos.turnBulkLeft")),
-        h("button", { type: "button", class: "secondary", id: "album-bulk-turn-right", disabled: !any, title: t("photos.turnRightTitle"), onclick: () => turnAll(1) },
-          h("span", { "aria-hidden": "true", text: "↻" }), " ", t("photos.turnBulkRight"))),
       h("button", { type: "button", class: "secondary", id: "album-bulk-zip", disabled: !any, text: t("photos.zip"), onclick: async () => {
         say(t("photos.zipping", { n: list.length }));
         try { await zipPictures(list); say(t("photos.zipped", { n: list.length }), "notice"); } catch (err) { fail(err); }
       } }),
+      // What is done less often stands in one menu
+      // (ADR-0301).
+      menu("album-bulk-more", h("summary", { class: "button secondary", id: "album-bulk-more", text: t("album.bulkMore") }), [
+        // Hidden from one's own timeline, memories, map and people, or shown
+        // there again (ADR-0292).
+        h("button", { type: "button", class: "link", id: "album-bulk-hide", disabled: !any, text: t("photos.hide"), title: t("photos.hideTitle"), onclick: async () => {
+          const n = await together("photos.hiddenMany", async (p) => { if (p.hidden) return false; await setHidden(p, true); return true; });
+          if (n) markHidden();
+        } }),
+        h("button", { type: "button", class: "link", id: "album-bulk-unhide", disabled: !any, text: t("photos.unhide"), title: t("photos.unhideTitle"), onclick: async () => {
+          const n = await together("photos.shownMany", async (p) => { if (!p.hidden) return false; await setHidden(p, false); return true; });
+          if (n) markHidden();
+        } }),
+        // One place set by hand for every chosen picture (ADR-0181).
+        h("span", { class: "album-bulk-group album-bulk-place" },
+          placeInput({ label: t("places.bulkLabel"), id: "album-bulk-place", pick: (pl) => placeAll(pl) }).element,
+          h("button", { type: "button", class: "link", id: "album-bulk-place-map", disabled: !any, text: t("places.onMap"), onclick: async () => {
+            const pl = await pickPlace();
+            if (pl) placeAll(pl);
+          } })),
+        // One time, or one shift, for every chosen picture (ADR-0198).
+        h("button", { type: "button", class: "link", id: "album-bulk-time", disabled: !any, text: t("photos.timeBulk"), onclick: timeAll }),
+        // A quarter turn for every chosen picture (ADR-0231).
+        h("span", { class: "album-bulk-group album-bulk-turn" },
+          h("button", { type: "button", class: "link", id: "album-bulk-turn-left", disabled: !any, title: t("photos.turnLeftTitle"), onclick: () => turnAll(-1) },
+            h("span", { "aria-hidden": "true", text: "↺" }), " ", t("photos.turnBulkLeft")),
+          h("button", { type: "button", class: "link", id: "album-bulk-turn-right", disabled: !any, title: t("photos.turnRightTitle"), onclick: () => turnAll(1) },
+            h("span", { "aria-hidden": "true", text: "↻" }), " ", t("photos.turnBulkRight")))]),
       h("button", { type: "button", class: "danger", id: "album-bulk-delete", disabled: !any, text: t("album.delete"), onclick: async () => {
         const may = list.filter((p) => p.editable && !p.used && !onShare(p));
         if (!(await askConfirm(t("photos.deleteConfirm", { n: may.length, kept: list.length - may.length }), { ok: t("album.delete"), danger: true }))) return;
@@ -1902,15 +2266,34 @@ export function albumBrowser({ pick, pickText } = {}) {
   get("/api/spaces").then(({ spaces }) => {
     rooms = [...spaces.filter((s) => s.favourite), ...spaces.filter((s) => !s.favourite)];
     space.append(...roomOptions());
+    if (!pick) showTree();
   }).catch(() => {});
-  const root = h("div", { class: "album" },
-    pick ? null : h("div", { class: "album-bar" }, viewBar),
-    h("div", { class: "album-filters filter-bar", role: "search", "aria-label": t("album.title") }, search, kind, space, label, reset), options,
-    headRow, tools, status, folders,
-    // Right above the pictures: how many there are, their order, choosing
-    // several of them and presenting them; the chosen ones' actions follow.
-    h("div", { class: "album-count-row" }, count, sortSelect, pick ? null : chooseButton, present, orderReset, orderHint),
-    bulk, dropZone, grid, peopleBox, townsBox, timeline, mapBox, more, files);
+  const filterBar = h("div", { class: "album-filters filter-bar", role: "search", "aria-label": t("album.title") }, search, kind, space, label, reset);
+  const shows = [dropZone, grid, peopleBox, townsBox, hiddenBox, timeline, mapBox, more, files];
+  // While a picture is chosen for a text the album is one column: the
+  // filters, the trail, the folders and the pictures.
+  // Otherwise (ADR-0301) a column beside the pictures holds
+  // the views and the tree of folders, and above the pictures stand, in
+  // one row, where one is with the number of pictures and, at its end,
+  // what is done there: present, add, choose several, and the menu of the
+  // open folder. The chosen pictures' actions, the filters with the order,
+  // and the forms the menus open follow.
+  const sideToggle = h("button", { type: "button", class: "secondary album-side-toggle", id: "album-side-toggle", "aria-expanded": "false", "aria-controls": "album-side",
+    text: t("album.sideToggle"), onclick: () => sideToggle.setAttribute("aria-expanded", String(root.classList.toggle("side-open"))) });
+  const root = pick
+    ? h("div", { class: "album" }, filterBar, options, headRow, tools, status, folders,
+      h("div", { class: "album-count-row" }, count, sortSelect, present, orderReset, orderHint), bulk, ...shows)
+    : h("div", { class: "album album-split" },
+      sideToggle,
+      h("aside", { class: "album-side", id: "album-side", "aria-label": t("album.sideTitle") },
+        h("h3", { class: "album-side-head", text: t("album.library") }), viewBar,
+        h("h3", { class: "album-side-head", text: t("album.folders") }), treeSearch, treeBox, treeNote),
+      h("div", { class: "album-main" },
+        h("div", { class: "album-location" }, h("div", { class: "album-where" }, trail, title, count),
+          h("div", { class: "album-acts" }, present, addMenu, chooseButton, folderMenu)),
+        bulk, filterBar, options, tools, status,
+        h("div", { class: "album-order-row" }, orderReset, orderHint), ...shows));
+  if (!pick) filterBar.append(sortSelect);
   // Files dropped onto the album are added where one is (ADR-0177,
   // ADR-0187); a picture pasted is too.
   if (!pick) {
@@ -1937,6 +2320,7 @@ export function albumBrowser({ pick, pickText } = {}) {
   const start = async () => {
     if (!pick) {
       imports = await get("/api/album/imports").catch(() => imports);
+      linksOn = await get("/api/album/links").then((r) => !!r.enabled).catch(() => false);
       // Back from Google, or from a link: the folder named opens.
       const key = params.get("folder");
       if (key) {

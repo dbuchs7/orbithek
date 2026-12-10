@@ -1154,6 +1154,16 @@ dialog.photo-viewer #photo-viewer-close { margin-left: auto; }
 .album-person-label { font-weight: 600; text-align: center; overflow-wrap: anywhere; }
 .album-town-cover { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: var(--border); flex: none; }
 .album-towns-credit { font-size: .8rem; margin-top: 1rem; }
+.album-hidden-folder-list { list-style: none; margin: .5rem 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.album-hidden-folder-list li { display: flex; align-items: center; gap: .6rem; }
+.album-links-dialog { width: min(720px, 96vw); max-height: 94vh; padding: 0; }
+.album-links-body { padding: 1rem; display: flex; flex-direction: column; gap: .6rem; }
+.album-link-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.album-link { display: flex; flex-direction: column; gap: .2rem; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: 8px; }
+.album-link .album-link-end { align-self: flex-start; margin-top: .3rem; }
+.album-link-form { display: flex; flex-direction: column; gap: .6rem; }
+.album-link-made input { width: 100%; font-family: ui-monospace, monospace; }
+.album-folder .album-hidden-chip { margin-left: .4rem; }
 .photo-edit-dialog { width: min(1200px, 96vw); max-height: 96vh; padding: 0; }
 .photo-edit-body { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem; }
 .photo-edit-stage { flex: 1 1 520px; display: flex; align-items: center; justify-content: center; background: #111; border-radius: 8px; min-height: 240px; }
@@ -1258,6 +1268,56 @@ dialog.retention-dialog .drawing-bar button { margin-left: auto; }
 .album-folder { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-align: left; overflow-wrap: anywhere; }
 .album-folder-icon { flex: none; position: relative; width: 26px; height: 18px; margin-top: 4px; background: var(--accent); border-radius: 2px 3px 3px 3px; opacity: .8; }
 .album-folder-icon::before { content: ""; position: absolute; top: -4px; left: 0; width: 11px; height: 5px; background: inherit; border-radius: 2px 2px 0 0; }
+/* The album beside its column of views and folders, the row of what is
+   done where one is, and the menus (ADR-0301). */
+.album-split { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 24px; align-items: start; }
+.album-side { position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100dvh - var(--topbar-h) - 32px); overflow: auto; padding: 12px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.album-side-head { margin: 14px 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.album-side-head:first-child { margin-top: 0; }
+.album-views { display: flex; flex-direction: column; gap: 1px; }
+.album-view, .album-tree-row { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 0; padding: 5px 8px; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--text); font-size: 13.5px; font-weight: 400; text-align: left; }
+.album-view:hover, .album-tree-row:hover { background: var(--row-hover); }
+.album-view[aria-pressed="true"], .album-tree-row[aria-current="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.album-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+#album-tree-search { width: calc(100% - 16px); margin: 2px 8px 6px; }
+.album-tree { list-style: none; margin: 0; padding: 0; }
+.album-tree-item { display: flex; align-items: center; padding-left: calc(var(--depth, 0) * 14px); }
+.album-tree-toggle { flex: none; width: 20px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 11px; line-height: 24px; text-align: center; }
+.album-tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.album-tree-room > .album-tree-row { font-weight: 600; }
+.album-tree-row .album-hidden-chip { flex: none; margin-left: auto; font-size: 11px; font-weight: 400; }
+.album-tree-key { flex: none; padding: 0 4px; border: 1px solid var(--border-strong); border-radius: 4px; color: var(--muted); font-size: 10.5px; font-weight: 600; }
+.album-tree-note { margin: 4px 8px; font-size: 12.5px; }
+.album-tree-row.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; }
+.album.dragging-pictures .album-tree-row[data-tree-folder], .album.dragging-folder .album-tree-row[data-tree-folder] { outline: 1px dashed var(--accent); outline-offset: -2px; }
+.album-main { min-width: 0; }
+.album-split .album-location { margin: 0 0 12px; }
+.album-where { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; }
+.album-where > p { margin: 0; }
+.album-title { margin: 0; font-size: 20px; }
+.album-split .album-trail strong { font-size: 20px; }
+.album-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.album-acts > #album-choose[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.album.choosing .album-acts > :not(#album-choose) { display: none; }
+.album-dots::before { content: "⋯"; font-size: 18px; line-height: 1; }
+.album-menu-items { display: flex; flex-direction: column; gap: 2px; }
+.album-menu-items > .album-import-place { margin: 6px 10px 2px; }
+.album-menu-items > .album-drop-hint { margin: 4px 10px; max-width: 16rem; font-size: 12px; }
+.album-folder-menu:has(.album-manage:empty), .album-add:has(.album-adds:empty) { display: none; }
+.album-order-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 8px; }
+.album-more .album-export { display: block; }
+.album-more .album-export > .export-list { position: static; min-width: 0; max-height: none; margin: 0 0 0 10px; padding: 0; border: 0; background: none; box-shadow: none; }
+.album-export-button { display: block; padding: 6px 10px; border-radius: 6px; }
+.album-export-button:hover { background: var(--row-hover); }
+.album-bulk-more .album-bulk-group { padding: 2px 0; flex-wrap: wrap; }
+.album-bulk-more .album-bulk-place { padding: 4px 10px; }
+.album-side-toggle { display: none; justify-self: start; }
+@media (max-width: 900px) {
+  .album-split { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .album-side { display: none; position: static; max-height: none; }
+  .album-split.side-open .album-side { display: block; }
+  .album-side-toggle { display: inline-flex; }
+}
 /* A collection (ADR-0175): two cards fanned, as it gathers rather than holds. */
 .album-collection-icon { flex: none; position: relative; width: 22px; height: 18px; margin: 2px 4px 0 0; border: 2px solid var(--accent); border-radius: 3px; opacity: .8; }
 .album-collection-icon::before { content: ""; position: absolute; top: 3px; left: 5px; width: 22px; height: 18px; border: 2px solid var(--accent); border-radius: 3px; background: var(--surface); }
@@ -3203,6 +3263,11 @@ dialog.palette::backdrop { background: rgba(20, 22, 26, .45); }
   .tree-row { min-height: 44px; }
   .tree-row a { padding-top: 10px; padding-bottom: 10px; }
   .tree-toggle { width: 36px; height: 44px; line-height: 44px; font-size: 14px; }
+  /* The album's column: a view, a folder of the tree and its toggle
+     (ADR-0301). */
+  .album-view, .album-tree-row { min-height: 44px; }
+  .album-tree-toggle { width: 36px; min-height: 44px; line-height: 44px; font-size: 14px; }
+  .album-export-button { padding-top: 12px; padding-bottom: 12px; }
   /* Small round buttons keep their look and get room around them. */
   .help-link, .info-tip button.info-btn { position: relative; width: 28px; height: 28px; min-height: 0; }
   .help-link::after, .info-tip button.info-btn::after { content: ""; position: absolute; inset: -8px; }

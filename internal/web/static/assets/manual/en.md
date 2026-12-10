@@ -433,9 +433,9 @@ The **Calendar** shows items with date fields as a **Month**, **Week** or **Agen
 
 ### Views of the album
 
-The **Album** shows the pictures and drawings of every page and task you may read. Resting the mouse on a picture for two to three seconds shows it larger beside its card; the preview goes when the pointer leaves, and a click opens the picture as before. Choose how it shows them:
+The **Album** shows the pictures and drawings of every page and task you may read. Resting the mouse on a picture for two to three seconds shows it larger beside its card; the preview goes when the pointer leaves, and a click opens the picture as before. Choose how it shows them in the column on the left, under **Library**:
 
-- **Folders**: pictures in folders of a room; a **collection** gathers labelled pictures of every room;
+- **All pictures**: the pictures of every folder, with the folders of each room at the top; a **collection** gathers labelled pictures of every room;
 - **Timeline**: by the month they were taken;
 - **Favourites**: the pictures you marked with the star;
 - **On this day**: pictures taken on this day in earlier years;
@@ -445,18 +445,28 @@ The **Album** shows the pictures and drawings of every page and task you may rea
 - **Hidden**: the pictures you hid (see below).
 
 A picture you hid stays out of your **Timeline**, **On this day**, the **Map**, **Places** and **People**, but stays in its folder, in collections and among your favourites, and nobody else's album changes. Hide a picture with **Hide** in the viewer, or several at once under **Choose several**; **Show again** brings it back. A hidden picture shows the chip *Hidden* on its card.
+A whole folder is hidden the same way: in the folder, **Hide folder** keeps it, every folder below it and all their pictures out of these views; the folder and its pictures show the chip *Hidden*, a picture hidden with its folder says *Hidden with its folder*, and **Show folder again**, in the folder or in the list **Hidden folders** at the top of the view **Hidden**, brings them back. **Hide** also stands in the menu of every picture's card.
+
+### Showing pictures to people without an account
+
+Where your administrator has turned it on, whoever may edit a folder or a collection shows its pictures to people without an account: **Links…** in the folder lists its links and makes a new one. Give the page a heading, say after how many days the link ends (30, at most 365), whether its holders may download the pictures' files, and, if you like, a password of at least 6 characters, which you pass on another way than the link. The link's address is shown once, when it is made: copy it and pass it on.
+
+Whoever opens the address sees the pictures as you read them, and nothing else: no names, places, labels, people or notes, never a protected picture, and of a video only its picture. The pictures are made anew, and downloaded files carry neither the place nor the camera. The page follows the folder as it changes. A link ends on its day, when you choose **End link**, when the folder goes to the trash and when your account is deleted; if you may no longer read the folder, the link shows nothing. Others who may edit the folder see its links; administrators list and end every link under Administration.
 
 **Places** names the town each picture was taken in from its place, groups the towns by country and shows how many pictures each holds; click a town to see its pictures, and **All places** to go back. The names come from a list of the world's towns that Orbithek carries itself (GeoNames), so no place is sent anywhere to be named; a picture far from every town is counted but not named. A place its uploader keeps to themselves names no town for anyone else. The search also finds pictures by the name of their town or region, and the viewer names the town beside the place.
+Larger towns and regions are named in German, English, French or Italian, as you read Orbithek, and the search finds them by their names in all four. Under each country the towns stand by region; the name of a region shows the pictures of all its towns. The credit below names the date of the list of places. A collection gathers pictures by town too: choose the **Towns** in its rule, with or without labels.
 
 Search by name, label, key or title, and narrow by kind, room and label. The search also takes a date and finds the pictures taken then, or added then when a picture tells no time: a year (*2026*), a month (*11.2026*, *2026-11*, *November 2026*), a day (*10.11.2026*, *2026-11-10*, *10 November 2026*), or a day or month without a year (*10.11.*, *November*), which finds it in every year.
 
-In the **Folders** view, the path to the open folder stands above its contents, with what changes the folder itself beside it: **New folder**, **New collection** and **Move folder to trash**, or **Change rule** and **Move collection to trash** in a collection. Below it are the ways to add pictures, then the folders, and right above the pictures their number, **Choose several** and **Present N pictures**.
+Below the library, the column shows the **Folders** as a tree: every room, and below it its folders and collections. A click on a folder opens it, from any view; the arrow before it shows the folders below it. The open folder is opened in the tree, which shows the folders and collections right below it; they are not shown again as tiles above the pictures. The field **Find a folder or collection** finds a folder by its name and shows it with the folders above it. On a narrow screen, **Library and folders** opens the column.
+
+Above the pictures stands the path to the open folder with the number of pictures, and at the end of the same row what is done there: **Present N pictures**, **Add**, **Choose several** and the menu **Folder and collection** (⋯) with **New folder**, **New collection**, **Move folder**, **Hide folder** and **Move folder to trash**, or **Change rule** and **Move collection to trash** in a collection. Below follow the search and the filters with the order, then the pictures.
 
 ### Uploading and importing
 
 Pictures are added where you are, in the **Folders** view:
 
-- *In a folder*, choose **Upload pictures**, drop pictures and ZIP archives onto the album, or paste a picture with Ctrl+V, such as a screenshot. An empty folder shows a large area for this. **Add from the album…** brings pictures that are already in the album into the folder: choose **Copy**, and the original stays where it is, or **Move**, and the picture moves with its versions, unless you may not change it or a text shows it. The album remembers the choice.
+- *In a folder*, choose **Add** and there **Upload pictures**, drop pictures and ZIP archives onto the album, or paste a picture with Ctrl+V, such as a screenshot. An empty folder shows a large area for this. **Add from the album…** brings pictures that are already in the album into the folder: choose **Copy**, and the original stays where it is, or **Move**, and the picture moves with its versions, unless you may not change it or a text shows it. The album remembers the choice.
 - *In a collection*, the same ways work. A collection holds no files of its own, so the album asks which folder the new pictures are kept in, or makes a **New folder…**. The collection remembers the folder for everyone who adds to it and proposes it next time; only whoever may edit the collection changes it. Each picture gets the collection's labels and so shows in the collection. **Add from the album…** gives pictures already in the album the collection's labels, without copying them.
 - *At the top* of the album, uploading, dropping or pasting asks for the folder as well, and that folder then opens.
 
@@ -474,8 +484,8 @@ The album, its thumbnails and presentations then show the picture turned, the fa
 Turned back to how its file stands, the picture is no longer turned by hand.
 The drawing editor shows a drawing as it was drawn, and a new version saved from it stands as drawn.
 
-Whoever may edit a JPEG, PNG or WebP picture edits it in the viewer with **Edit…**: drag the frame or its corners to cut the picture, freely or in the **Proportions** chosen (**Original**, 1:1, 4:3, 3:2, 16:9), turn it with **Turn left** and **Turn right**, mirror it with **Mirror across** and **Mirror up and down**, and change its **Brightness**, **Contrast** and **Saturation**; **Reset** undoes it all. With the keyboard, the arrow keys move the frame and Shift with an arrow key changes its size.
-**Save as new version** saves the picture as edited as a new version of the picture: the picture as it was stays as the older version, and the new one keeps its time taken, place and camera, as set by hand, since the browser writes none into the file. Faces are not taken over, as a cut moves them; look for them again. A place its uploader keeps to themselves stays private only when the uploader edits the picture; anyone else saves the new version without it. A picture larger than 16 megapixels is saved at that size, the most the browsers of phones draw. Drawings are edited in the drawing editor; videos, GIFs and pictures of a file share are not edited here.
+Whoever may edit a JPEG, PNG or WebP picture edits it in the viewer with **Edit…**: drag the frame or its corners to cut the picture, freely or in the **Proportions** chosen (**Original**, 1:1, 4:3, 3:2, 16:9), turn it with **Turn left** and **Turn right**, mirror it with **Mirror across** and **Mirror up and down**, straighten it by up to 45 degrees either way with **Straighten**, which narrows the frame so no empty corner shows, choose a **Look** (**Warm**, **Cool**, **Vivid**, **Faded**, **Black and white**, **Sepia**) and change its **Brightness**, **Contrast**, **Saturation** and **Warmth**; **Reset** undoes it all. With the keyboard, the arrow keys move the frame and Shift with an arrow key changes its size.
+**Save as new version** saves the picture as edited as a new version of the picture: the picture as it was stays as the older version, and the new one keeps its time taken, place and camera, as set by hand, since the browser writes none into the file. The faces found on the picture move with it, with their names; those the cut leaves out are left, and the moved faces are searched again where recognition is on. A place its uploader keeps to themselves stays private only when the uploader edits the picture; anyone else saves the new version without it. A picture larger than 16 megapixels is saved whole where the browser can draw it, and else at 16 megapixels, the most the browsers of phones draw; the editor says so. Drawings are edited in the drawing editor; videos, GIFs and pictures of a file share are not edited here.
 
 ### Videos
 
@@ -528,7 +538,7 @@ If an administrator lets an S3 share sign links, **Open original** opens the ori
 
 ### Moving a folder
 
-**Move folder** in an open folder moves it with its folders, pictures and videos into another folder or to the top level of a room. Choose the place under **Move to…** and click **Move**; the path then leads to the folder where it went. A folder can also be dragged onto a folder listed beside it or onto a folder above it in the path; dragged onto **All pictures**, it goes to the top level of its room. Moved into another room, the folder is asked about first: afterwards that room decides who may see and change it. A folder is moved only by someone who may change it and everything in it and may create where it goes; it cannot go into itself or a folder below it.
+**Move folder** in an open folder moves it with its folders, pictures and videos into another folder or to the top level of a room. Choose the place under **Move to…** and click **Move**; the path then leads to the folder where it went. A folder can also be dragged onto a folder of the tree or onto a folder above it in the path; dragged onto **All pictures**, it goes to the top level of its room. Moved into another room, the folder is asked about first: afterwards that room decides who may see and change it. A folder is moved only by someone who may change it and everything in it and may create where it goes; it cannot go into itself or a folder below it.
 
 ### Moving a folder to the trash
 
@@ -550,16 +560,16 @@ Only the pictures and the notes reach the server, not the presentation file. Ani
 
 ### Working with pictures
 
-A click opens a picture with its details: when and where it was taken, camera, exposure, labels and the item it belongs to. A picture's card and its menu offer:
+A click opens a picture with its details: when and where it was taken, camera, exposure, labels and the item it belongs to. The menu (⋯) beside the name on a picture's card offers:
 
 - **Rename**: gives the picture another name (see *Renaming pictures and files*);
 - **Copy**: to paste it into a page with Ctrl+V; the copy remembers its original and tells when the original changed;
 - **Export**: PNG, JPEG, or SVG for drawings;
 - **Insert** into the page being edited, **Delete**, and older versions.
 
-**Choose several** selects many pictures at once to add labels, mark favourites, move them to a folder, download them with **Download as ZIP** or delete them all at once with **Delete**; **Choose all shown** chooses every picture shown.
+**Choose several** selects many pictures at once to add labels, mark favourites, move them to a folder, download them with **Download as ZIP** or delete them all at once with **Delete**; **Choose all shown** chooses every picture shown. **More** holds hiding, place, time and turning.
 
-In the folders, a picture is moved or copied by dragging it onto a folder: onto a folder listed below the open one, or onto a folder above it in the path at the top. Where you drop it, a menu offers **Move here** and **Copy here**; Escape keeps the picture where it is. Holding Ctrl or Alt while dropping copies without the menu, holding Shift moves without it. A chosen picture takes every chosen picture with it. A moved picture stays the same picture: all its versions, labels, speaker's notes, place and favourite marks go with it, and copies of it in pages still find their original. A picture that you may not change, that a text shows or that is protected, and a drawing that comments are on, stay where they are; the album says which and why. Without a mouse, choose the pictures and use **Move to folder…**, which moves them the same way.
+In the folders, a picture is moved or copied by dragging it onto a folder: onto a folder of the tree on the left, or onto a folder above it in the path at the top. Where you drop it, a menu offers **Move here** and **Copy here**; Escape keeps the picture where it is. Holding Ctrl or Alt while dropping copies without the menu, holding Shift moves without it. A chosen picture takes every chosen picture with it. A moved picture stays the same picture: all its versions, labels, speaker's notes, place and favourite marks go with it, and copies of it in pages still find their original. A picture that you may not change, that a text shows or that is protected, and a drawing that comments are on, stay where they are; the album says which and why. Without a mouse, choose the pictures and use **Move to folder…**, which moves them the same way.
 
 ### Renaming pictures and files
 

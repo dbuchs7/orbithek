@@ -113,6 +113,10 @@ type Deps struct {
 	// ADR-0168). Without it no feed address opens anything and none is
 	// made; saved views stay, and a feed can still be ended.
 	CalendarFeeds bool
+	// AlbumLinks turns links to album folders on (OT_ALBUM_LINKS=on,
+	// ADR-0295). Without it no link opens anything and none is made; a
+	// link made before can still be ended.
+	AlbumLinks bool
 	// Calendars reads people's calendars of other services (ADR-0174);
 	// Routes makes one without Google from the environment when it is
 	// nil. CalendarAllowPrivate says that OT_CALENDAR_ALLOW_PRIVATE lets
