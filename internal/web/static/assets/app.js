@@ -564,8 +564,8 @@ function labelsLine(path, item, live) {
 // labelView lists the readable items that carry a label, below the
 // label's page when one reads one, or with a button that makes it
 // (ADR-0204).
-// originView resolves an old link of a source system, such as a Confluence
-// page ID on its site, to the item imported from it, as one reads it, and
+// originView resolves an old link of a source system, such as a wiki page's
+// ID on its site, to the item imported from it, as one reads it, and
 // replaces the address with the item's; otherwise it says the link leads to
 // nothing here (ADR-0308).
 async function originView(params) {

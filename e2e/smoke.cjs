@@ -6241,15 +6241,16 @@ function webSource() {
 
     step("connectors: an old link of the switched-off site leads to its imported page, through signing in when followed signed out (ADR-0308)");
     const oldSite = `127.0.0.1:${atlassian.address().port}`;
-    await page.goto(base + `/go/confluence/${oldSite}/1`);
+    const wikiSystem = "confluence"; // the system the import names a wiki page's origin by (ADR-0023)
+    await page.goto(base + `/go/${wikiSystem}/${oldSite}/1`);
     await page.waitForSelector("h1.item-title:text-is('Handbook')");
     check(page.url().endsWith("#/item/" + handbook.key), "the old link reaches the page: " + page.url());
-    await page.goto(base + `/go/confluence/${oldSite}/999`);
+    await page.goto(base + `/go/${wikiSystem}/${oldSite}/999`);
     await page.waitForSelector("text=This link leads to nothing here");
     check(await page.isVisible("a:text-is('Search instead')"), "a link that leads nowhere offers the search");
     const oldLinkCtx = await browser.newContext();
     const oldLink = await oldLinkCtx.newPage();
-    await oldLink.goto(base + `/go/confluence/${oldSite}/1`);
+    await oldLink.goto(base + `/go/${wikiSystem}/${oldSite}/1`);
     await oldLink.waitForSelector("#login [name=username]");
     await oldLink.fill("#login [name=username]", "admin");
     await oldLink.fill("#login [name=password]", adminPassword);

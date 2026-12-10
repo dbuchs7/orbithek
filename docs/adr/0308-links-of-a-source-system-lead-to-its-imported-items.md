@@ -3,15 +3,15 @@
 - **Status:** Proposed
 - **Implementation:** Partial
 - **Date:** 2026-12-10
-- **Deciders:** Requested on 2026-12-10 by a contributor who replaces a Confluence Data Center site with this product and needs the links people hold to keep working. Drafted by an agent for the maintainer's decision.
-- **Open question:** whether title links (`/display/SPACE/Title`) should resolve too, which needs the source's space key and title in the origin; whether Confluence short links (`/x/…`) should be decoded here or by the web server; whether Jira keys (`/browse/KEY`) should resolve by the origin's external key; and whether attachments need a route of their own.
+- **Deciders:** Requested on 2026-12-10 by a contributor who replaces an Atlassian Data Center wiki site with this product and needs the links people hold to keep working. Drafted by an agent for the maintainer's decision.
+- **Open question:** whether title links (`/display/SPACE/Title`) should resolve too, which needs the source's space key and title in the origin; whether the wiki's short links (`/x/…`) should be decoded here or by the web server; whether issue keys (`/browse/KEY`) should resolve by the origin's external key; and whether attachments need a route of their own.
 - **Question checked:** 2026-12
 
 ## Context and problem statement
 
-ADR-0023 promises that "links keep working" after a move and that provenance "lets old URLs redirect to the new item". Every imported item carries its origin, made of system, instance and external ID. For a Confluence page that is `confluence`, the site's host name and the page ID. Nothing reads that origin from outside, though. The store's lookup `FindByOrigin` serves the import alone.
+ADR-0023 promises that "links keep working" after a move and that provenance "lets old URLs redirect to the new item". Every imported item carries its origin, made of system, instance and external ID. For a page of an Atlassian wiki that is `confluence`, the site's host name and the page ID. Nothing reads that origin from outside, though. The store's lookup `FindByOrigin` serves the import alone.
 
-Once a Confluence site is switched off, the links into it break. They sit in Jira issues, e-mails, documents and bookmarks. Most of them name the page by its ID: `/pages/viewpage.action?pageId=123456` and `/spaces/KEY/pages/123456/Title`.
+Once an Atlassian wiki site is switched off, the links into it break. They sit in issues of the tracker, e-mails, documents and bookmarks. Most of them name the page by its ID: `/pages/viewpage.action?pageId=123456` and `/spaces/KEY/pages/123456/Title`.
 
 How does an old link reach the item imported from it, without revealing to anyone an item they may not read?
 
@@ -28,7 +28,7 @@ How does an old link reach the item imported from it, without revealing to anyon
 1. A lookup by origin and a redirect route in this product; the old host's web server maps its URL forms onto the route.
 2. A static table of redirects, exported after every import wave and served by the old host's web server.
 3. Rewriting the links in the systems that hold them before the switch-off.
-4. Recognise Confluence URL forms in this product itself.
+4. Recognise the wiki's URL forms in this product itself.
 
 ## Decision outcome
 
@@ -40,7 +40,7 @@ Chosen option: **1, "a lookup by origin and a redirect route"**. It answers as o
   - A signed-in person who may read the item goes to `/#/item/{key}`.
   - Everyone else goes to `/#/origin?system=…&instance=…&id=…`. The UI keeps that address through signing in, single sign-on included, then resolves it and replaces it with the item's, or says the link leads to nothing here.
   - The answer is the same for a signed-out person whether or not the origin exists. It is never cached.
-- **Old host:** the web server that keeps answering on the old host name maps the old URL forms onto `/go/confluence/{host}/{pageId}`. The connectors guide gives a configuration for nginx.
+- **Old host:** the web server that keeps answering on the old host name maps the old URL forms onto `/go/{system}/{host}/{pageId}`, with the system the import names (ADR-0023). The connectors guide gives a configuration for nginx.
 
 ### Consequences
 
@@ -62,7 +62,7 @@ Chosen option: **1, "a lookup by origin and a redirect route"**. It answers as o
 
 Strongest form: the item model already holds the mapping, so the product resolves it live and the web server only rewrites paths.
 
-- Good: always current, D10 holds, no new state, the route serves other systems' origins too (Jira issue IDs, Git files).
+- Good: always current, D10 holds, no new state, the route serves other systems' origins too (issue IDs, Git files).
 - Bad: needs a web server on the old host name; title links are left out.
 
 ### Option 2: static redirect table
@@ -74,12 +74,12 @@ Strongest form: no change to the product at all; after each wave an administrato
 
 ### Option 3: rewrite links at their holders
 
-Strongest form: the links that matter most sit in a few systems, such as Jira, that have APIs. Rewriting them removes the old host from the path entirely and works for Cloud too.
+Strongest form: the links that matter most sit in a few systems, such as the issue tracker, that have APIs. Rewriting them removes the old host from the path entirely and works for Cloud too.
 
 - Good: no lasting dependency on the old host name; the only option for Cloud.
 - Bad: never reaches e-mails, documents, bookmarks or systems without an API. It complements option 1 rather than replacing it.
 
-### Option 4: Confluence URL forms in the product
+### Option 4: the wiki's URL forms in the product
 
 Strongest form: one place knows every form, `viewpage.action`, `/spaces/…/pages/…`, `/display/…` and `/x/…`, so nothing has to be configured on the old host.
 
