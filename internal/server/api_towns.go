@@ -39,7 +39,7 @@ func (h itemHandlers) albumTowns(w http.ResponseWriter, r *http.Request) {
 		unnamed := 0
 		for _, st := range albumStacks(x, f) {
 			p := st[0]
-			t := townOf(p.Attachment.Photo)
+			t := townOf(p.Attachment.Photo).In(f.lang)
 			if t.Key == "" {
 				unnamed++
 				continue
@@ -59,6 +59,6 @@ func (h itemHandlers) albumTowns(w http.ResponseWriter, r *http.Request) {
 		slices.SortStableFunc(towns, func(a, b townJSON) int {
 			return cmp.Or(cmp.Compare(b.Pictures, a.Pictures), cmp.Compare(a.Name, b.Name), cmp.Compare(a.Key, b.Key))
 		})
-		return map[string]any{"towns": towns, "unnamed": unnamed, "credit": gazetteer.Attribution}, nil
+		return map[string]any{"towns": towns, "unnamed": unnamed, "credit": gazetteer.Attribution, "date": gazetteer.Date()}, nil
 	})
 }

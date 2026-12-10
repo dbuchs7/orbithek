@@ -78,3 +78,57 @@ func TestPicturesAreGroupedByTheTownTheyWereTakenIn(t *testing.T) {
 	}
 	w.vera.expect("GET", "/api/album?town="+string(long), "", http.StatusBadRequest)
 }
+
+// TestTownsAreNamedInTheReadersLanguageAndGroupedByRegion: towns and
+// regions are named in the language asked, the search finds a town by a
+// name in any language, the album narrows to a region, the list tells
+// its date, and a collection gathers the pictures of the towns its rule
+// names, also without labels (ADR-0300).
+func TestTownsAreNamedInTheReadersLanguageAndGroupedByRegion(t *testing.T) {
+	w := newPhotoWorld(t)
+	w.put(t, "jetdeau.jpg", exifJPEG(t, "2024:05:01 13:22:10", 46.2044, 6.1432, 64))
+	w.put(t, "harder.jpg", exifJPEG(t, "2024:05:02 13:22:10", 46.6863, 7.8632, 66))
+	a := w.vera.expect("GET", "/api/album/towns?lang=de", "", http.StatusOK)
+	byKey := map[string]map[string]any{}
+	for _, x := range a["towns"].([]any) {
+		byKey[x.(map[string]any)["key"].(string)] = x.(map[string]any)
+	}
+	if g := byKey["CH/GE/Geneva"]; g == nil || g["name"] != "Genf" || g["region"] != "Kanton Genf" || g["regionKey"] != "CH/GE" {
+		t.Errorf("Geneva in German %v", g)
+	}
+	if a["date"] == "" {
+		t.Error("the list's date is missing")
+	}
+	if fr := field(w.vera.expect("GET", "/api/album/towns?lang=fr", "", http.StatusOK), "towns").([]any); len(fr) != 2 {
+		t.Errorf("towns in French %v", fr)
+	}
+	w.vera.expect("GET", "/api/album/towns?lang=xx", "", http.StatusBadRequest)
+	if got := names(w.vera, "?q=ginevra"); len(got) != 1 || got[0] != "jetdeau.jpg" {
+		t.Errorf("found by the Italian name: %v", got)
+	}
+	if got := names(w.vera, "?region=CH/BE"); len(got) != 1 || got[0] != "harder.jpg" {
+		t.Errorf("the region of Bern: %v", got)
+	}
+	page := field(w.vera.expect("GET", "/api/album?town=CH/GE/Geneva&lang=it", "", http.StatusOK), "pictures").([]any)
+	if len(page) != 1 || field(page[0].(map[string]any), "town", "name") != "Ginevra" {
+		t.Errorf("a picture's town in Italian: %v", page)
+	}
+	// A collection of towns, without labels.
+	c := w.bert.expect("POST", "/api/album/collections", `{"space":"PLAT","name":"Lake Geneva","towns":["CH/GE/Geneva"]}`, http.StatusCreated)
+	id := field(c, "item", "id").(string)
+	if got := names(w.vera, "?collection="+id); len(got) != 1 || got[0] != "jetdeau.jpg" {
+		t.Errorf("the collection of a town: %v", got)
+	}
+	r := w.bert.expect("PUT", "/api/album/collections/"+id, `{"labels":[],"towns":["CH/GE/Geneva","CH/BE/Interlaken"]}`, http.StatusOK)
+	if towns := field(r, "rule", "towns").([]any); len(towns) != 2 {
+		t.Errorf("the rule's towns %v", towns)
+	}
+	if got := names(w.vera, "?collection="+id); len(got) != 2 {
+		t.Errorf("two towns: %v", got)
+	}
+	w.bert.expect("PUT", "/api/album/collections/"+id, `{"labels":[],"towns":[]}`, http.StatusBadRequest)
+	w.bert.expect("PUT", "/api/album/collections/"+id, `{"labels":["lake"]}`, http.StatusOK)
+	if got := names(w.vera, "?collection="+id); len(got) != 0 {
+		t.Errorf("the towns cleared, labels alone: %v", got)
+	}
+}

@@ -34,11 +34,11 @@ func attachmentRoutes(h itemHandlers) []Route {
 		{Method: http.MethodPost, Pattern: "/api/items/{ref}/attachments/{id}/move", Summary: "Move a file with all its versions to another item (to), keeping its identity: its versions, labels, notes, place and favourites go with it, and copies find it there; who may edit both items may. A file the item's text shows, a protected file and a drawing that comments are on stay (ADR-0188)", Handler: http.HandlerFunc(h.moveFile), Response: map[string]attachmentJSON{}, Request: moveFileRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/poster", Summary: "Keep a picture taken from a video as its poster (JPEG, PNG or WebP, application/octet-stream), shown in the album in its place; who may add files to the item may (ADR-0189)", Handler: http.HandlerFunc(h.setPoster)},
 		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/notes", Summary: "Set a picture's speaker's notes (notes, plain text; empty clears them), kept on the file's first version so every version shows them (ADR-0176)", Handler: http.HandlerFunc(h.setPictureNotes), Response: itemAnswer{}, Request: setPictureNotesRequest{}},
-		{Method: http.MethodGet, Pattern: "/api/album", Summary: "The album: images, drawings and videos of every item one may read, newest first (order=taken: by when they were taken; order=slides: as the slides of a presentation, by the order of the folder or collection set by hand, saying with ordered whether a picture listed has a place in that order and with orderable whether one may change it, the rest by name), the versions of one file stacked under the newest (versions); space, folder (only its pictures), collection (the pictures of every room its rule gathers), q (name, label, key or title, or a day, month or year the picture was taken, e.g. 2026, 11.2026, 10.11.2026, 2026-11-10, November 2026, 10.11. for that day in every year), label, kind (image, drawing or video), offset and limit narrow it; person narrows to the pictures that show a person (ADR-0194); town to those taken in a town, by its key from /api/album/towns; hidden=off leaves out the pictures one hid, hidden=only shows them alone", Handler: http.HandlerFunc(h.album), Response: albumAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album", Summary: "The album: images, drawings and videos of every item one may read, newest first (order=taken: by when they were taken; order=slides: as the slides of a presentation, by the order of the folder or collection set by hand, saying with ordered whether a picture listed has a place in that order and with orderable whether one may change it, the rest by name), the versions of one file stacked under the newest (versions); space, folder (only its pictures), collection (the pictures of every room its rule gathers), q (name, label, key or title, or a day, month or year the picture was taken, e.g. 2026, 11.2026, 10.11.2026, 2026-11-10, November 2026, 10.11. for that day in every year), label, kind (image, drawing or video), offset and limit narrow it; person narrows to the pictures that show a person (ADR-0194); town to those taken in a town, by its key from /api/album/towns, region to those of a region (CH/BE); lang (de, en, fr or it) names towns in that language; hidden=off leaves out the pictures one hid, hidden=only shows them alone", Handler: http.HandlerFunc(h.album), Response: albumAnswer{}},
 		{Method: http.MethodGet, Pattern: "/api/album/folders", Summary: "The album's folders one may read, by name, each saying whether one may add pictures to it (editable) and whether one hid it (hidden), then its collections (collections, each with its rule): in space (every space when empty), right below parent (the top when empty)", Handler: http.HandlerFunc(h.albumFolders), Response: albumFoldersAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/album/folders", Summary: "Make a folder of the album: name, and space or parent (a folder); who may create there may", Handler: http.HandlerFunc(h.createAlbumFolder), Response: map[string]itemJSON{}, Request: createAlbumFolderRequest{}},
-		{Method: http.MethodPost, Pattern: "/api/album/collections", Summary: "Make a collection of the album, which gathers the labelled pictures of every room: name, space or parent (a folder), labels, match (any or all) and items (the labels of a picture's item count too); who may create there may", Handler: http.HandlerFunc(h.createAlbumCollection), Response: map[string]itemJSON{}, Request: createAlbumCollectionRequest{}},
-		{Method: http.MethodPut, Pattern: "/api/album/collections/{ref}", Summary: "Change a collection's rule: labels, match (any or all) and items; who may edit the collection may", Handler: http.HandlerFunc(h.setAlbumCollection), Response: map[string]collectionRuleJSON{}, Request: collectionRuleJSON{}},
+		{Method: http.MethodPost, Pattern: "/api/album/collections", Summary: "Make a collection of the album, which gathers the labelled pictures of every room: name, space or parent (a folder), labels, match (any or all), items (the labels of a picture's item count too) and towns (keys of towns from /api/album/towns, one of which a picture must have been taken in; labels may then be left out); who may create there may", Handler: http.HandlerFunc(h.createAlbumCollection), Response: map[string]itemJSON{}, Request: createAlbumCollectionRequest{}},
+		{Method: http.MethodPut, Pattern: "/api/album/collections/{ref}", Summary: "Change a collection's rule: labels, match (any or all), items and towns; who may edit the collection may", Handler: http.HandlerFunc(h.setAlbumCollection), Response: map[string]collectionRuleJSON{}, Request: collectionRuleJSON{}},
 		{Method: http.MethodPut, Pattern: "/api/album/collections/{ref}/folder", Summary: "Keep the folder a collection's new pictures go into, for everyone who adds to it (folder: a folder's ID, empty to forget it); who may edit the collection may", Handler: http.HandlerFunc(h.setAlbumCollectionFolder), Response: map[string]item.ID{}, Request: setAlbumCollectionFolderRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/album/order/{ref}", Summary: "Move pictures within the order of the slides of a folder or collection ({ref}), set by hand: pictures (the first versions of their stacks, first, in the order they are to have) go right before before, or to the end without it; the album lists the pictures so with order=slides, those the order does not name after the others by name; who may edit the folder or collection may (ADR-0195)", Handler: http.HandlerFunc(h.placePictures), Response: map[string]bool{}, Request: placePicturesRequest{}},
 		{Method: http.MethodDelete, Pattern: "/api/album/order/{ref}", Summary: "Forget the order of the slides set by hand of a folder or collection ({ref}): its slides are ordered by name again; who may edit it may (ADR-0195)", Handler: http.HandlerFunc(h.clearPictureOrder), Response: map[string]bool{}},
@@ -127,7 +127,7 @@ func (h itemHandlers) albumPage(x *item.Session, f *albumFilter, q url.Values, o
 		// Hidden with a folder it lies in, it is shown again with the
 		// folder (ADR-0297).
 		top.HiddenFolder = x.InFolders(st[0].Item.ID, f.hiddenFolders)
-		if t := townOf(st[0].Attachment.Photo); t.Key != "" {
+		if t := townOf(st[0].Attachment.Photo).In(f.lang); t.Key != "" {
 			top.Town = &t
 		}
 		if r := st[0].Retention; r != nil {
@@ -487,6 +487,9 @@ type collectionRuleJSON struct {
 	Match string `json:"match"`
 	// Items: the labels of a picture's item count as its own.
 	Items bool `json:"items"`
+	// Towns are the keys of towns a picture must have been taken in, one
+	// of them (ADR-0300).
+	Towns []string `json:"towns,omitempty"`
 }
 
 func toRuleJSON(r item.CollectionRule) collectionRuleJSON {
@@ -494,7 +497,7 @@ func toRuleJSON(r item.CollectionRule) collectionRuleJSON {
 	if r.All {
 		match = "all"
 	}
-	return collectionRuleJSON{Labels: append([]string{}, r.Labels...), Match: match, Items: r.Items}
+	return collectionRuleJSON{Labels: append([]string{}, r.Labels...), Match: match, Items: r.Items, Towns: r.Towns}
 }
 
 // rule reads a rule given to the API; match is any when left out.
@@ -502,7 +505,7 @@ func (j collectionRuleJSON) rule() (item.CollectionRule, error) {
 	if j.Match != "" && j.Match != "any" && j.Match != "all" {
 		return item.CollectionRule{}, fmt.Errorf("%w: match is any or all", item.ErrValidation)
 	}
-	return item.CollectionRule{Labels: j.Labels, All: j.Match == "all", Items: j.Items}, nil
+	return item.CollectionRule{Labels: j.Labels, All: j.Match == "all", Items: j.Items, Towns: j.Towns}, nil
 }
 
 func (h itemHandlers) createAlbumCollection(w http.ResponseWriter, r *http.Request) {
