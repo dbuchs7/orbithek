@@ -88,6 +88,7 @@ Chosen option: **1**, because it keeps messages items with everything items have
 
 - `GET` and `POST /api/conversations`, `GET /api/conversations/{id}`, `GET` and `POST /api/conversations/{id}/messages`.
 - `PUT` and `DELETE /api/conversations/{id}/messages/{message}`, `PUT` and `DELETE .../reactions/{reaction}`, `GET /api/conversations/reactions`, `GET /api/conversations/live`.
+  `{reaction}` is a reaction's ASCII name (`thumbsup`, `heart`, `laughing`, `surprised`, `sad`, `party`, `check`, `eyes`), which `GET /api/conversations/reactions` lists as `names` beside the emoji, so an emoji is never altered on its way through a URL; the emoji itself is still taken, without regard to variation selectors, percent-encoded once more, or with its UTF-8 bytes read as Latin-1.
 - `GET /api/conversations/people?q=` finds accounts by part of their username for everyone signed in, since writing to someone needs no role in a room; it names usernames only, as `/api/users/names` does, and leaves out suspended accounts.
 - `POST /api/conversations/search`, `POST /api/conversations/{id}/inspection`, `PUT` and `DELETE /api/conversations/{id}/hold` (inspection).
 - `GET` and `PUT /api/conversations/retention`, `GET /api/conversations/retention/preview`, `POST /api/conversations/retention/run`.

@@ -48,6 +48,16 @@ export function mine(message, reaction, me) {
   return (message.reactions || []).some((r) => r.reaction === reaction && r.people.includes(me));
 }
 
+// reactionName gives the ASCII name the server lists for a reaction, in
+// the order of reactions, for the URL; an emoji arriving in another form
+// matches without its variation selectors, and one without a name is
+// sent as it is.
+export function reactionName(reactions, names, reaction) {
+  const bare = (s) => s.replace(/[\uFE0E\uFE0F]/g, "");
+  const i = reactions.findIndex((r) => bare(r) === bare(reaction));
+  return (i >= 0 && names[i]) || reaction;
+}
+
 // continues tells whether a message follows the one before it closely
 // enough, by the same author within five minutes, to be shown without its
 // author and time again.

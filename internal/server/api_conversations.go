@@ -30,7 +30,7 @@ func conversationRoutes(h itemHandlers) []Route {
 		{Method: http.MethodPost, Pattern: "/api/conversations/{id}/messages", Summary: "Write a message into one of one's conversations", Handler: http.HandlerFunc(h.say), Request: sayRequest{}, Response: messageAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}", Summary: "Change the text of one's own message", Handler: http.HandlerFunc(h.editMessage), Request: sayRequest{}, Response: messageAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}", Summary: "Delete one's own message: it stays in its place without text", Handler: http.HandlerFunc(h.deleteMessage)},
-		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Give one's reaction to a message, one of the reactions /api/conversations/reactions lists", Handler: http.HandlerFunc(h.react(true)), Response: messageAnswer{}},
+		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Give one's reaction to a message, by one of the names (or emoji) /api/conversations/reactions lists", Handler: http.HandlerFunc(h.react(true)), Response: messageAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/messages/{message}/reactions/{reaction}", Summary: "Take back one's reaction to a message", Handler: http.HandlerFunc(h.react(false)), Response: messageAnswer{}},
 		{Method: http.MethodPut, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations read up to its newest message (ADR-0303)", Handler: http.HandlerFunc(h.markConversation(false)), Response: conversationReadAnswer{}},
 		{Method: http.MethodDelete, Pattern: "/api/conversations/{id}/read", Summary: "Mark one of one's conversations unread from the newest message someone else wrote (ADR-0303)", Handler: http.HandlerFunc(h.markConversation(true)), Response: conversationReadAnswer{}},
@@ -95,6 +95,9 @@ type (
 	}
 	reactionsAnswer struct {
 		Reactions []string `json:"reactions"`
+		// Names are the reactions' ASCII names, in the same order; a
+		// client puts a name rather than the emoji into the URL.
+		Names []string `json:"names"`
 	}
 	conversationDayJSON struct {
 		Day      string        `json:"day"`
@@ -369,7 +372,7 @@ func (h itemHandlers) react(on bool) http.HandlerFunc {
 }
 
 func (h itemHandlers) listReactions(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, reactionsAnswer{Reactions: item.Reactions})
+	writeJSON(w, http.StatusOK, reactionsAnswer{Reactions: item.Reactions, Names: item.ReactionNames})
 }
 
 // conversationStream tells the caller, while it is open, which of their
