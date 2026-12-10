@@ -1,9 +1,9 @@
 # ADR-0305: Messages found by the search lead into their conversation
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-10
-- **Deciders:** Project initiators (the requester asked that the search on the start page also find the content of conversations, 2026-12-10)
+- **Deciders:** Project initiators (the requester asked that the search on the start page also find the content of conversations, 2026-12-10); it landed with dbuchs7/orbithek#522. Accepted on 2026-12-10 at their request, as recorded. The open questions below were not settled with the acceptance; the requester decides them later.
 - **Open question:** Should a search by a username keep finding every conversation day that person wrote on, or should conversations answer only to the words of their messages? Should the search results show a reference in a message (ADR-0304) by what it names instead of its text?
 - **Question checked:** 2026-12
 
