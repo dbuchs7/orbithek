@@ -188,7 +188,7 @@ func (s *Store) FindByOrigin(system, instance, externalID string) (Item, bool) {
 // to the item as the principal reads it. An origin nobody imported and an
 // item the principal may not read are answered alike, in the same words and
 // without the item's ID (D10), so an old link reveals nothing
-// (ADR-0308).
+// (ADR-draft-links-of-a-source-system-lead-to-its-imported-items).
 func (x *Session) ByOrigin(system, instance, externalID string) (Item, error) {
 	ref := system + " " + instance + " " + externalID
 	id, ok := x.s.bySource[Origin{System: system, Instance: instance, ExternalID: externalID}.key()]

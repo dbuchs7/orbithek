@@ -12,14 +12,14 @@ import (
 // originRoutes lead from the place of an imported item in its source
 // system — a wiki page's ID on its site, as the import keeps it (ADR-0023) — to the item, so links into a
 // system that was switched off keep working: a web server on the old host
-// name sends them here (ADR-0308).
+// name sends them here (ADR-draft-links-of-a-source-system-lead-to-its-imported-items).
 // Both answer as the caller reads (D10): an origin nobody imported and an
 // item the caller may not read are answered alike.
 func originRoutes(d Deps) []Route {
 	h := originHandlers{d: d}
 	return []Route{
-		{Method: http.MethodGet, Pattern: "/api/origins/{system}/{instance}/{id}", Summary: "The imported item of a place in a source system, as one reads it: system (as the import names it, ADR-0023), instance (the source's host name, such as wiki.example.com) and the object's ID there (a page ID of a wiki site); 404 alike for an origin nobody imported and an item one may not read (ADR-0308)", Handler: http.HandlerFunc(h.get), Response: originAnswer{}},
-		{Method: http.MethodGet, Pattern: "/go/{system}/{instance}/{id}", Summary: "Where an old link of a source system leads: to the imported item when one is signed in and may read it, else to the page that signs one in and resolves it, or says it is not found (ADR-0308)", Access: Public, Handler: http.HandlerFunc(h.redirect)},
+		{Method: http.MethodGet, Pattern: "/api/origins/{system}/{instance}/{id}", Summary: "The imported item of a place in a source system, as one reads it: system (as the import names it, ADR-0023), instance (the source's host name, such as wiki.example.com) and the object's ID there (a page ID of a wiki site); 404 alike for an origin nobody imported and an item one may not read (ADR-draft-links-of-a-source-system-lead-to-its-imported-items)", Handler: http.HandlerFunc(h.get), Response: originAnswer{}},
+		{Method: http.MethodGet, Pattern: "/go/{system}/{instance}/{id}", Summary: "Where an old link of a source system leads: to the imported item when one is signed in and may read it, else to the page that signs one in and resolves it, or says it is not found (ADR-draft-links-of-a-source-system-lead-to-its-imported-items)", Access: Public, Handler: http.HandlerFunc(h.redirect)},
 	}
 }
 

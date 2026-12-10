@@ -1,4 +1,4 @@
-# ADR-0308: Links of a source system lead to its imported items
+# ADR-DRAFT: Links of a source system lead to its imported items
 
 - **Status:** Proposed
 - **Implementation:** Partial
