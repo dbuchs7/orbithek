@@ -90,7 +90,7 @@ func (s *Store) holds(actor string, batch []Event) []Event {
 	var order []ID
 	readAfter := map[ID][]string{}
 	for _, e := range batch {
-		if e.Item == "" || e.Kind == HoldSet || e.Kind == HoldReleased {
+		if e.Item == "" || e.Kind == HoldSet || e.Kind == HoldReleased || s.inConversationRoom(e.Item) {
 			continue
 		}
 		if e.Kind == RestrictionSet && e.Restriction != nil {

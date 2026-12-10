@@ -93,6 +93,10 @@ type Store struct {
 	// their IDs in the order they were made (ADR-0286).
 	spaceRequests     map[ID]*SpaceRequest
 	spaceRequestOrder []ID
+
+	// conversationHolds are the conversations kept from the retention
+	// rules, with the reason (ADR-draft-direct-messages).
+	conversationHolds map[ID]string
 }
 
 // Journal makes batches of events durable. Append returns only after the
@@ -108,6 +112,9 @@ type space struct {
 	// state is empty for a live space, else spaceTrashed or spacePurged
 	// (ADR-0069).
 	state string
+	// purpose is SpaceForConversations for the room of direct messages,
+	// empty for an ordinary room (ADR-draft-direct-messages).
+	purpose string
 }
 
 // Option configures a Store.
@@ -956,7 +963,7 @@ func (s *Store) apply(e Event) {
 		}
 		s.removed[e.TypeName] = true
 	case SpaceCreated:
-		s.spaces[e.Space] = &space{name: e.SpaceName}
+		s.spaces[e.Space] = &space{name: e.SpaceName, purpose: e.Purpose}
 	case ItemCreated:
 		it := &Item{
 			ID: e.Item, Type: e.TypeName, TypeVersion: e.TypeVersion, Space: e.Space,
@@ -1087,6 +1094,8 @@ func (s *Store) apply(e Event) {
 		s.applySpace(e, touch)
 	case SpaceRequested, SpaceRequestApproved, SpaceRequestRejected, SpaceRequestWithdrawn:
 		s.applySpaceRequest(e)
+	case ConversationInspected, ConversationHeld, ConversationReleased:
+		s.applyConversation(e)
 	case SecretSet, SecretRemoved, SecretRequested, SecretGranted, SecretDeclined, SecretErased:
 		s.applySecret(e)
 		touch(e.Item)

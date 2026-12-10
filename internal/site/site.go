@@ -142,6 +142,9 @@ type event struct {
 	// SpaceTrash is set by SpaceTrashSet
 	// (ADR-0276).
 	SpaceTrash *SpaceTrash `json:"spaceTrash,omitempty"`
+	// ConversationRetention is set by ConversationRetentionSet
+	// (ADR-draft-direct-messages).
+	ConversationRetention *ConversationRetention `json:"conversationRetention,omitempty"`
 	// DiskSpace is set by DiskSpaceSet (ADR-0150).
 	DiskSpace *diskspace.Thresholds `json:"diskSpace,omitempty"`
 	Type      string                `json:"type,omitempty"`
@@ -189,6 +192,8 @@ const (
 	trashRetentionSet = "TrashRetentionSet"
 	spaceTrashSet     = "SpaceTrashSet"
 
+	conversationRetentionSet = "ConversationRetentionSet"
+
 	diskSpaceSet = "DiskSpaceSet"
 
 	engineSet     = "EngineSet"
@@ -235,6 +240,9 @@ type Settings struct {
 	trashRetention TrashRetention
 	// spaceTrash holds the rooms whose trash does not follow the site.
 	spaceTrash map[string]SpaceTrash
+	// conversationRetention is how long direct messages are kept
+	// (ADR-draft-direct-messages).
+	conversationRetention ConversationRetention
 	// diskSpace are the thresholds of free space, nil for the defaults
 	// (ADR-0150).
 	diskSpace *diskspace.Thresholds
@@ -328,6 +336,11 @@ func (s *Settings) apply(e event) error {
 			return errors.New("a trash retention event without a period")
 		}
 		s.trashRetention = *e.TrashRetention
+	case conversationRetentionSet:
+		if e.ConversationRetention == nil {
+			return errors.New("a conversation retention event without a rule")
+		}
+		s.conversationRetention = *e.ConversationRetention
 	case spaceTrashSet:
 		if e.SpaceTrash == nil || e.SpaceTrash.Space == "" {
 			return errors.New("a room's trash event without a room")
