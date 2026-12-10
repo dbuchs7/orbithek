@@ -95,3 +95,55 @@ func TestHiddenPicturesOfAnUnknownUserAreRefusedOnLoad(t *testing.T) {
 		}
 	}
 }
+
+// TestHiddenFoldersAreKeptPerUserAndSurviveReload: a folder is hidden and
+// shown again with one record each, only for its user, within the budget
+// FoldersHidden, and a reload gives the marks back
+// (ADR-draft-folders-hidden-from-ones-own-timeline).
+func TestHiddenFoldersAreKeptPerUserAndSurviveReload(t *testing.T) {
+	b := budget.Default()
+	b.FoldersHidden = 2
+	budget.Set(b)
+	t.Cleanup(func() { budget.Set(budget.Default()) })
+	a, j, _ := newAccounts(t)
+	anna, err := a.CreateUser("anna", "anna's password")
+	noErr(t, err)
+	paul, err := a.CreateUser("paul", "paul's password")
+	noErr(t, err)
+	noErr(t, a.SetFolderHidden(anna.ID, "f1", true))
+	noErr(t, a.SetFolderHidden(anna.ID, "f2", true))
+	n := len(j.records)
+	noErr(t, a.SetFolderHidden(anna.ID, "f1", true))
+	noErr(t, a.SetFolderHidden(paul.ID, "f1", false))
+	if len(j.records) != n {
+		t.Error("an unchanged mark was recorded again")
+	}
+	if err := a.SetFolderHidden(anna.ID, "f3", true); !errors.Is(err, ErrInvalid) {
+		t.Errorf("past the bound: %v", err)
+	}
+	for _, bad := range []string{"", "a/b"} {
+		if err := a.SetFolderHidden(anna.ID, bad, true); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+	if err := a.SetFolderHidden("nobody", "f1", true); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown user: %v", err)
+	}
+	if got := a.FoldersHidden(paul.ID); len(got) != 0 {
+		t.Errorf("paul has anna's folders: %v", got)
+	}
+	c, err := New(j.records, j.append, WithIterations(1000))
+	noErr(t, err)
+	if got := c.FoldersHidden(anna.ID); len(got) != 2 || !got["f1"] || !got["f2"] {
+		t.Fatalf("after reload: %v", got)
+	}
+	noErr(t, c.SetFolderHidden(anna.ID, "f1", false))
+	d, err := New(j.records, j.append, WithIterations(1000))
+	noErr(t, err)
+	if got := d.FoldersHidden(anna.ID); len(got) != 1 || !got["f2"] {
+		t.Fatalf("one shown again: %v", got)
+	}
+	if _, err := New([][]byte{[]byte(`{"v":1,"kind":"FolderHiddenSet","user":"ghost","folder":"f1","on":true}`)}, func([]byte) error { return nil }, WithIterations(1000)); err == nil {
+		t.Error("a hidden folder of an unknown user was loaded")
+	}
+}

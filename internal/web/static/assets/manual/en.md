@@ -445,6 +445,7 @@ The **Album** shows the pictures and drawings of every page and task you may rea
 - **Hidden**: the pictures you hid (see below).
 
 A picture you hid stays out of your **Timeline**, **On this day**, the **Map**, **Places** and **People**, but stays in its folder, in collections and among your favourites, and nobody else's album changes. Hide a picture with **Hide** in the viewer, or several at once under **Choose several**; **Show again** brings it back. A hidden picture shows the chip *Hidden* on its card.
+A whole folder is hidden the same way: in the folder, **Hide folder** keeps it, every folder below it and all their pictures out of these views; the folder and its pictures show the chip *Hidden*, a picture hidden with its folder says *Hidden with its folder*, and **Show folder again**, in the folder or in the list **Hidden folders** at the top of the view **Hidden**, brings them back. **Hide** also stands on every picture's card.
 
 **Places** names the town each picture was taken in from its place, groups the towns by country and shows how many pictures each holds; click a town to see its pictures, and **All places** to go back. The names come from a list of the world's towns that Orbithek carries itself (GeoNames), so no place is sent anywhere to be named; a picture far from every town is counted but not named. A place its uploader keeps to themselves names no town for anyone else. The search also finds pictures by the name of their town or region, and the viewer names the town beside the place.
 

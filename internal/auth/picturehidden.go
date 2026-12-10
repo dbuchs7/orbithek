@@ -71,3 +71,58 @@ func (a *Accounts) applyPictureHidden(e event) error {
 	u.hidden[*e.Picture] = true
 	return nil
 }
+
+// FoldersHidden returns the album folders a user hid, by ID, with what
+// lies below them (ADR-draft-folders-hidden-from-ones-own-timeline).
+// Whether the user may still read each is the caller's concern.
+func (a *Accounts) FoldersHidden(id UserID) map[string]bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := map[string]bool{}
+	if u, ok := a.users[id]; ok {
+		for f := range u.hiddenFolders {
+			out[f] = true
+		}
+	}
+	return out
+}
+
+// SetFolderHidden hides an album folder, with what lies below it, from a
+// user's timeline, memories, map, places and people, or shows it there
+// again; one record per change, nothing when nothing changes. It is the
+// user's own: nobody else's album changes.
+func (a *Accounts) SetFolderHidden(id UserID, folder string, on bool) error {
+	if !pictureItemRE.MatchString(folder) {
+		return fmt.Errorf("%w: no such folder", ErrInvalid)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	u, ok := a.users[id]
+	if !ok {
+		return ErrNotFound
+	}
+	if u.hiddenFolders[folder] == on {
+		return nil
+	}
+	if limit := budget.Get().FoldersHidden; on && len(u.hiddenFolders) >= limit {
+		return fmt.Errorf("%w: at most %d hidden folders", ErrInvalid, limit)
+	}
+	return a.record(event{Kind: folderHiddenSet, User: id, Folder: folder, On: on})
+}
+
+// applyFolderHidden hides or shows one folder.
+func (a *Accounts) applyFolderHidden(e event) error {
+	u, ok := a.users[e.User]
+	if !ok || e.Folder == "" {
+		return fmt.Errorf("hidden folder of unknown user %s", e.User)
+	}
+	if !e.On {
+		delete(u.hiddenFolders, e.Folder)
+		return nil
+	}
+	if u.hiddenFolders == nil {
+		u.hiddenFolders = map[string]bool{}
+	}
+	u.hiddenFolders[e.Folder] = true
+	return nil
+}

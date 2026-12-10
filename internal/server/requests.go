@@ -453,6 +453,12 @@ type setPictureHiddenRequest struct {
 	Hidden bool    `json:"hidden"`
 }
 
+// setFolderHiddenRequest is what PUT /api/album/folders/hidden takes.
+type setFolderHiddenRequest struct {
+	Folder item.ID `json:"folder"`
+	Hidden bool    `json:"hidden"`
+}
+
 // setPictureLabelsRequest is what PUT /api/items/{ref}/attachments/{id}/labels takes.
 type setPictureLabelsRequest struct {
 	Labels []string `json:"labels"`

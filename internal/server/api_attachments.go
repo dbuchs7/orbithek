@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dbuchs7/orbithek/internal/auth"
 	"github.com/dbuchs7/orbithek/internal/budget"
 	"github.com/dbuchs7/orbithek/internal/gazetteer"
 	"github.com/dbuchs7/orbithek/internal/item"
@@ -34,7 +35,7 @@ func attachmentRoutes(h itemHandlers) []Route {
 		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/poster", Summary: "Keep a picture taken from a video as its poster (JPEG, PNG or WebP, application/octet-stream), shown in the album in its place; who may add files to the item may (ADR-0189)", Handler: http.HandlerFunc(h.setPoster)},
 		{Method: http.MethodPut, Pattern: "/api/items/{ref}/attachments/{id}/notes", Summary: "Set a picture's speaker's notes (notes, plain text; empty clears them), kept on the file's first version so every version shows them (ADR-0176)", Handler: http.HandlerFunc(h.setPictureNotes), Response: itemAnswer{}, Request: setPictureNotesRequest{}},
 		{Method: http.MethodGet, Pattern: "/api/album", Summary: "The album: images, drawings and videos of every item one may read, newest first (order=taken: by when they were taken; order=slides: as the slides of a presentation, by the order of the folder or collection set by hand, saying with ordered whether a picture listed has a place in that order and with orderable whether one may change it, the rest by name), the versions of one file stacked under the newest (versions); space, folder (only its pictures), collection (the pictures of every room its rule gathers), q (name, label, key or title, or a day, month or year the picture was taken, e.g. 2026, 11.2026, 10.11.2026, 2026-11-10, November 2026, 10.11. for that day in every year), label, kind (image, drawing or video), offset and limit narrow it; person narrows to the pictures that show a person (ADR-0194); town to those taken in a town, by its key from /api/album/towns; hidden=off leaves out the pictures one hid, hidden=only shows them alone", Handler: http.HandlerFunc(h.album), Response: albumAnswer{}},
-		{Method: http.MethodGet, Pattern: "/api/album/folders", Summary: "The album's folders one may read, by name, each saying whether one may add pictures to it (editable), then its collections (collections, each with its rule): in space (every space when empty), right below parent (the top when empty)", Handler: http.HandlerFunc(h.albumFolders), Response: albumFoldersAnswer{}},
+		{Method: http.MethodGet, Pattern: "/api/album/folders", Summary: "The album's folders one may read, by name, each saying whether one may add pictures to it (editable) and whether one hid it (hidden), then its collections (collections, each with its rule): in space (every space when empty), right below parent (the top when empty)", Handler: http.HandlerFunc(h.albumFolders), Response: albumFoldersAnswer{}},
 		{Method: http.MethodPost, Pattern: "/api/album/folders", Summary: "Make a folder of the album: name, and space or parent (a folder); who may create there may", Handler: http.HandlerFunc(h.createAlbumFolder), Response: map[string]itemJSON{}, Request: createAlbumFolderRequest{}},
 		{Method: http.MethodPost, Pattern: "/api/album/collections", Summary: "Make a collection of the album, which gathers the labelled pictures of every room: name, space or parent (a folder), labels, match (any or all) and items (the labels of a picture's item count too); who may create there may", Handler: http.HandlerFunc(h.createAlbumCollection), Response: map[string]itemJSON{}, Request: createAlbumCollectionRequest{}},
 		{Method: http.MethodPut, Pattern: "/api/album/collections/{ref}", Summary: "Change a collection's rule: labels, match (any or all) and items; who may edit the collection may", Handler: http.HandlerFunc(h.setAlbumCollection), Response: map[string]collectionRuleJSON{}, Request: collectionRuleJSON{}},
@@ -123,6 +124,9 @@ func (h itemHandlers) albumPage(x *item.Session, f *albumFilter, q url.Values, o
 		top.Taken = &taken
 		top.Favourite = f.favourites[st[0].First]
 		top.Hidden = f.hidden[st[0].First]
+		// Hidden with a folder it lies in, it is shown again with the
+		// folder (ADR-draft-folders-hidden-from-ones-own-timeline).
+		top.HiddenFolder = x.InFolders(st[0].Item.ID, f.hiddenFolders)
 		if t := townOf(st[0].Attachment.Photo); t.Key != "" {
 			top.Town = &t
 		}
@@ -185,8 +189,11 @@ type albumPicture struct {
 	Favourite bool    `json:"favourite"`
 	// Hidden: the caller hid it from the timeline, memories, map and
 	// people (ADR-0292).
-	Hidden bool       `json:"hidden,omitempty"`
-	Taken  *takenJSON `json:"taken,omitempty"`
+	Hidden bool `json:"hidden,omitempty"`
+	// HiddenFolder: the caller hid a folder it lies in
+	// (ADR-draft-folders-hidden-from-ones-own-timeline).
+	HiddenFolder bool       `json:"hiddenFolder,omitempty"`
+	Taken        *takenJSON `json:"taken,omitempty"`
 	// Town is the town it was taken in, as the gazetteer names its place
 	// (ADR-0293); absent without a place or a town near it.
 	Town *gazetteer.Town `json:"town,omitempty"`
@@ -456,10 +463,13 @@ func (h itemHandlers) albumFolders(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	h.read(w, r, func(x *item.Session) (any, error) {
 		space, parent := q.Get("space"), item.ID(q.Get("parent"))
+		hidden := h.d.DB.Accounts.FoldersHidden(auth.UserID(who(r)))
 		out := []map[string]any{}
 		for _, f := range x.Folders(space, parent) {
-			// editable says whether one may upload into it (ADR-0187).
-			out = append(out, map[string]any{"id": f.ID, "key": f.Key, "name": f.Title, "space": f.Space, "parent": f.Parent, "editable": x.CanEdit(f.ID)})
+			// editable says whether one may upload into it (ADR-0187);
+			// hidden whether the caller hid it
+			// (ADR-draft-folders-hidden-from-ones-own-timeline).
+			out = append(out, map[string]any{"id": f.ID, "key": f.Key, "name": f.Title, "space": f.Space, "parent": f.Parent, "editable": x.CanEdit(f.ID), "hidden": hidden[string(f.ID)]})
 		}
 		collections := []map[string]any{}
 		for _, c := range x.Collections(space, parent) {

@@ -1154,6 +1154,9 @@ dialog.photo-viewer #photo-viewer-close { margin-left: auto; }
 .album-person-label { font-weight: 600; text-align: center; overflow-wrap: anywhere; }
 .album-town-cover { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: var(--border); flex: none; }
 .album-towns-credit { font-size: .8rem; margin-top: 1rem; }
+.album-hidden-folder-list { list-style: none; margin: .5rem 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.album-hidden-folder-list li { display: flex; align-items: center; gap: .6rem; }
+.album-folder .album-hidden-chip { margin-left: .4rem; }
 .photo-edit-dialog { width: min(1200px, 96vw); max-height: 96vh; padding: 0; }
 .photo-edit-body { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem; }
 .photo-edit-stage { flex: 1 1 520px; display: flex; align-items: center; justify-content: center; background: #111; border-radius: 8px; min-height: 240px; }

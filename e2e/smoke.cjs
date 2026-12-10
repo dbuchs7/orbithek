@@ -2765,6 +2765,35 @@ function webSource() {
     await page.click("#album .album-trail button:has-text('All pictures')");
     await page.waitForSelector("#album .album-folder:has-text('Edits')");
 
+    step("album hidden folder: a reader hides a folder with what lies below it, finds it under Hidden and shows it again; a card hides its picture (ADR-draft-folders-hidden-from-ones-own-timeline)");
+    const sunsetCard = (where) => `${where} li.album-card:has(.album-name:text-is('sunset'))`;
+    await page.click("#album .album-folder:has-text('Edits')");
+    await page.waitForSelector("#album-folder-hide[aria-pressed=false]");
+    await page.click("#album-folder-hide");
+    await page.waitForSelector("#album-folder-hide[aria-pressed=true]");
+    await page.waitForSelector(sunsetCard("#album .album-grid") + " .album-hidden-chip");
+    check(await page.isDisabled(sunsetCard("#album .album-grid") + " .album-hide"), "a picture hidden with its folder is shown again with the folder");
+    await page.click("#album-view-timeline");
+    await page.waitForSelector("#album .album-timeline .album-card");
+    check(await page.locator(sunsetCard("#album .album-timeline")).count() === 0, "a hidden folder's picture leaves the timeline");
+    await page.click("#album-view-hidden");
+    await page.waitForSelector("#album-hidden-folders li .album-folder-unhide");
+    await page.waitForSelector(sunsetCard("#album .album-timeline"));
+    await page.click("#album-hidden-folders li .album-folder-unhide");
+    await page.waitForSelector("#album-hidden-folders li", { state: "detached" });
+    await page.click("#album-view-timeline");
+    await page.waitForSelector(sunsetCard("#album .album-timeline"));
+    await page.click(sunsetCard("#album .album-timeline") + " .album-hide");
+    await page.waitForSelector(sunsetCard("#album .album-timeline"), { state: "detached" });
+    await page.click("#album-view-hidden");
+    await page.waitForSelector(sunsetCard("#album .album-timeline") + " .album-hide[aria-pressed=true]");
+    await page.click(sunsetCard("#album .album-timeline") + " .album-hide");
+    await page.waitForSelector(sunsetCard("#album .album-timeline"), { state: "detached" });
+    await page.click("#album-view-folders");
+    await page.waitForSelector("#album-add-existing");
+    await page.click("#album .album-trail button:has-text('All pictures')");
+    await page.waitForSelector("#album .album-folder:has-text('Edits')");
+
     step("album presentation: a folder's pictures are slides by name, with speaker's notes, a presentation window, laser pointer, zoom and stepping (ADR-0176)");
     // A picture of 160 by 90 pixels, so the slides have a size to fit.
     const slidePng = await page.evaluate(async () => {

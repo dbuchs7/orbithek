@@ -165,6 +165,9 @@ type user struct {
 	// hidden are the pictures the user hid from the album's timeline,
 	// memories, map and people (ADR-0292).
 	hidden map[PictureRef]bool
+	// hiddenFolders are the album folders the user hid, with what lies
+	// below them (ADR-draft-folders-hidden-from-ones-own-timeline).
+	hiddenFolders map[string]bool
 	// dailyRoom is the key of the space the user's daily notes go to, or
 	// empty (ADR-0205).
 	dailyRoom string
@@ -268,6 +271,9 @@ type event struct {
 	// it is now hidden (ADR-0292).
 	Picture *PictureRef `json:"picture,omitempty"`
 	On      bool        `json:"on,omitempty"`
+	// Folder is the album folder of a FolderHiddenSet, On whether it is
+	// now hidden (ADR-draft-folders-hidden-from-ones-own-timeline).
+	Folder string `json:"folder,omitempty"`
 	// Room is the space of a DailyRoomSet, empty to clear it (ADR-0205).
 	Room string `json:"room,omitempty"`
 	// DisplayName is the name of a DisplayNameSet, empty to clear it
@@ -320,6 +326,10 @@ const (
 	// timeline, memories, map and people, or shows it there again
 	// (ADR-0292).
 	pictureHiddenSet = "PictureHiddenSet"
+	// folderHiddenSet hides an album folder, with what lies below it,
+	// from a user's timeline, memories, map, places and people, or shows
+	// it there again (ADR-draft-folders-hidden-from-ones-own-timeline).
+	folderHiddenSet = "FolderHiddenSet"
 	// dailyRoomSet records the space a user's daily notes go to
 	// (ADR-0205).
 	dailyRoomSet = "DailyRoomSet"
@@ -411,6 +421,8 @@ func (a *Accounts) apply(e event) error {
 		return a.applyPictureFavourite(e)
 	case pictureHiddenSet:
 		return a.applyPictureHidden(e)
+	case folderHiddenSet:
+		return a.applyFolderHidden(e)
 	case accountSuspended, accountReactivated, accountDeleted:
 		return a.applyLifecycle(e)
 	case digestSent:

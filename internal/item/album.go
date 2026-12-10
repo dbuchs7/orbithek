@@ -213,3 +213,25 @@ func (x *Session) RenameFile(id, attachment ID, name string) error {
 	}
 	return x.s.record(x.who, Event{Kind: AttachmentRenamed, Item: id, Attachment: &Attachment{ID: first, Name: full}})
 }
+
+// InFolders reports whether an item is one of folders or lies below one of
+// them in the containment tree (D5): a picture of a hidden folder's
+// subfolder is hidden with it
+// (ADR-draft-folders-hidden-from-ones-own-timeline). It answers only
+// about folders the caller names, so it tells nothing of the tree.
+func (x *Session) InFolders(id ID, folders map[ID]bool) bool {
+	if len(folders) == 0 {
+		return false
+	}
+	for depth := 0; id != "" && depth < 1000; depth++ {
+		if folders[id] {
+			return true
+		}
+		it := x.s.items[id]
+		if it == nil {
+			return false
+		}
+		id = it.Parent
+	}
+	return false
+}
