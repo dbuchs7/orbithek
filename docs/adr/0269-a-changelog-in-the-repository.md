@@ -69,6 +69,16 @@ Strongest form: no two pull requests ever touch the same file, so the changelog 
 - Good: no conflicts.
 - Bad: a tool and a step at each release, in a project where the maintainer cuts a release by pushing a tag. The repository allows one open pull request at a time as a rule, so the conflict this avoids is rare.
 
+## Amendment (2026-12-11): an agent heads a release on the maintainer's request
+
+Releases 0.22.0 to 0.23.3 were cut without heading *Unreleased*, so their entries stood there together. On 2026-12-11 the maintainer asked that an agent keep the headings from now on. Therefore:
+
+- **At a release**, an agent may, on the maintainer's request, head what stands under *Unreleased* with the version and the date and leave an empty *Unreleased* above it, in a pull request of its own. Cutting the release, by its tag, stays the maintainer's decision (ADR-0024).
+- **The date** of a heading is the day the release was published on GitHub.
+- **The catch-up** of 2026-12-11 gave every entry under *Unreleased* to the first release whose tag holds the commit that added it, and the entries of pull requests merged after 0.23.3 to 0.24.0. An entry changed in a later release stays with the release that brought it first.
+
+Everything else above stands.
+
 ## Links
 
 - relates to ADR-0024, ADR-0185
