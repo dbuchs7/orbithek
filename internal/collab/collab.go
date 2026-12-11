@@ -81,9 +81,12 @@ type Block struct {
 }
 
 // Participant is a principal with at least one client in the session.
+// Reading marks one who only follows it, with no editing client
+// (ADR-0311).
 type Participant struct {
 	Principal string
 	Name      string
+	Reading   bool
 }
 
 // Event kinds.
@@ -147,8 +150,8 @@ type client struct {
 	id, principal, name string
 	ch                  chan Event
 	// watch marks a reader who follows the session without editing: it
-	// receives every event, sends no operations and is no participant
-	// (ADR-0115).
+	// receives every event, sends no operations and is named in the
+	// presence as reading (ADR-0115, ADR-0311).
 	watch bool
 }
 
@@ -303,16 +306,17 @@ func (s *session) count(watch bool) int {
 	return n
 }
 
-// participants are the principals editing in the session; watchers are
-// none of them.
+// participants are the principals in the session, each once: editing
+// when one of their clients edits, else reading (ADR-0115,
+// ADR-0311).
 func (s *session) participants() []Participant {
 	var out []Participant
 	for _, c := range s.clients {
-		if c.watch {
-			continue
-		}
-		if !slices.ContainsFunc(out, func(p Participant) bool { return p.Principal == c.principal }) {
-			out = append(out, Participant{Principal: c.principal, Name: c.name})
+		i := slices.IndexFunc(out, func(p Participant) bool { return p.Principal == c.principal })
+		if i < 0 {
+			out = append(out, Participant{Principal: c.principal, Name: c.name, Reading: c.watch})
+		} else if !c.watch {
+			out[i].Reading = false
 		}
 	}
 	slices.SortFunc(out, func(a, b Participant) int {
@@ -612,6 +616,16 @@ func (h *Hub) Apply(id item.ID, clientID, principal string, ops []Op) error {
 			}
 		case "set":
 			b := work[at]
+			// A block sent as it already stands is no change: it takes no
+			// lock and is refused for none, so a client that serialises a
+			// block a little differently than it received it does not lock
+			// it for everyone with each edit elsewhere.
+			if reflect.DeepEqual(normalBlock(op.Block), normalBlock(b.draft)) {
+				if b.holder == c {
+					b.touched = now
+				}
+				continue
+			}
 			if err := take(b); err != nil {
 				return err
 			}

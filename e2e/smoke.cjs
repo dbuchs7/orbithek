@@ -1268,6 +1268,19 @@ function webSource() {
     await other.waitForSelector(".ProseMirror h3");
     // Who edits shows as faces beside the bell (ADR-0115).
     await page.waitForSelector("#live-editors .live-editor[title='bert is editing'] .avatar");
+    // A list item a level down, as a pasted process description holds
+    // them, stays free for the others: an edit elsewhere locked every such
+    // item, for everyone else, before.
+    await page.click(".ProseMirror .pm-bullet >> nth=1");
+    // The editor reads the click's selection on selectionchange; a Tab
+    // before it lands in the block the caret was in, or leaves the text.
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Tab");
+    await page.waitForSelector(".ProseMirror .pm-bullet[data-indent='1']");
+    await other.waitForSelector(".ProseMirror .pm-bullet[data-indent='1']");
+    await page.click("#details h2");
+    await page.waitForSelector(".live[data-pending='0']");
+    await page.waitForSelector(".ProseMirror .pm-bullet[data-indent='1']:not(.pm-locked)");
     // admin types in the heading; bert sees it live, marked as held.
     await page.click(".ProseMirror h3");
     await page.keyboard.press("End");
@@ -1283,6 +1296,7 @@ function webSource() {
     await other.keyboard.press("End");
     await other.keyboard.type(" (bert)");
     await page.waitForSelector(".pm-locked[data-holder='bert'] >> text=first item (bert)");
+    check(await page.locator(".pm-locked[data-holder='bert'][data-indent='1']").count() === 0, "an item bert did not change is not locked by bert");
     await page.click("#details h2");
     await other.click("#details h2");
     await page.waitForSelector(".live[data-pending='0']");
@@ -1293,6 +1307,8 @@ function webSource() {
     await other.waitForSelector("#body.reading .ProseMirror h3");
     await other.waitForSelector("#live-editors .live-editor[title='admin is editing']");
     check(await page.locator("#live-editors .live-editor").count() === 0, "a reader is not shown as editing");
+    // …but as reading, apart from those who edit (ADR-0311).
+    await page.waitForSelector("#live-editors .live-reader[title='bert is reading'] .avatar");
     await page.click(".ProseMirror .pm-bullet >> nth=1");
     await page.keyboard.press("End");
     await page.keyboard.type(" (live)");

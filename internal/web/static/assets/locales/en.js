@@ -511,6 +511,7 @@ export default {
   "live.allSaved": "All changes saved.",
   "live.ended": "The live session ended.",
   "live.holder": "{name} is editing",
+  "live.reader": "{name} is reading",
   "live.lastSaved": "Last saved by {name}",
   "live.lost": "Connection lost; reconnecting…",
   "live.present": "In this body now: {names}",

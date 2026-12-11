@@ -509,6 +509,7 @@ export default {
   "live.allSaved": "Alle Änderungen gespeichert.",
   "live.ended": "Die Live-Sitzung wurde beendet.",
   "live.holder": "{name} bearbeitet",
+  "live.reader": "{name} liest",
   "live.lastSaved": "Zuletzt gespeichert von {name}",
   "live.lost": "Verbindung unterbrochen; neuer Verbindungsversuch…",
   "live.present": "Gerade in diesem Inhalt: {names}",

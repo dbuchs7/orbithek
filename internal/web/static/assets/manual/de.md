@@ -338,6 +338,7 @@ Sie finden die Unterhaltungen einer Person; **Einsehen** zeigt eine an, **Sperre
 ### Gleichzeitig bearbeiten
 
 Mehrere Personen können einen Text gleichzeitig bearbeiten. Jeder Block, an dem jemand arbeitet, ist für die anderen gesperrt; die Zeile über dem Text nennt, wer gerade im Text ist und wer welchen Block bearbeitet. Bricht die Verbindung ab, stellt der Editor sie selbständig wieder her.
+Neben der Glocke zeigen runde Symbole mit Bild oder Initialen, wer sonst gerade im Text ist: zuerst, blau umrandet, wer ihn bearbeitet, danach, grau umrandet, wer ihn liest. Fährt man mit der Maus darüber, erscheint der Name.
 
 ## Informationen finden
 

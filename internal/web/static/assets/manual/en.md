@@ -338,6 +338,7 @@ They find a person's conversations; **Read** shows one, **Hold** keeps it from t
 ### Editing at the same time
 
 Several people can edit a text at once. Each block someone is working on is locked for the others; the line above the text names who is in the text right now and who is editing which block. If the connection is lost, the editor reconnects on its own.
+Round symbols beside the bell, with a picture or initials, show who else is in the text right now: first, ringed in blue, those editing it, then, ringed in grey, those reading it. Resting the mouse on one shows the name.
 
 ## Finding information
 

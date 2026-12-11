@@ -464,7 +464,7 @@ func TestShutdownCommitsAndEndsEveryStream(t *testing.T) {
 }
 
 // TestWatchersFollowWithoutEditing: a watcher sees the text as it changes
-// and who edits, edits nothing even when it may, is no participant, and
+// and who edits, edits nothing even when it may, is named as reading, and
 // takes no room from editors (ADR-0115).
 func TestWatchersFollowWithoutEditing(t *testing.T) {
 	f := newFixture(t, "one", "two")
@@ -476,11 +476,13 @@ func TestWatchersFollowWithoutEditing(t *testing.T) {
 	if bert.events[0].Kind != Snapshot || bert.events[0].Editable {
 		t.Fatalf("a watcher's snapshot: %+v", bert.events[0])
 	}
-	if p := bert.events[0].Participants; len(p) != 1 || p[0].Name != "anna" {
-		t.Fatalf("the watcher is told who edits: %+v", p)
+	// A watcher is named as reading, and edits nothing
+	// (ADR-0311).
+	if p := bert.events[0].Participants; len(p) != 2 || p[0].Name != "anna" || p[0].Reading || !p[1].Reading {
+		t.Fatalf("the watcher is told who edits and reads: %+v", p)
 	}
-	if p := anna.last(Presence).Participants; len(p) != 1 || p[0].Name != "anna" {
-		t.Fatalf("a watcher counts as a participant: %+v", p)
+	if p := anna.last(Presence).Participants; len(p) != 2 || p[1].Name != "bert" || !p[1].Reading {
+		t.Fatalf("a watcher is not named as reading: %+v", p)
 	}
 	ids := anna.ids()
 	noErr(t, anna.apply(Op{Op: "set", ID: ids[0], Block: para("one, edited")}))
@@ -509,7 +511,7 @@ func TestWatchersFollowWithoutEditing(t *testing.T) {
 	f.join("bert")
 	f.join("bert")
 	bert.sub.Leave()
-	if p := anna.last(Presence).Participants; len(p) != 2 {
+	if p := anna.last(Presence).Participants; len(p) != 3 || p[1].Name != "bert" || p[1].Reading || p[2].Name != "vera" || !p[2].Reading {
 		t.Fatalf("leaving watchers and joining editors: %+v", p)
 	}
 }
@@ -601,5 +603,59 @@ func TestNumberingIsRefusedToReadersAndKeptWhenTheCommitFails(t *testing.T) {
 	noErr(t, anna.apply(Op{Op: "set", ID: ids[0], Block: para("one, edited")}, Op{Op: "release", ID: ids[0]}))
 	if f.store.body.Numbered {
 		t.Fatal("a refused numbering was stored later")
+	}
+}
+
+// TestAnUnchangedBlockTakesNoLock: a client that sends a block as it
+// already stands, e.g. because it serialises a block a little differently
+// than it received it, neither locks it nor is refused when someone else
+// holds it. Otherwise one person's edit anywhere locked every such block
+// for everyone, and their next edit was refused as a whole.
+func TestAnUnchangedBlockTakesNoLock(t *testing.T) {
+	f := newFixture(t, "one", "two")
+	anna, bert := f.join("anna"), f.join("bert")
+	ids := anna.ids()
+	noErr(t, anna.apply(Op{Op: "set", ID: ids[0], Block: para("one, edited")}))
+
+	// Bert writes the second block and sends the first as anna drafted it.
+	noErr(t, bert.apply(Op{Op: "set", ID: ids[0], Block: para("one, edited")}, Op{Op: "set", ID: ids[1], Block: para("two, by bert")}))
+	if e := anna.last(Lock); e.ID != ids[1] || e.Holder.Name != "bert" {
+		t.Fatalf("anna sees the lock %+v", e)
+	}
+	for _, e := range anna.events {
+		if e.Kind == Set && e.ID == ids[0] && e.Holder != nil && e.Holder.Name == "bert" {
+			t.Fatalf("an unchanged block was sent on as bert's: %+v", e)
+		}
+	}
+	// Anna still holds the first block, bert does not.
+	if err := bert.apply(Op{Op: "set", ID: ids[0], Block: para("bert's")}); !errors.Is(err, ErrLocked) {
+		t.Fatalf("bert took anna's block: %v", err)
+	}
+	// An unchanged block nobody holds stays free.
+	noErr(t, anna.apply(Op{Op: "release", ID: ids[0]}))
+	noErr(t, bert.apply(Op{Op: "set", ID: ids[0], Block: para("one, edited")}))
+	noErr(t, anna.apply(Op{Op: "set", ID: ids[0], Block: para("one, again")}))
+}
+
+// TestReadersArePresent: a watcher is named in the presence as reading,
+// and a person who also edits in another tab is named once, as editing
+// (ADR-0311).
+func TestReadersArePresent(t *testing.T) {
+	f := newFixture(t, "one")
+	anna := f.join("anna")
+	sub, err := f.hub.Watch(page, "vera", "vera")
+	noErr(t, err)
+	p := anna.last(Presence).Participants
+	if len(p) != 2 || p[0].Name != "anna" || p[0].Reading || p[1].Name != "vera" || !p[1].Reading {
+		t.Fatalf("presence with a reader: %+v", p)
+	}
+	_, err = f.hub.Watch(page, "anna", "anna")
+	noErr(t, err)
+	if p := anna.last(Presence).Participants; len(p) != 2 || p[0].Reading {
+		t.Fatalf("an editor reading in another tab: %+v", p)
+	}
+	sub.Leave()
+	if p := anna.last(Presence).Participants; len(p) != 1 || p[0].Name != "anna" {
+		t.Fatalf("a reader left: %+v", p)
 	}
 }
