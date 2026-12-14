@@ -78,3 +78,7 @@ Strongest form: Entra ID or Google already issue tokens; wikiwikibangbang would 
 
 - Good: no authorization server here.
 - Bad: single sign-on is optional (ADR-0030) and many installations have none; the tokens would carry the provider's audience and claims, not a person of this wiki with an approval they can withdraw here; the resource-server half chosen now keeps this open for later.
+
+## Links
+
+- amended by ADR-draft-agents-move-items (agents move items with their caller's rights)

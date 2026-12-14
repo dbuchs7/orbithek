@@ -759,7 +759,7 @@ Tasks of an engine can appear as linked tasks in a room. Under **Account and pas
 - For assistants on your own computer, create a token (**read and write** or **read only**) and copy the ready-made settings for your client.
 - Hosted assistants such as Claude are registered once by an administrator; each person then approves the assistant the first time and may withdraw the approval later.
 
-Moving, deleting, restrictions and administration are deliberately not available to assistants.
+An assistant can move a page or task with what lies below it, for example into your daily note, wherever you could move it yourself; moving can change who reads it, as the restrictions and roles of its new place apply. Deleting, restrictions and administration are deliberately not available to assistants.
 
 ## Your account {#account}
 

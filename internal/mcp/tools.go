@@ -114,7 +114,7 @@ var (
 )
 
 // tools are the API routes offered to agents (ADR-0012). Not offered, on
-// purpose: moving, trashing, restoring, purging and redacting items, item
+// purpose: trashing, restoring, purging and redacting items, item
 // restrictions, removing relations, editing or deleting comments and
 // resolving comment threads (they
 // change who sees what, or destroy content, and are a person's decision;
@@ -128,6 +128,16 @@ var (
 // Suspending, reactivating and deleting accounts are not offered either
 // (ADR-0262): they decide who may sign
 // in at all, and deleting cannot be undone.
+//
+// Moving an item with its subtree, to another parent or space, is offered
+// (ADR-draft-agents-move-items): it destroys nothing and is undone by
+// moving back, and the API holds an agent to exactly what its caller may
+// do in the browser — editing the whole subtree and creating where it
+// goes. A move may change who reads the item, as the restrictions of its
+// new ancestors and the roles of its new space apply to it; the tool
+// says so, and an agent moves only what it was asked to. Copying, placing
+// among siblings by hand (before), and moving files between items
+// (ADR-0188) stay a person's.
 //
 // A page as Markdown (ADR-0131) is offered as a read: it gives an agent the
 // text as a person reads it, protected passages veiled, with exactly the
@@ -351,6 +361,16 @@ var tools = []tool{
 		}},
 	{Name: "transition", Description: "Perform a workflow transition, e.g. finish.", Method: "POST", Path: "/api/items/{ref}/transitions",
 		Params: []param{refParam, {"name", str, inBody, true, "The transition's name."}}},
+	{Name: "move_item", Description: "Move an item with every item below it: below another item (parent), e.g. a task into a daily note, or to the top of a space. " +
+		"Needs the right to edit the item and everything below it, and to create where it goes (to edit the new parent, or to be an editor of the space for its top), as in the browser. " +
+		"Moving to another space gives the moved items keys of that space; their old keys keep leading to them. " +
+		"Who may read the item can change: the restrictions of its new parent and the pages above it, and the roles of its new space, apply to it from then on, and those of its old place no longer do; " +
+		"move only what your caller asked you to. Undone by moving it back. Answers the item as it is after the move.",
+		Method: "POST", Path: "/api/items/{ref}/move", Params: []param{
+			refParam,
+			{"parent", str, inBody, false, "The new parent's ID or key, e.g. the key of a daily note from open_daily_note; absent or empty for the top of the space."},
+			{"space", str, inBody, false, "The key of the space to move to; absent, the new parent's space, or the item's own space when it goes to the top."},
+		}},
 	{Name: "plan_type_change", Description: "Tell what changing an item to another type would do, without changing it: the fields whose values are kept and dropped, " +
 		"the required fields of the new type still empty, and the state the item would be in, or stateMissing, the state the new type lacks, which refuses the change.",
 		Method: "POST", Path: "/api/items/{ref}/type/plan", Params: []param{
