@@ -81,4 +81,4 @@ Strongest form: Entra ID or Google already issue tokens; wikiwikibangbang would 
 
 ## Links
 
-- amended by ADR-draft-agents-move-items (agents move items with their caller's rights)
+- amended by ADR-0312 (agents move items with their caller's rights)

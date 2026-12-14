@@ -130,7 +130,7 @@ var (
 // in at all, and deleting cannot be undone.
 //
 // Moving an item with its subtree, to another parent or space, is offered
-// (ADR-draft-agents-move-items): it destroys nothing and is undone by
+// (ADR-0312): it destroys nothing and is undone by
 // moving back, and the API holds an agent to exactly what its caller may
 // do in the browser — editing the whole subtree and creating where it
 // goes. A move may change who reads the item, as the restrictions of its

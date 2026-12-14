@@ -1250,7 +1250,7 @@ type (
 	}
 	moveRequest struct {
 		// Space is the space to move to; empty, the new parent's, or the
-		// item's own when it goes to the top (ADR-draft-agents-move-items).
+		// item's own when it goes to the top (ADR-0312).
 		Space string `json:"space"`
 		// Parent is the new parent's ID or key, or empty for the top of
 		// the space.
@@ -1398,7 +1398,7 @@ func (h itemHandlers) move(w http.ResponseWriter, r *http.Request) {
 		h.change(w, r, func(x *item.Session, s *item.Store, it item.Item) error {
 			// The parent is named by ID or key, as agents know items by
 			// either, and the space follows from it when left out
-			// (ADR-draft-agents-move-items).
+			// (ADR-0312).
 			var parent item.ID
 			space := req.Space
 			if req.Parent != "" {

@@ -1,4 +1,4 @@
-# ADR-DRAFT: Agents move items, with exactly their caller's rights
+# ADR-0312: Agents move items, with exactly their caller's rights
 
 - **Status:** Proposed
 - **Implementation:** Partial

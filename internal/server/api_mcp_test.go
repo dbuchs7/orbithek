@@ -170,7 +170,7 @@ func mustJSON(t *testing.T, v any) string {
 }
 
 // An agent moves an item, e.g. a task into its caller's daily note, with
-// exactly the caller's rights (ADR-draft-agents-move-items).
+// exactly the caller's rights (ADR-0312).
 func TestMCPMovesAnItemAsTheCaller(t *testing.T) {
 	w := newWorld(t)
 	w.admin.expect("POST", "/api/spaces", `{"key":"OPS","name":"Operations"}`, http.StatusCreated)

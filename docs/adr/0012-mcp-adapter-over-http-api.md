@@ -81,4 +81,4 @@ Strongest form: clear operational separation; the agent integration can be scale
 
 - atlas [ADR-0016](https://github.com/pblumer/atlas/blob/main/docs/adr/0016-mcp-server-over-http-api.md), [ADR-0196](https://github.com/pblumer/atlas/blob/main/docs/adr/0196-authenticated-mcp-transport.md)
 - relates to ADR-0010 (agents in collaboration sessions), ADR-0011, ADR-0013
-- amended by ADR-draft-agents-move-items (agents move items with their caller's rights)
+- amended by ADR-0312 (agents move items with their caller's rights)
