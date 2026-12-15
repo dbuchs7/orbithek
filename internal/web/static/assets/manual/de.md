@@ -759,7 +759,7 @@ Tasks einer Engine können als verknüpfte Aufgaben in einem Raum erscheinen. Un
 - Für Assistenten auf dem eigenen Rechner erstellt man ein Token (**Lesen und Schreiben** oder **Nur lesen**) und kopiert die vorbereiteten Einstellungen für den eigenen Client.
 - Gehostete Assistenten wie Claude registriert die Administration einmal; danach genehmigt jede Person den Assistenten bei der ersten Nutzung und kann die Genehmigung später widerrufen.
 
-Verschieben, Löschen, Einschränkungen und Administration stehen Assistenten bewusst nicht zur Verfügung.
+Ein Assistent kann eine Seite oder Aufgabe mit allem darunter verschieben, zum Beispiel in die eigene Tagesnotiz, überall dorthin, wohin man sie selbst verschieben dürfte; dabei kann sich ändern, wer sie liest, da die Einschränkungen und Rollen des neuen Orts gelten. Löschen, Einschränkungen und Administration stehen Assistenten bewusst nicht zur Verfügung.
 
 ## Das eigene Konto {#account}
 

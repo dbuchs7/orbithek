@@ -168,3 +168,59 @@ func mustJSON(t *testing.T, v any) string {
 	}
 	return string(b)
 }
+
+// An agent moves an item, e.g. a task into its caller's daily note, with
+// exactly the caller's rights (ADR-0312).
+func TestMCPMovesAnItemAsTheCaller(t *testing.T) {
+	w := newWorld(t)
+	w.admin.expect("POST", "/api/spaces", `{"key":"OPS","name":"Operations"}`, http.StatusCreated)
+	w.admin.expect("PUT", "/api/spaces/OPS/roles/"+w.ids["bert"], `{"role":"viewer"}`, http.StatusNoContent)
+	w.admin.expect("POST", "/api/spaces", `{"key":"HOME","name":"Home"}`, http.StatusCreated)
+	w.admin.expect("PUT", "/api/spaces/HOME/roles/"+w.ids["bert"], `{"role":"editor"}`, http.StatusNoContent)
+	task := w.bert.expect("POST", "/api/items", `{"space":"PLAT","type":"task","title":"Call the vendor","properties":{"priority":"low"}}`, http.StatusCreated)
+	key, id := field(task, "item", "key").(string), field(task, "item", "id").(string)
+	w.bert.expect("PUT", "/api/daily/room", `{"space":"HOME"}`, http.StatusOK)
+	note := w.bert.expect("POST", "/api/daily/2026-12-14", "", http.StatusOK)
+	noteKey, noteID := field(note, "item", "key").(string), field(note, "item", "id").(string)
+
+	// A viewer's agent may not move, and a read token writes nothing.
+	if text, isErr := w.vera.tool("move_item", `{"ref":"`+key+`","space":"PLAT"}`); !isErr || !strings.Contains(text, "403") {
+		t.Fatalf("vera moves: %v %s", isErr, text)
+	}
+	tok := w.bert.expect("POST", "/api/tokens", `{"password":"bert's password","name":"agent","scope":"read","days":1}`, http.StatusCreated)
+	reader := &client{t: t, h: w.bert.h, bearer: tok["secret"].(string)}
+	if text, isErr := reader.tool("move_item", `{"ref":"`+key+`","parent":"`+noteKey+`"}`); !isErr || !strings.Contains(text, "may only read") {
+		t.Fatalf("a read token moves: %v %s", isErr, text)
+	}
+	// Where the caller may not create, or reads nothing, it is refused.
+	if text, isErr := w.bert.tool("move_item", `{"ref":"`+key+`","space":"OPS"}`); !isErr || !strings.Contains(text, "403") {
+		t.Fatalf("into a space bert views: %v %s", isErr, text)
+	}
+	if text, isErr := w.bert.tool("move_item", `{"ref":"`+key+`","parent":"NOPE-1"}`); !isErr || !strings.Contains(text, "404") {
+		t.Fatalf("below nothing: %v %s", isErr, text)
+	}
+	if text, isErr := w.vera.tool("move_item", `{"ref":"`+key+`","parent":"`+noteKey+`"}`); !isErr || !strings.Contains(text, "404") {
+		t.Fatalf("vera names bert's note: %v %s", isErr, text)
+	}
+
+	// Into the daily note, named by its key; the space follows from it.
+	text, isErr := w.bert.tool("move_item", `{"ref":"`+key+`","parent":"`+noteKey+`"}`)
+	if isErr || !strings.Contains(text, `"parent":"`+noteID+`"`) || !strings.Contains(text, `"space":"HOME"`) {
+		t.Fatalf("into the note: %v %s", isErr, text)
+	}
+	// The note's restriction applies to it now: vera no longer reads it,
+	// and its old key still leads bert to it.
+	w.vera.expect("GET", "/api/items/"+id, "", http.StatusNotFound)
+	if got := w.bert.expect("GET", "/api/items/"+key, "", http.StatusOK); field(got, "item", "id") != id {
+		t.Fatalf("old key: %v", got)
+	}
+	// Back to the top of its first space, which undoes it.
+	if text, isErr = w.bert.tool("move_item", `{"ref":"`+id+`","space":"PLAT"}`); isErr || !strings.Contains(text, `"space":"PLAT"`) {
+		t.Fatalf("back: %v %s", isErr, text)
+	}
+	w.vera.expect("GET", "/api/items/"+id, "", http.StatusOK)
+	// With neither space nor parent it goes to the top of its own space.
+	if text, isErr = w.bert.tool("move_item", `{"ref":"`+id+`"}`); isErr || !strings.Contains(text, `"space":"PLAT"`) {
+		t.Fatalf("to the top: %v %s", isErr, text)
+	}
+}

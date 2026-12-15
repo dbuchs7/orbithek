@@ -1249,8 +1249,12 @@ type (
 		StateMissing string `json:"stateMissing,omitempty"`
 	}
 	moveRequest struct {
-		Space  string  `json:"space"`
-		Parent item.ID `json:"parent"`
+		// Space is the space to move to; empty, the new parent's, or the
+		// item's own when it goes to the top (ADR-0312).
+		Space string `json:"space"`
+		// Parent is the new parent's ID or key, or empty for the top of
+		// the space.
+		Parent string `json:"parent"`
 		// Before places the item before this sibling (ID or key), or last
 		// when empty (ADR-0041); absent, the sibling order is kept.
 		Before *string `json:"before"`
@@ -1392,15 +1396,32 @@ func (h itemHandlers) move(w http.ResponseWriter, r *http.Request) {
 	var req moveRequest
 	if decode(w, r, &req) {
 		h.change(w, r, func(x *item.Session, s *item.Store, it item.Item) error {
+			// The parent is named by ID or key, as agents know items by
+			// either, and the space follows from it when left out
+			// (ADR-0312).
+			var parent item.ID
+			space := req.Space
+			if req.Parent != "" {
+				p, err := resolveItem(x, req.Parent)
+				if err != nil {
+					return err
+				}
+				parent = p.ID
+				if space == "" {
+					space = p.Space
+				}
+			} else if space == "" {
+				space = it.Space
+			}
 			// Nothing moves into or out of the folders of a file share, but
 			// the bound folder itself, with them (ADR-0197).
-			for _, at := range []item.ID{it.Parent, req.Parent} {
+			for _, at := range []item.ID{it.Parent, parent} {
 				if sh, ok := shareTree(s, h.d.DB.Site, at); ok {
 					return treeRefusal(sh)
 				}
 			}
 			if req.Before == nil {
-				return x.Move(it.ID, req.Space, req.Parent)
+				return x.Move(it.ID, space, parent)
 			}
 			var before item.ID
 			if *req.Before != "" {
@@ -1410,7 +1431,7 @@ func (h itemHandlers) move(w http.ResponseWriter, r *http.Request) {
 				}
 				before = b.ID
 			}
-			return x.Place(it.ID, req.Space, req.Parent, before)
+			return x.Place(it.ID, space, parent, before)
 		})
 	}
 }
