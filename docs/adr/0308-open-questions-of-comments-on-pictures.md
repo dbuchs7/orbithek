@@ -87,7 +87,7 @@ Chosen options, as proposals: **1.1, 2.1, 3.1 and 4.1**.
 - A card shows the number as a small badge when it is not zero; the viewer's *Comments* stay where the threads are read.
 - Option 2 was rejected, because it asks for the comments of up to a page of items for every page of the album.
 - What the count costs on a large album was not measured (open question); should it be noticeable, the count is left out of the listing instead of being made approximate.
-- Implemented with ADR-draft-what-a-comment-on-a-picture-tells, which counts only the stacks of the page listed.
+- Implemented with ADR-0313, which counts only the stacks of the page listed.
 
 ### A copy leaves comments behind (4.1)
 

@@ -325,3 +325,4 @@ ADR-0004 to ADR-0017 were adopted from the reference project [pblumer/atlas](htt
 | [0310](0310-links-of-a-source-system-lead-to-its-imported-items.md) | Links of a source system lead to its imported items | Proposed | Partial |
 | [0311](0311-readers-show-as-faces.md) | Readers show as faces too, and a block the editor did not change is no edit | Proposed | Partial |
 | [0312](0312-agents-move-items.md) | Agents move items, with exactly their caller's rights | Proposed | Partial |
+| [0313](0313-what-a-comment-on-a-picture-tells.md) | The album's cards count the open comments of a picture, and a comment on a picture tells whom every comment tells | Proposed | Partial |

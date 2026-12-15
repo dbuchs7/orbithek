@@ -1,4 +1,4 @@
-# ADR-DRAFT: The album's cards count the open comments of a picture, and a comment on a picture tells whom every comment tells
+# ADR-0313: The album's cards count the open comments of a picture, and a comment on a picture tells whom every comment tells
 
 - **Status:** Proposed
 - **Implementation:** Partial
