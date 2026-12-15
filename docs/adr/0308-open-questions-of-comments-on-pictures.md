@@ -1,7 +1,7 @@
 # ADR-0308: Areas of comments on pictures follow a turn by hand, show in the presenter's window and are counted on the album's cards; copies leave comments behind
 
 - **Status:** Proposed
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-10
 - **Deciders:** Project initiators. Request of 2026-12-10 to record a decision on the open questions of ADR-0306; the choices below are proposals and open to the requester's decision, question by question.
 - **Open question:** what counting the open comments of every picture in `GET /api/album` costs on a large album, which was not measured; whether a picture turned by hand before this record lands, with comments whose areas were marked in the turned frame, needs those areas converted once.
@@ -87,6 +87,7 @@ Chosen options, as proposals: **1.1, 2.1, 3.1 and 4.1**.
 - A card shows the number as a small badge when it is not zero; the viewer's *Comments* stay where the threads are read.
 - Option 2 was rejected, because it asks for the comments of up to a page of items for every page of the album.
 - What the count costs on a large album was not measured (open question); should it be noticeable, the count is left out of the listing instead of being made approximate.
+- Implemented with ADR-draft-what-a-comment-on-a-picture-tells, which counts only the stacks of the page listed.
 
 ### A copy leaves comments behind (4.1)
 

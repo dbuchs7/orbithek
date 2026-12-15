@@ -570,6 +570,7 @@ export function albumBrowser({ pick, pickText } = {}) {
     const thumb = h("div", { class: "album-thumb" }, picture || (isVideo(p) ? videoThumb(p, name)
       : noPreview ? h("span", { class: "album-share-symbol", role: "img", "aria-label": t("album.noPreview") })
         : h("img", { src: thumbURL(p), alt: name, loading: "lazy", draggable: "false" })));
+    thumb.append(commentsBadge(p));
     // The mouse resting on a picture shows it larger beside its card.
     if (!noPreview) hoverPreview(thumb, () => thumbURL(p, 1600), name, () => !dragging && !draggingFolder);
     const li = h("li", { class: "album-card", "data-attachment": p.attachment.id },
@@ -602,7 +603,7 @@ export function albumBrowser({ pick, pickText } = {}) {
       thumb.setAttribute("role", "button");
       thumb.setAttribute("tabindex", "0");
       thumb.setAttribute("aria-label", t("photos.openOf", { name }));
-      const act = (e) => (choosing ? choose(p, e.shiftKey) : openViewer(shown, Math.max(0, shown.indexOf(p)), (q) => { if ((q || p).edited) return refresh(); refreshFavourite(q || p); refreshThumb(q || p); refreshHidden(q || p); }));
+      const act = (e) => (choosing ? choose(p, e.shiftKey) : openViewer(shown, Math.max(0, shown.indexOf(p)), (q) => { if ((q || p).edited) return refresh(); refreshFavourite(q || p); refreshThumb(q || p); refreshHidden(q || p); refreshComments(q || p); }));
       thumb.addEventListener("click", act);
       thumb.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(e); } });
     }
@@ -698,6 +699,23 @@ export function albumBrowser({ pick, pickText } = {}) {
       b.textContent = p.favourite ? "★" : "☆";
       b.title = t(p.favourite ? "photos.unfavourite" : "photos.favourite");
       b.setAttribute("aria-label", t(p.favourite ? "photos.unfavouriteOf" : "photos.favouriteOf", { name: captionOf(p.attachment.name) }));
+    }
+  };
+
+  // commentsBadge tells on a card how many open threads are on its
+  // picture (ADR-0308): a speech bubble with the number, absent when there
+  // are none. The viewer opened from the card shows the threads.
+  const commentsBadge = (p) => {
+    const n = p.versionOf ? 0 : p.openComments || 0;
+    const label = t("album.openComments", { n });
+    return h("span", { class: "album-comments", role: "img", hidden: !n, "aria-label": label, title: label },
+      h("span", { class: "album-comments-symbol", "aria-hidden": "true" }), h("span", { "aria-hidden": "true", text: String(n) }));
+  };
+  // refreshComments shows the number of open threads anew on a picture's
+  // cards, after the viewer changed them.
+  const refreshComments = (p) => {
+    for (const li of root.querySelectorAll(`li.album-card[data-attachment="${p.attachment.id}"]`)) {
+      li.querySelector(".album-comments")?.replaceWith(commentsBadge(p));
     }
   };
 

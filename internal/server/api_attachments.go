@@ -127,6 +127,7 @@ func (h itemHandlers) albumPage(x *item.Session, f *albumFilter, q url.Values, o
 		// Hidden with a folder it lies in, it is shown again with the
 		// folder (ADR-0297).
 		top.HiddenFolder = x.InFolders(st[0].Item.ID, f.hiddenFolders)
+		top.OpenComments = x.OpenPictureComments(st[0].Item.ID, st[0].First)
 		if t := townOf(st[0].Attachment.Photo).In(f.lang); t.Key != "" {
 			top.Town = &t
 		}
@@ -210,6 +211,10 @@ type albumPicture struct {
 	// picture, and a face of it has nothing computed to recognise it,
 	// so it is searched again (ADR-0199). The vectors never leave.
 	FacesUnrecognised bool `json:"facesUnrecognised,omitempty"`
+	// OpenComments is the number of open threads on the stack the
+	// caller reads (ADR-0306), shown on its card; absent when none
+	// (ADR-0308). Only the stacks of the page listed are counted.
+	OpenComments int `json:"openComments,omitempty"`
 }
 
 // albumPictureOf is a picture as the album lists it, without the parts

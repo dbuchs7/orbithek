@@ -11,6 +11,7 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 ### Added
 
 - AI assistants move items: the MCP tool `move_item` puts an item with everything below it below another item, for example a task into the day's note, or at the top of a space, with exactly the rights its caller has in the browser; who reads the item can change with its new place (ADR-0312). **API:** `POST /api/items/{ref}/move` takes the new `parent` by key too, and without `space` moves within the new parent's space, or the item's own.
+- The album shows which pictures are being discussed: a card shows a speech bubble with the number of open comments on its picture, and the comment boxes beside a picture suggest people while "@name" is typed; whoever is named is told under *Notifications*, as for every comment (ADR-0308, ADR-draft-what-a-comment-on-a-picture-tells). **API:** a picture listed by `GET /api/album` carries `openComments`, the number of its open threads the caller reads.
 
 ## 0.24.0 — 2026-12-11
 
