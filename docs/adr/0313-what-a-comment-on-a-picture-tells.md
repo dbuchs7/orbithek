@@ -3,8 +3,8 @@
 - **Status:** Proposed
 - **Implementation:** Partial
 - **Date:** 2026-12-15
-- **Deciders:** Project initiators. Request of 2026-12-15 that the album shows which pictures were commented on, and to consider what a comment on a picture sets off, in particular one that names someone with @. The choices below were proposed with the implementation and are open to the requester's decision.
-- **Open question:** whether writing a comment, or uploading a file, should make its author watch the item, so that replies and later comments reach them; whether a notification of a comment on a picture should open the picture in the album's viewer instead of the item's page.
+- **Deciders:** Project initiators. Request of 2026-12-15 that the album shows which pictures were commented on, and to consider what a comment on a picture sets off, in particular one that names someone with @. The choices below were proposed with the implementation and are open to the requester's decision. On 2026-12-16 the requester decided to keep option B.1: neither commenting nor uploading makes anyone watch an item or be told.
+- **Open question:** whether a notification of a comment on a picture should open the picture in the album's viewer instead of the item's page.
 - **Question checked:** 2026-12
 
 ## Context and problem statement
@@ -60,7 +60,8 @@ Chosen options: **A.1** and **B.1**.
   That it tells the people it names was already so (ADR-0306); it is now held by a test.
 - The notification names the item, and its link opens the item's page, where the thread shows as *On the picture …* with a small picture.
 - The comment boxes on a picture, for a new thread and for a reply, suggest people while "@name" is typed (`assets/mentionable.js`, shared with the comments of an item).
-- Option B.2 was not chosen: it adds a rule that tells someone because they added a file, which would then hold for PDFs and drawings too, and is a change of notifications as a whole rather than of comments on pictures; it is left as an open question.
+- Option B.2 was not chosen: it adds a rule that tells someone because they added a file, which would then hold for PDFs and drawings too, and is a change of notifications as a whole rather than of comments on pictures.
+- That writing a comment makes its author watch the item was considered as well and not chosen, by the requester's decision of 2026-12-16, for the same reason.
 - Option B.3 was not chosen for the same reason: no comment of any kind tells the thread's earlier authors today, and doing so for pictures alone would make two kinds of comments behave differently.
 
 ### Consequences
