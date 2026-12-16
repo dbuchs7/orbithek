@@ -121,3 +121,63 @@ func TestAPictureWithCommentsStaysWithThem(t *testing.T) {
 		t.Errorf("a picture with comments moves: %v", err)
 	}
 }
+
+// The album counts the open threads on a picture (ADR-0308): by its
+// first version, whatever version they were made on; replies, resolved,
+// deleted threads, highlights and comments on another file do not count.
+func TestTheOpenThreadsOnAPictureAreCounted(t *testing.T) {
+	s := permFixture(t)
+	page := picturePage(t, s)
+	anna := s.As("anna")
+	if n := anna.OpenPictureComments(page.ID, picV1); n != 0 {
+		t.Fatalf("without comments: %d", n)
+	}
+	a := mustComment(t)(anna.Comment(page.ID, NewComment{Text: "Whole", Anchor: &Anchor{File: picV1}}))
+	mustComment(t)(anna.Comment(page.ID, NewComment{Text: "Area", Anchor: &Anchor{File: picV1, Version: picV2, Rects: []Rect{{X: 0, Y: 0, W: 0.5, H: 0.5}}}}))
+	resolved := mustComment(t)(anna.Comment(page.ID, NewComment{Text: "Done", Anchor: &Anchor{File: picV1}}))
+	deleted := mustComment(t)(anna.Comment(page.ID, NewComment{Text: "Oops", Anchor: &Anchor{File: picV1}}))
+	mustComment(t)(anna.Comment(page.ID, NewComment{Text: "A reply", Reply: a.ID}))
+	mustComment(t)(anna.AddComment(page.ID, "On the page"))
+	noErr(t, anna.ResolveComment(page.ID, resolved.ID, true))
+	noErr(t, anna.DeleteComment(page.ID, deleted.ID))
+	if n := anna.OpenPictureComments(page.ID, picV1); n != 2 {
+		t.Errorf("open threads = %d, want 2", n)
+	}
+	if n := s.As("ben").OpenPictureComments(page.ID, picV1); n != 2 {
+		t.Errorf("a reader counts %d, want 2", n)
+	}
+	if n := s.As("carl").OpenPictureComments(page.ID, picV1); n != 0 {
+		t.Errorf("one who may not read the item counts %d", n)
+	}
+	if n := anna.OpenPictureComments(page.ID, otherF); n != 0 {
+		t.Errorf("another file counts %d", n)
+	}
+}
+
+// A thread on a picture of a protected block is counted for the block's
+// readers only (ADR-0210, ADR-0308).
+func TestTheCountOfAProtectedPictureIsItsReadersOnly(t *testing.T) {
+	s, page, _, _, _ := blockFixture(t)
+	mustComment(t)(s.As("anna").Comment(page.ID, NewComment{Text: "Too high", Anchor: &Anchor{File: planV1}}))
+	if n := s.As("ben").OpenPictureComments(page.ID, planV1); n != 0 {
+		t.Errorf("ben counts %d on a protected picture", n)
+	}
+	if n := s.As("hanna").OpenPictureComments(page.ID, planV1); n != 1 {
+		t.Errorf("hanna counts %d, want 1", n)
+	}
+}
+
+// A comment on a picture that names someone by @username tells them, as
+// every comment does (ADR-0084, ADR-0306), whether or not they watch the
+// item; so does a reply in its thread.
+func TestAMentionInACommentOnAPictureIsANotification(t *testing.T) {
+	s := permFixture(t)
+	page := picturePage(t, s)
+	anna, ben := s.As("anna"), s.As("ben").Named("ben")
+	root := mustComment(t)(anna.Comment(page.ID, NewComment{Text: "@ben is this the latest chart?", Anchor: &Anchor{File: picV1, Version: picV2, Rects: []Rect{{X: 0.1, Y: 0.1, W: 0.2, H: 0.2}}}}))
+	mustComment(t)(anna.Comment(page.ID, NewComment{Text: "@ben and the colours?", Reply: root.ID}))
+	got, _ := ben.Notifications(0, 10)
+	if len(got) != 2 || !got[0].Mentioned || !got[1].Mentioned || got[0].Kind != CommentAdded || got[0].Item != page.ID || ben.Unread(0, 10) != 2 {
+		t.Fatalf("ben is told %+v", got)
+	}
+}

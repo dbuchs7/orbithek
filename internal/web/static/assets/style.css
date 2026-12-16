@@ -1043,6 +1043,13 @@ dialog.drawing::backdrop { background: rgba(20, 22, 26, .45); }
 .album-video-symbol { width: 56px; height: 40px; border-radius: 8px; background: var(--accent); opacity: .75; position: relative; }
 .album-video-symbol::after { content: ""; position: absolute; left: 22px; top: 11px; border-left: 16px solid var(--surface); border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
 .album-video-badge { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+/* The open comments on a picture (ADR-0308): a speech bubble with their
+   number, at the foot of the picture, left of a video's badge. */
+.album-thumb { position: relative; }
+.album-comments { position: absolute; left: 6px; bottom: 6px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+.album-comments[hidden] { display: none; }
+.album-comments-symbol { position: relative; width: 12px; height: 9px; border: 1.5px solid currentColor; border-radius: 3px; box-sizing: border-box; }
+.album-comments-symbol::after { content: ""; position: absolute; left: 1px; bottom: -4px; border-left: 3px solid currentColor; border-bottom: 3px solid transparent; }
 .photo-viewer-video { background: #000; }
 .album-thumb > img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; border-radius: 4px; }
 .album-card figcaption { display: flex; flex-direction: column; gap: 2px; font-size: 13px; min-width: 0; }

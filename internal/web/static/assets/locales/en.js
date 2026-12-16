@@ -916,6 +916,7 @@ export default {
   "album.drawing": "Drawing",
   "album.video": "Video",
   "album.videoOf": "Video, {duration}",
+  "album.openComments": {"one": "{n} open comment", "other": "{n} open comments"},
   "album.download": "Download",
   "album.insert": "Insert",
   "album.fromAlbum": "From the album",

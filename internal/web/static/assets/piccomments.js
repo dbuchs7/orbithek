@@ -3,7 +3,8 @@
 // replies, and a field to begin one, on the whole picture or on an area
 // marked on it by dragging. The threads are the item's comments
 // (ADR-0035): replies, resolving, deleting, the comment overview, mentions
-// and notifications work as for every comment. Whoever may edit the
+// and notifications work as for every comment, and "@name" suggests people
+// as there (ADR-0084). Whoever may edit the
 // picture's item comments; whoever sees the picture reads them. Text is
 // inserted as text (ADR-0014).
 //
@@ -15,6 +16,7 @@ import { h } from "./dom.js";
 import { t } from "./i18n.js";
 import { get, post, put, del } from "./api.js";
 import { askConfirm } from "./dialogs.js";
+import { mentionable } from "./mentionable.js";
 import { areaFrom, areaNumbers, areaOf, countOpen, fitted, pictureThreads, pointIn } from "./piccommentparts.js";
 
 // readAllComments reads every comment of an item, page by page.
@@ -189,7 +191,7 @@ export function pictureComments({ item, first, version, canComment, image = null
       replyBox.replaceChildren(h("form", { class: "comment-form", onsubmit: (ev) => {
         ev.preventDefault();
         run(() => post(`/api/items/${item}/comments`, { text: text.value, reply: root.id }));
-      } }, text, h("p", {}, h("button", { type: "submit", text: t("comment.reply") }),
+      } }, mentionable(text), h("p", {}, h("button", { type: "submit", text: t("comment.reply") }),
         h("button", { type: "button", class: "link", text: t("common.cancel"), onclick: () => replyBox.replaceChildren() }))));
       text.focus();
     };
@@ -239,7 +241,7 @@ export function pictureComments({ item, first, version, canComment, image = null
         area = null;
         text.value = "";
       });
-    } }, text, areaRow, h("div", { class: "actions-row" }, markButton, h("button", { type: "submit", id: "pic-comment-add", text: t("piccomments.add") })));
+    } }, mentionable(text), areaRow, h("div", { class: "actions-row" }, markButton, h("button", { type: "submit", id: "pic-comment-add", text: t("piccomments.add") })));
   };
 
   const render = () => {

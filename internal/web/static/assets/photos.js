@@ -86,7 +86,8 @@ const bytesText = (n) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `$
 
 // openViewer shows the pictures of list one at a time, from index, large,
 // with what each tells about itself. The arrow keys and the buttons go to
-// the next and the previous; changed is told when a favourite changes.
+// the next and the previous; changed is told when a favourite or the
+// number of open comments on a picture changes.
 export function openViewer(list, index, changed = () => {}) {
   let i = index;
   const img = h("img", { class: "photo-viewer-img", alt: "" });
@@ -294,7 +295,9 @@ export function openViewer(list, index, changed = () => {}) {
     // A picture of the map names no stack, and takes none here.
     comments = !playing && !missing && p.item?.id && p.first
       ? pictureComments({ item: p.item.id, first: p.first, version: p.attachment.id, canComment: !!p.editable,
-        image: img, layer: commentLayer, still: () => list[i] === p && dialog.open })
+        image: img, layer: commentLayer, still: () => list[i] === p && dialog.open,
+        // The album's card counts the open threads (ADR-0308).
+        changed: (n) => { if ((p.openComments || 0) !== n) { p.openComments = n; changed(p); } } })
       : null;
     commentLayer.hidden = !comments;
     info.replaceChildren(facts(), comments ? comments.element : "", turnRow || "", faces ? faces.element : "", placeRow, placeEdit, timeEdit, h("div", { class: "actions-row" }, fav, hide || "", edit || "",

@@ -607,6 +607,8 @@ Beside an opened picture, **Comments** lists the comments on it with their repli
 Whoever may edit the picture's item writes a comment on the whole picture, or chooses **Mark an area** first and drags over the picture; Escape stops marking.
 An area shows on the picture with the comment's number, and a click on it shows the comment.
 **Reply**, **Resolve** and **Delete** work as for every comment (see *Comments*), and mentions with @name tell the person.
+While you type @ and the start of a name, people are suggested; the person named is told under **Notifications**, whose link opens the item with the comment.
+In the album, a speech bubble with a number at the foot of a picture shows how many comments on it are still open.
 An area marked on an earlier version of the picture is not drawn on a newer one; the comment says so.
 
 **Choose several** selects many pictures at once to add labels, mark favourites, move them to a folder, download them with **Download as ZIP** or delete them all at once with **Delete**; **Choose all shown** chooses every picture shown. **More** holds hiding, place, time and turning.

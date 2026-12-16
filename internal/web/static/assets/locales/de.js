@@ -914,6 +914,7 @@ export default {
   "album.drawing": "Zeichnung",
   "album.video": "Video",
   "album.videoOf": "Video, {duration}",
+  "album.openComments": {"one": "{n} offener Kommentar", "other": "{n} offene Kommentare"},
   "album.download": "Herunterladen",
   "album.insert": "Einfügen",
   "album.fromAlbum": "Aus dem Album",

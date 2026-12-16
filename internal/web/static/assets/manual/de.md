@@ -607,6 +607,8 @@ Neben einem geöffneten Bild listet **Kommentare** die Kommentare zum Bild mit i
 Wer den Eintrag des Bildes bearbeiten darf, kommentiert das ganze Bild oder wählt zuerst **Bereich markieren** und zieht über das Bild; Escape bricht das Markieren ab.
 Ein Bereich erscheint auf dem Bild mit der Nummer des Kommentars, und ein Klick darauf zeigt den Kommentar.
 **Antworten**, **Erledigt** und **Löschen** funktionieren wie bei jedem Kommentar (siehe *Kommentare*), und Erwähnungen mit @Name benachrichtigen die Person.
+Während man @ und den Anfang eines Namens tippt, werden Personen vorgeschlagen; die genannte Person erfährt es unter **Benachrichtigungen**, deren Link den Eintrag mit dem Kommentar öffnet.
+Im Album zeigt eine Sprechblase mit einer Zahl am Fuss eines Bildes, wie viele Kommentare dazu noch offen sind.
 Ein Bereich, der auf einer früheren Version des Bildes markiert wurde, wird auf einer neueren nicht gezeichnet; der Kommentar weist darauf hin.
 
 **Mehrere auswählen** wählt viele Bilder auf einmal aus, um Labels hinzuzufügen, Favoriten zu markieren, sie in einen Ordner zu verschieben, sie mit **Als ZIP herunterladen** herunterzuladen oder sie mit **Löschen** auf einmal zu löschen; **Alle angezeigten auswählen** wählt alle gezeigten Bilder. Unter **Mehr** stehen Ausblenden, Ort, Zeit und Drehen.

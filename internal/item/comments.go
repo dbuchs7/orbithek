@@ -410,6 +410,27 @@ func (s *Store) visibleComments(principal string, it *Item) []Comment {
 	return slices.DeleteFunc(slices.Clone(it.Comments), func(c Comment) bool { return hide[c.ID] })
 }
 
+// OpenPictureComments counts the open threads on a picture of an item,
+// named by the picture's first version, that the principal reads: those
+// whose first comment is not deleted, not resolved and on the picture
+// (ADR-0306), not those on a file of a protected block the principal may
+// not have (ADR-0210). An item they may not read has none. The album
+// shows the number on the picture's card (ADR-0308).
+func (x *Session) OpenPictureComments(id, first ID) int {
+	it := x.s.items[id]
+	if it == nil || it.Presence == Purged || len(it.Comments) == 0 || !x.s.canRead(x.who, it) {
+		return 0
+	}
+	hide := x.s.commentsOnHiddenFiles(x.who, it)
+	n := 0
+	for _, c := range it.Comments {
+		if c.Reply == "" && !c.Deleted && !c.Resolved && c.Anchor != nil && c.Anchor.File == first && c.Anchor.Page == 0 && !hide[c.ID] {
+			n++
+		}
+	}
+	return n
+}
+
 // AddComment comments on an item the principal may edit.
 func (x *Session) AddComment(id ID, text string) (Comment, error) {
 	return x.Comment(id, NewComment{Text: text})
