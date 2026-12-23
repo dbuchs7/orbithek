@@ -164,6 +164,32 @@ func TestGovernanceReport(t *testing.T) {
 	}
 }
 
+// TestBodyEmpty: a body is empty only when a reader sees nothing in it: a
+// block that shows something counts without text of its own (ADR-0040).
+func TestBodyEmpty(t *testing.T) {
+	for _, b := range []Block{
+		{Kind: Paragraph, Text: "text"}, {Kind: Embed, Ref: "item"}, {Kind: Embed, Ref: "item", View: ViewText},
+		{Kind: Children}, {Kind: Image, Ref: "file"}, {Kind: Video, Ref: "file"}, {Kind: Audio, Ref: "file"},
+		{Kind: BPMN, Ref: "file"}, {Kind: Process}, {Kind: Form}, {Kind: Decision}, {Kind: Architecture},
+		{Kind: StartForm}, {Kind: TaskList, Query: "state = open"}, {Kind: ItemsView}, {Kind: StarmapBlock},
+		{Kind: SearchBlock}, {Kind: Slides},
+	} {
+		if bodyEmpty(Doc{Blocks: []Block{{Kind: Paragraph}, b}}) {
+			t.Errorf("a body with a %s block is reported empty", b.Kind)
+		}
+	}
+	// Text blocks without text, a rule, and lists of what the body itself
+	// holds show nothing on their own.
+	for _, k := range []BlockKind{Paragraph, Heading, BulletItem, OrderedItem, TaskItem, Quote, CodeBlock, Panel, Table, Unsupported, Divider, TOC, Figures, Tables} {
+		if !bodyEmpty(Doc{Blocks: []Block{{Kind: k, Text: " \t\n"}}}) {
+			t.Errorf("a body with only a blank %s block is not reported empty", k)
+		}
+	}
+	if !bodyEmpty(Doc{}) {
+		t.Error("a body without blocks is not reported empty")
+	}
+}
+
 // TestGovernanceRestrictionsAreNotified: whoever saved sensitive data and
 // the space's administrators hear of the restriction without watching the
 // item; others do not, and nobody hears of a change they may not read

@@ -12,6 +12,10 @@ Releases before 0.21.7 are described on the project's [release pages](https://gi
 
 - AI assistants move items: the MCP tool `move_item` puts an item with everything below it below another item, for example a task into the day's note, or at the top of a space, with exactly the rights its caller has in the browser; who reads the item can change with its new place (ADR-0312). **API:** `POST /api/items/{ref}/move` takes the new `parent` by key too, and without `space` moves within the new parent's space, or the item's own.
 
+### Fixed
+
+- Governance no longer reports "the body is empty" for a page that holds no text but shows something, such as only a picture, a video, a diagram, a view or the list of its child pages; a page that only embeds another item was already left out (ADR-0040).
+
 ## 0.24.0 — 2026-12-11
 
 ### Added

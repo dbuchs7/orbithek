@@ -416,9 +416,20 @@ func (p *plausibility) implausible(it *Item, now time.Time) []string {
 	return out
 }
 
+// bodyEmpty reports whether a reader sees nothing in a body. Blocks of text
+// need text. A rule holds nothing, and a table of contents, a list of
+// figures and a list of tables only repeat what the body holds beside them.
+// Every other kind shows something without text of its own, such as an
+// embedded item, a picture or the list of child pages.
 func bodyEmpty(d Doc) bool {
 	for _, b := range d.Blocks {
-		if strings.TrimSpace(b.Text) != "" || b.Kind == Embed || b.Kind == Slides {
+		switch b.Kind {
+		case Paragraph, Heading, BulletItem, OrderedItem, TaskItem, Quote, CodeBlock, Panel, Table, Unsupported:
+			if strings.TrimSpace(b.Text) != "" {
+				return false
+			}
+		case Divider, TOC, Figures, Tables:
+		default:
 			return false
 		}
 	}
